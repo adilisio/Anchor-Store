@@ -711,6 +711,8 @@ export function completeQuest(
         clue: def.clue.summary,
         clueItemId: def.clue.itemId,
         discoveredDay: state.day,
+        offerLines: def.story?.offerLines.map((l) => `${l.speaker}: ${l.text}`),
+        turnInLines: def.story?.turnInLines.map((l) => `${l.speaker}: ${l.text}`),
       });
     }
     messages.push(`Case File Clue Added: ${def.clue.title} — ${def.clue.summary}`);
@@ -1025,6 +1027,8 @@ export function createDevLateGameState(
         clue: def.clue.summary,
         clueItemId: def.clue.itemId,
         discoveredDay: 2,
+        offerLines: def.story?.offerLines.map((l) => `${l.speaker}: ${l.text}`),
+        turnInLines: def.story?.turnInLines.map((l) => `${l.speaker}: ${l.text}`),
       });
     }
   }

@@ -1,5 +1,7 @@
-import type { ContentRegistry } from '../content/types';
+import { INFO_DESK_NPC } from '../content/index';
+import type { ContentRegistry, DialogueLine } from '../content/types';
 import type { GameState } from '../engine/index';
+import { renderInfoDeskClerkSvg } from './art/npcSvg';
 import { escapeHtml } from './helpers';
 import {
   renderCampaignEndScreen,
@@ -22,6 +24,10 @@ export type OverlayItem =
       questId: string;
     }
   | {
+      kind: 'quest_offer';
+      questId: string;
+    }
+  | {
       kind: 'campaign_complete';
     };
 
@@ -29,6 +35,7 @@ const OVERLAY_PRIORITY: Record<OverlayItem['kind'], number> = {
   new_monster: 10,
   level_up: 20,
   quest_turn_in: 30,
+  quest_offer: 35,
   campaign_complete: 40,
 };
 
@@ -40,9 +47,28 @@ function overlayKey(item: OverlayItem): string {
       return `level_up:${item.toLevel}`;
     case 'quest_turn_in':
       return `quest_turn_in:${item.questId}`;
+    case 'quest_offer':
+      return `quest_offer:${item.questId}`;
     case 'campaign_complete':
       return 'campaign_complete';
   }
+}
+
+function renderDialogueLinesHtml(lines: DialogueLine[]): string {
+  return `
+    <div class="dialogue-box">
+      ${lines
+        .map(
+          (line) => `
+            <p class="dialogue-line">
+              <strong class="dialogue-speaker">${escapeHtml(line.speaker)}:</strong>
+              &ldquo;${escapeHtml(line.text)}&rdquo;
+            </p>
+          `,
+        )
+        .join('')}
+    </div>
+  `;
 }
 
 /**
@@ -194,6 +220,10 @@ export function renderOverlayModal(
 
   if (item.kind === 'quest_turn_in') {
     const q = content.quests[item.questId];
+    const story = q?.story;
+    const dialogueHtml = story?.turnInLines
+      ? renderDialogueLinesHtml(story.turnInLines)
+      : `<p style="margin:0 0 6px;">${escapeHtml(q?.completionText ?? '')}</p>`;
     const clueHtml = q?.clue
       ? `
         <div class="case-file-card" style="margin-top:10px;">
@@ -207,18 +237,66 @@ export function renderOverlayModal(
       : '';
 
     return `
-      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Quest Complete" data-action="dismiss-overlay">
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Quest Turn-In" data-action="dismiss-overlay">
         <div class="modal-card" data-modal-content="true">
           <div class="pane-heading" style="margin-bottom:10px;">
-            <span>QUEST COMPLETE</span>
+            <span>INFO DESK TURN-IN &mdash; QUEST COMPLETE</span>
             ${queuePill}
           </div>
-          <h2 style="margin:4px 0 8px;">${escapeHtml(q?.name ?? item.questId)}</h2>
-          <p style="margin:0 0 6px;">${escapeHtml(q?.completionText ?? '')}</p>
+          <div class="npc-desk-header">
+            ${renderInfoDeskClerkSvg(76)}
+            <div>
+              <span class="tag el-grease">${escapeHtml(INFO_DESK_NPC.nameTag)}</span>
+              <h2 style="margin:4px 0 2px;">${escapeHtml(q?.name ?? item.questId)}</h2>
+              ${
+                story
+                  ? `<small><strong>Helped:</strong> ${escapeHtml(story.npcName)} (${escapeHtml(story.npcRole)})</small>`
+                  : ''
+              }
+            </div>
+          </div>
+          ${dialogueHtml}
           ${clueHtml}
           <div class="modal-actions">
             <button class="btn-primary" data-action="dismiss-overlay">
-              Continue (<span class="kbd">Space</span> / <span class="kbd">Enter</span>)
+              File Report (<span class="kbd">Space</span> / <span class="kbd">Enter</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (item.kind === 'quest_offer') {
+    const q = content.quests[item.questId];
+    const story = q?.story;
+    const dialogueHtml = story?.offerLines
+      ? renderDialogueLinesHtml(story.offerLines)
+      : `<p style="margin:0 0 6px;">${escapeHtml(q?.description ?? '')}</p>`;
+
+    return `
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="New Info Desk Assignment" data-action="dismiss-overlay">
+        <div class="modal-card" data-modal-content="true">
+          <div class="pane-heading" style="margin-bottom:10px;">
+            <span>INFO DESK ASSIGNMENT</span>
+            ${queuePill}
+          </div>
+          <div class="npc-desk-header">
+            ${renderInfoDeskClerkSvg(76)}
+            <div>
+              <span class="tag teal">${escapeHtml(INFO_DESK_NPC.nameTag)}</span>
+              <h2 style="margin:4px 0 2px;">${escapeHtml(q?.name ?? item.questId)}</h2>
+              ${
+                story
+                  ? `<small><strong>Needs Help:</strong> ${escapeHtml(story.npcName)} &mdash; ${escapeHtml(story.npcRole)}</small>`
+                  : ''
+              }
+            </div>
+          </div>
+          ${dialogueHtml}
+          <div class="modal-actions">
+            <button class="btn-yellow" data-action="dismiss-overlay">
+              On It! (<span class="kbd">Space</span> / <span class="kbd">Enter</span>)
             </button>
           </div>
         </div>

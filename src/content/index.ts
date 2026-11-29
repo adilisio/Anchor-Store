@@ -17,7 +17,7 @@ export { NON_COMBATS } from './noncombats';
 export { ZONES } from './zones';
 export { RECIPES } from './recipes';
 export { COMPANIONS } from './companions';
-export { QUESTS } from './quests';
+export { QUESTS, INFO_DESK_NPC } from './quests';
 export { SHOPS } from './shops';
 
 export const STARTER_KITS: Record<PlayerClass, StarterKitDef> = {

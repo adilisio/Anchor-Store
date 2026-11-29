@@ -1159,6 +1159,64 @@ button.btn-small {
   width: 100%;
 }
 
+/* Info Desk NPC Portrait & Dialogue Scenes */
+.npc-desk-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--paper-alt);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--teal);
+}
+
+.npc-portrait-svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+.creation-desk-note {
+  max-width: 660px;
+  margin: 12px auto 0;
+  text-align: left;
+}
+
+.dialogue-box {
+  padding: 10px 12px;
+  background: var(--paper-alt);
+  border: 2px dashed var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialogue-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.dialogue-speaker {
+  color: var(--ink);
+  background: rgba(255, 214, 0, 0.35);
+  padding: 0 4px;
+}
+
+.case-file-details {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.case-file-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 4px 0;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
 @media (max-width: 560px) {
   .app-shell {
     padding: 6px;

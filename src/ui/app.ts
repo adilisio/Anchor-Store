@@ -210,6 +210,10 @@ export class AnchorStoreApp {
     this.combatItemTrayOpen = false;
     this.pendingOverdrinkItemId = null;
     this.confirmNewRun = false;
+    this.overlayQueue.clear();
+    if (this.state.quests.clear_the_drain?.status === 'active') {
+      this.overlayQueue.enqueue({ kind: 'quest_offer', questId: 'clear_the_drain' });
+    }
     this.setToast(
       `Welcome, ${this.state.name}! "Clear the Drain" is active and your starter weapon & Band-Aids are ready.`,
       'teal',
@@ -393,6 +397,9 @@ export class AnchorStoreApp {
         const questId = el.dataset.questId;
         if (!questId) break;
         const res = acceptQuest(this.state, questId, CONTENT);
+        if (res.ok && CONTENT.quests[questId]?.story) {
+          this.overlayQueue.enqueue({ kind: 'quest_offer', questId });
+        }
         this.setToast(res.ok ? res.messages.join(' ') : (res.error ?? 'Cannot accept quest'), res.ok ? 'teal' : 'error');
         this.persist();
         this.render();
@@ -509,6 +516,7 @@ export class AnchorStoreApp {
     level: number;
     learnedSkillIds: string[];
     completedQuestIds: Set<string>;
+    activeQuestIds: Set<string>;
   } {
     const s = this.state!;
     return {
@@ -519,6 +527,11 @@ export class AnchorStoreApp {
           .filter((q) => q.status === 'completed')
           .map((q) => q.questId),
       ),
+      activeQuestIds: new Set(
+        Object.values(s.quests)
+          .filter((q) => q.status === 'active')
+          .map((q) => q.questId),
+      ),
     };
   }
 
@@ -526,6 +539,7 @@ export class AnchorStoreApp {
     level: number;
     learnedSkillIds: string[];
     completedQuestIds: Set<string>;
+    activeQuestIds: Set<string>;
   }): void {
     const s = this.state!;
     const batch: OverlayItem[] = [];
@@ -550,6 +564,16 @@ export class AnchorStoreApp {
       batch.push({ kind: 'quest_turn_in', questId });
     }
 
+    const newlyActivated = Object.values(s.quests)
+      .filter((q) => q.status === 'active' && !snap.activeQuestIds.has(q.questId))
+      .map((q) => q.questId);
+
+    for (const questId of newlyActivated) {
+      if (CONTENT.quests[questId]?.story) {
+        batch.push({ kind: 'quest_offer', questId });
+      }
+    }
+
     if (
       newlyCompleted.includes('thaw_the_thermostat') &&
       !this.campaignEndShownOnce
@@ -571,6 +595,7 @@ export class AnchorStoreApp {
       level: number;
       learnedSkillIds: string[];
       completedQuestIds: Set<string>;
+      activeQuestIds: Set<string>;
     },
   ): void {
     this.combatItemTrayOpen = false;

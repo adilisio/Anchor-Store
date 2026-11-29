@@ -1,6 +1,8 @@
+import { INFO_DESK_NPC } from '../content/index';
 import type { ContentRegistry, PlayerClass } from '../content/types';
 import { createEmptyEquipment } from '../engine/index';
 import { renderHeroSvg } from './art/heroSvg';
+import { renderInfoDeskClerkSvg } from './art/npcSvg';
 import { escapeHtml } from './helpers';
 
 interface ClassMeta {
@@ -100,6 +102,15 @@ export function renderCreationScreen(
           It is eternally <strong>Friday, October 17, 1997</strong>. Someone's wish welded the security gates shut&mdash;and you're trapped inside too.
           Every lock you break brings the mall closer to closing time and the way out.
         </p>
+        <div class="npc-desk-header creation-desk-note">
+          ${renderInfoDeskClerkSvg(68)}
+          <div>
+            <span class="tag teal">${escapeHtml(INFO_DESK_NPC.nameTag)}</span>
+            <p style="margin:4px 0 0; font-size:12.5px;">
+              &ldquo;${escapeHtml(INFO_DESK_NPC.throughline)} <em>${escapeHtml(INFO_DESK_NPC.catchphrase)}</em>&rdquo;
+            </p>
+          </div>
+        </div>
       </div>
 
       <form id="creation-form" data-action="start-run">

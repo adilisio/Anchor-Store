@@ -1,3 +1,4 @@
+import { INFO_DESK_NPC } from '../content/index';
 import type {
   ContentRegistry,
   EquipmentSlot,
@@ -20,6 +21,7 @@ import {
 } from '../engine/index';
 import { renderHeroSvg } from './art/heroSvg';
 import { renderMonsterSvg, renderZoneIconSvg } from './art/monstersSvg';
+import { renderInfoDeskClerkSvg } from './art/npcSvg';
 import {
   escapeHtml,
   formatClassName,
@@ -956,29 +958,81 @@ function renderBestiarySection(state: GameState, content: ContentRegistry): stri
 
 function renderCaseFileSection(state: GameState, content: ContentRegistry): string {
   const totalClues = Object.values(content.quests).filter((q) => Boolean(q.clue)).length;
-  if (state.caseFileEntries.length === 0) {
+  const activeOrDoneQuests = Object.values(content.quests).filter((q) =>
+    Boolean(state.quests[q.id]),
+  );
+
+  if (activeOrDoneQuests.length === 0 && state.caseFileEntries.length === 0) {
     return `
       <div class="section-subhead" style="margin-top:16px;">
         Case File &mdash; Mystery of the Wisher (0/${totalClues} Clues)
       </div>
       <p style="margin:0; font-size:12.5px;">
-        <em>No clues filed yet. Complete Information Desk quests to piece together who locked the mall.</em>
+        <em>No case entries filed yet. Talk to Marlene Novak at the Information Desk to start breaking locks.</em>
       </p>
     `;
   }
 
-  const rows = state.caseFileEntries
-    .map(
-      (entry) => `
+  const rows = activeOrDoneQuests
+    .map((q) => {
+      const qs = state.quests[q.id];
+      const entry = state.caseFileEntries.find((e) => e.questId === q.id);
+      const isDone = qs?.status === 'completed';
+      const offerLines =
+        entry?.offerLines ??
+        q.story?.offerLines.map((l) => `${l.speaker}: ${l.text}`) ??
+        [];
+      const turnInLines = isDone
+        ? (entry?.turnInLines ??
+            q.story?.turnInLines.map((l) => `${l.speaker}: ${l.text}`) ??
+            [])
+        : [];
+
+      const sceneHtml = `
+        <details class="case-file-details">
+          <summary>Re-read Desk Transcript (${offerLines.length + turnInLines.length} lines)</summary>
+          <div class="dialogue-box" style="margin-top:6px;">
+            ${offerLines
+              .map((line) => `<p class="dialogue-line">${escapeHtml(line)}</p>`)
+              .join('')}
+            ${
+              turnInLines.length > 0
+                ? `<div style="border-top:1.5px dashed var(--ink); margin:6px 0; padding-top:6px;">
+                    <strong>Turn-In Payoff:</strong>
+                    ${turnInLines
+                      .map((line) => `<p class="dialogue-line">${escapeHtml(line)}</p>`)
+                      .join('')}
+                   </div>`
+                : ''
+            }
+          </div>
+        </details>
+      `;
+
+      return `
         <div class="case-file-card">
           <div class="item-row-name">
-            ${escapeHtml(entry.title)}
-            <span class="tag teal">Day ${entry.discoveredDay}</span>
+            ${escapeHtml(entry?.title ?? q.name)}
+            ${
+              isDone && entry
+                ? `<span class="tag teal">CLUE FILED &bull; Day ${entry.discoveredDay}</span>`
+                : '<span class="tag">IN PROGRESS</span>'
+            }
           </div>
-          <p class="item-row-desc">${escapeHtml(entry.clue)}</p>
+          ${
+            q.story
+              ? `<p class="item-row-desc"><strong>Person:</strong> ${escapeHtml(q.story.npcName)} &mdash; ${escapeHtml(q.story.problemSummary)}</p>`
+              : ''
+          }
+          ${
+            entry
+              ? `<p class="item-row-desc"><strong>Clue:</strong> ${escapeHtml(entry.clue)}</p>`
+              : ''
+          }
+          ${offerLines.length > 0 ? sceneHtml : ''}
         </div>
-      `,
-    )
+      `;
+    })
     .join('');
 
   return `
@@ -1028,12 +1082,17 @@ function renderInfoDeskTab(props: CenterViewProps): string {
         badge = `<span class="tag">REQUIRES LEVEL ${q.unlockLevel}</span>`;
       }
 
+      const personLine = q.story
+        ? `<p class="item-row-desc" style="margin-bottom:3px;"><strong>Helping:</strong> ${escapeHtml(q.story.npcName)} (${escapeHtml(q.story.npcRole)}) &mdash; ${escapeHtml(q.story.problemSummary)}</p>`
+        : '';
+
       return `
         <div class="item-row">
           <div class="item-row-info">
             <div class="item-row-name">
               ${escapeHtml(q.name)} <span class="tag">Lvl ${q.unlockLevel}</span> ${badge}
             </div>
+            ${personLine}
             <p class="item-row-desc">${escapeHtml(q.description)}</p>
           </div>
           ${actionHtml}
@@ -1045,9 +1104,17 @@ function renderInfoDeskTab(props: CenterViewProps): string {
   return `
     ${victoryBanner}
     <div class="section-subhead">The Information Desk</div>
-    <p style="margin-top:0; font-size:12.5px;">
-      "Welcome to Anchor Store. No, the escalators aren't working. Yes, it is still October 17, 1997. Here's your paperwork."
-    </p>
+    <div class="npc-desk-header">
+      ${renderInfoDeskClerkSvg(84)}
+      <div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:4px;">
+          <strong>${escapeHtml(INFO_DESK_NPC.name)}</strong>
+          <span class="tag teal">${escapeHtml(INFO_DESK_NPC.nameTag)}</span>
+        </div>
+        <p style="margin:0 0 4px; font-size:12.5px;">&ldquo;${escapeHtml(INFO_DESK_NPC.greeting)}&rdquo;</p>
+        <p style="margin:0; font-size:12px;"><em>${escapeHtml(INFO_DESK_NPC.throughline)}</em></p>
+      </div>
+    </div>
     <div class="item-list">${questCards}</div>
     ${renderCaseFileSection(state, content)}
     ${renderBestiarySection(state, content)}

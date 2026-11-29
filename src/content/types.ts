@@ -326,6 +326,33 @@ export interface QuestClue {
   summary: string;
 }
 
+export interface DialogueLine {
+  speaker: string;
+  text: string;
+}
+
+export interface QuestStory {
+  /** Named mall person helped by this quest. */
+  npcName: string;
+  /** Short role/tag for that person (e.g. "9-Year-Old Waiting for Mom"). */
+  npcRole: string;
+  /** Concrete 1-sentence summary of their funny/sad 1997 predicament. */
+  problemSummary: string;
+  /** 2-4 lines of dialogue shown when the quest unlocks/is offered. */
+  offerLines: DialogueLine[];
+  /** 2-4 lines of dialogue shown on turn-in / completion. */
+  turnInLines: DialogueLine[];
+}
+
+export interface InfoDeskNpcDef {
+  id: string;
+  name: string;
+  nameTag: string;
+  catchphrase: string;
+  greeting: string;
+  throughline: string;
+}
+
 export interface QuestDef {
   id: string;
   name: string;
@@ -349,6 +376,8 @@ export interface QuestDef {
   unlocksCompanionId?: string;
   /** Mystery clue item & Case File note unlocked upon quest completion. */
   clue?: QuestClue;
+  /** Story wrapper: named mall person, offer scene, and turn-in payoff scene. */
+  story?: QuestStory;
 }
 
 export interface ShopItemEntry {
