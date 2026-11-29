@@ -96,6 +96,21 @@ function renderPantsLayer(visualKey: string | null): string {
         <line x1="51" y1="100" x2="49" y2="135" stroke="${PALETTE.teal}" stroke-width="2" />
         <line x1="69" y1="100" x2="71" y2="135" stroke="${PALETTE.teal}" stroke-width="2" />
       `;
+    case 'cult_jncos':
+      return `
+        <path d="M48 98 L30 140 L57 140 L60 112 L63 140 L90 140 L72 98 Z" fill="${PALETTE.ink}" fill-opacity="0.72" stroke="${PALETTE.ink}" stroke-width="3" />
+        <path d="M35 126 L53 126 M67 126 L85 126" stroke="${PALETTE.magenta}" stroke-width="2.6" />
+        <circle cx="44" cy="116" r="3" fill="${PALETTE.teal}" />
+        <circle cx="76" cy="116" r="3" fill="${PALETTE.teal}" />
+      `;
+    case 'dock_dungarees':
+      return `
+        <path d="M49 98 L42 138 L57 138 L60 108 L63 138 L78 138 L71 98 Z" fill="${PALETTE.yellow}" fill-opacity="0.52" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <rect x="44" y="114" width="11" height="9" rx="1" fill="${PALETTE.ink}" fill-opacity="0.35" stroke="${PALETTE.ink}" stroke-width="2" />
+        <rect x="65" y="114" width="11" height="9" rx="1" fill="${PALETTE.ink}" fill-opacity="0.35" stroke="${PALETTE.ink}" stroke-width="2" />
+        <line x1="42" y1="133" x2="57" y2="133" stroke="${PALETTE.ink}" stroke-width="3" />
+        <line x1="63" y1="133" x2="78" y2="133" stroke="${PALETTE.ink}" stroke-width="3" />
+      `;
     default:
       return '';
   }
@@ -136,6 +151,20 @@ function renderShirtLayer(visualKey: string | null): string {
         <line x1="43" y1="93" x2="77" y2="93" stroke="${PALETTE.ink}" stroke-width="2.4" />
         <circle cx="72" cy="96" r="3.5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2" />
       `;
+    case 'wizard_hoodie':
+      return `
+        <path d="M42 56 L78 56 L76 102 L44 102 Z" fill="${PALETTE.ink}" fill-opacity="0.86" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="60" cy="75" r="9" fill="${PALETTE.magenta}" fill-opacity="0.6" stroke="${PALETTE.teal}" stroke-width="2.4" />
+        <text x="60" y="79" text-anchor="middle" fill="${PALETTE.paper}" font-family="monospace" font-weight="900" font-size="9">8</text>
+        <path d="M49 93 L71 93" stroke="${PALETTE.yellow}" stroke-width="2.4" />
+      `;
+    case 'dock_jacket':
+      return `
+        <path d="M42 56 L78 56 L76 101 L44 101 Z" fill="${PALETTE.yellow}" fill-opacity="0.72" stroke="${PALETTE.ink}" stroke-width="3" />
+        <rect x="44" y="67" width="32" height="5" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="1.8" />
+        <rect x="44" y="83" width="32" height="5" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="1.8" />
+        <line x1="60" y1="56" x2="60" y2="101" stroke="${PALETTE.ink}" stroke-width="2.6" />
+      `;
     default:
       return '';
   }
@@ -169,6 +198,19 @@ function renderHatLayer(visualKey: string | null): string {
         <path d="M45 29 C46 13 74 13 75 29 Z" fill="${PALETTE.teal}" fill-opacity="0.65" stroke="${PALETTE.ink}" stroke-width="2.8" />
         <rect x="44" y="25" width="32" height="6" rx="2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.5" />
         <circle cx="60" cy="13" r="4.5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.4" />
+      `;
+    case 'blacklight_beret':
+      return `
+        <ellipse cx="60" cy="22" rx="21" ry="8" fill="${PALETTE.magenta}" fill-opacity="0.68" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <path d="M60 14 L63 9" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <circle cx="53" cy="22" r="2.2" fill="${PALETTE.teal}" />
+        <circle cx="67" cy="22" r="2.2" fill="${PALETTE.yellow}" />
+      `;
+    case 'dock_hardhat':
+      return `
+        <path d="M44 28 C44 12 76 12 76 28 Z" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="3" />
+        <path d="M40 28 L80 28" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <line x1="60" y1="14" x2="60" y2="27" stroke="${PALETTE.ink}" stroke-width="2.4" />
       `;
     default:
       return '';
@@ -229,6 +271,26 @@ function renderWeaponLayer(visualKey: string | null): string {
         <path d="M93 72 L107 72 M93 77 L107 77 M93 82 L107 82" stroke="${PALETTE.magenta}" stroke-width="2.4" />
         <path d="M114 68 L122 64 M114 76 L123 76 M114 84 L122 88" stroke="${PALETTE.magenta}" stroke-width="2.4" />
       `;
+    case 'lava_flail':
+      return `
+        <path d="M86 84 Q96 76 104 62" fill="none" stroke="${PALETTE.ink}" stroke-width="2.8" stroke-dasharray="3 2" />
+        <path d="M100 58 L106 38 L116 42 L110 62 Z" fill="${PALETTE.magenta}" fill-opacity="0.65" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <circle cx="109" cy="49" r="3" fill="${PALETTE.yellow}" />
+        <rect x="103" y="34" width="12" height="5" fill="${PALETTE.ink}" />
+      `;
+    case 'incense_censer':
+      return `
+        <path d="M86 84 Q98 68 108 66" fill="none" stroke="${PALETTE.ink}" stroke-width="2.6" stroke-dasharray="3 2" />
+        <circle cx="110" cy="74" r="8" fill="${PALETTE.teal}" fill-opacity="0.55" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <path d="M106 62 Q112 52 106 44 M114 62 Q120 52 114 44" fill="none" stroke="${PALETTE.magenta}" stroke-width="2.4" />
+      `;
+    case 'barcode_blaster':
+      return `
+        <path d="M86 86 L91 72 L112 72 L110 80 L96 80 L94 90 Z" fill="${PALETTE.ink}" fill-opacity="0.82" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <line x1="113" y1="76" x2="123" y2="76" stroke="${PALETTE.teal}" stroke-width="3.2" />
+        <line x1="116" y1="70" x2="122" y2="66" stroke="${PALETTE.teal}" stroke-width="2.2" />
+        <line x1="116" y1="82" x2="122" y2="86" stroke="${PALETTE.teal}" stroke-width="2.2" />
+      `;
     default:
       return '';
   }
@@ -269,6 +331,21 @@ function renderOffhandLayer(visualKey: string | null): string {
         <line x1="22" y1="72" x2="22" y2="94" stroke="${PALETTE.ink}" stroke-width="2.4" />
         <line x1="13" y1="77" x2="19" y2="78" stroke="${PALETTE.yellow}" stroke-width="3" />
         <line x1="25" y1="78" x2="31" y2="77" stroke="${PALETTE.magenta}" stroke-width="2.5" />
+      `;
+    case 'beaded_curtain':
+      return `
+        <line x1="11" y1="64" x2="34" y2="64" stroke="${PALETTE.ink}" stroke-width="3" />
+        <line x1="14" y1="64" x2="14" y2="96" stroke="${PALETTE.magenta}" stroke-width="2.6" stroke-dasharray="3 3" />
+        <line x1="22" y1="64" x2="22" y2="98" stroke="${PALETTE.teal}" stroke-width="2.6" stroke-dasharray="3 3" />
+        <line x1="30" y1="64" x2="30" y2="95" stroke="${PALETTE.yellow}" stroke-width="2.6" stroke-dasharray="3 3" />
+      `;
+    case 'pallet_buckler':
+      return `
+        <rect x="9" y="65" width="25" height="28" rx="3" fill="${PALETTE.yellow}" fill-opacity="0.72" stroke="${PALETTE.ink}" stroke-width="3" />
+        <line x1="9" y1="74" x2="34" y2="74" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <line x1="9" y1="84" x2="34" y2="84" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <circle cx="14" cy="69" r="1.8" fill="${PALETTE.ink}" />
+        <circle cx="29" cy="69" r="1.8" fill="${PALETTE.ink}" />
       `;
     default:
       return '';

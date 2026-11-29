@@ -672,7 +672,7 @@ export class AnchorStoreApp {
     }
 
     if (
-      newlyCompleted.includes('thaw_the_thermostat') &&
+      newlyCompleted.includes('crack_contraband_ring') &&
       !this.campaignEndShownOnce
     ) {
       this.campaignEndShownOnce = true;

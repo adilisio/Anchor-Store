@@ -68,4 +68,33 @@ export const SHOPS: Record<string, ShopDef> = {
       { itemId: 'security_trauma_kit', price: 20 },
     ],
   },
+  novelty_surplus: {
+    id: 'novelty_surplus',
+    name: 'Novelty Back-Counter & Dock Surplus',
+    description:
+      'A velvet-draped liquidation counter tucked behind the beaded curtains. Stocks Tier 7–8 Cringe/Grease/Perfume gear, dock calzones, blacklight Jolt concentrate, and industrial combat gear. Opens once you unlock the Novelty Wing.',
+    unlockZoneId: 'novelty_wing',
+    items: [
+      // Zones 7-8 Equipment
+      { itemId: 'lava_lamp_flail', price: 96 },
+      { itemId: 'incense_censer_chain', price: 98 },
+      { itemId: 'barcode_scanner_blaster', price: 104 },
+      { itemId: 'blacklight_beanie', price: 82 },
+      { itemId: 'loading_dock_hardhat', price: 92 },
+      { itemId: 'beaded_curtain_shawl', price: 84 },
+      { itemId: 'pallet_jack_shield', price: 94 },
+      { itemId: 'velvet_wizard_hoodie', price: 92 },
+      { itemId: 'hi_vis_dock_jacket', price: 102 },
+      { itemId: 'ultra_wide_jnco_fortress', price: 88 },
+      { itemId: 'steel_toe_work_slacks', price: 98 },
+      { itemId: 'mood_ring_signet', price: 74 },
+      { itemId: 'freight_dock_lanyard', price: 80 },
+      // Late-game Consumables & Combat Items
+      { itemId: 'loading_dock_calzone', price: 36 },
+      { itemId: 'contraband_zima_pitcher', price: 38 },
+      { itemId: 'blacklight_jolt_concentrate', price: 36 },
+      { itemId: 'fluorescent_static_tube', price: 28 },
+      { itemId: 'industrial_degreaser_can', price: 28 },
+    ],
+  },
 };

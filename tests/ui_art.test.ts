@@ -59,7 +59,7 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
     expect(monsterSvgs.size).toBe(Object.keys(CONTENT.monsters).length);
 
     const zoneSvgs = new Set<string>();
-    for (const zId of [...Object.keys(CONTENT.zones), 'novelty_wing']) {
+    for (const zId of [...Object.keys(CONTENT.zones), 'escalator_tower']) {
       const svg = renderZoneIconSvg(zId);
       expect(svg).toContain('filter="url(#wobbly-ink)"');
       zoneSvgs.add(svg);
@@ -95,6 +95,17 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
       'clearance_down_parka',
       'ripstop_cargo_pants',
       'basement_thermal_pants',
+      'blacklight_beanie',
+      'loading_dock_hardhat',
+      'lava_lamp_flail',
+      'incense_censer_chain',
+      'barcode_scanner_blaster',
+      'beaded_curtain_shawl',
+      'pallet_jack_shield',
+      'velvet_wizard_hoodie',
+      'hi_vis_dock_jacket',
+      'ultra_wide_jnco_fortress',
+      'steel_toe_work_slacks',
     ];
     const newGearSvgs = new Set<string>();
 
@@ -164,6 +175,8 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
         expect(center).toContain('The Arcade &amp; Neon Carpet');
         expect(center).toContain('Anchor Store Clearance Basement');
         expect(center).toContain('The Back-Corner Novelty Wing');
+        expect(center).toContain('Service Corridors &amp; Loading Dock');
+        expect(center).toContain('The Escalator Tower');
         expect(center).toContain('COMING SOON');
       }
     }
@@ -220,7 +233,7 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
     expect(endHtml).toContain('290 Min');
     expect(endHtml).toContain('Lvl 6 Hustler');
     expect(endHtml).toContain('Start a New Run');
-    expect(endHtml).toContain('To be continued at the Novelty Wing...');
+    expect(endHtml).toContain('To be continued at the Escalator Tower...');
 
     // 86'd view
     state.passedOut = true;

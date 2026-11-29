@@ -1402,4 +1402,408 @@ export const ITEMS: Record<string, ItemDef> = {
     description:
       'An empty neon-green Surge can left balanced atop the basement thermostat lockbox. Still chilled from fresh handprints—someone upstairs is still making a wish.',
   },
+
+  // =========================================================================
+  // ZONES 7-8 EQUIPMENT (11 Visible Slot Upgrades + 2 Accessories)
+  // =========================================================================
+  blacklight_beanie: {
+    id: 'blacklight_beanie',
+    name: 'Blacklight Velvet Beret',
+    category: 'equipment',
+    description:
+      'Crushed purple velvet stitched with glow-in-the-dark alien heads. Deflects secondhand embarrassment like a leaded halo.',
+    buyPrice: 82,
+    sellPrice: 30,
+    equipment: {
+      slot: 'hat',
+      visualKey: 'blacklight_beret',
+      modifiers: {
+        edge: 4,
+        armor: 3,
+        maxMp: 8,
+        resistances: { cringe: 3, perfume: 2 },
+      },
+    },
+  },
+  loading_dock_hardhat: {
+    id: 'loading_dock_hardhat',
+    name: 'Dented Freight Hardhat',
+    category: 'equipment',
+    description:
+      'OSHA-yellow plastic helmet covered in peeling union stickers and deep forklift scratches. Shrugs off fryer oil and pallets alike.',
+    buyPrice: 92,
+    sellPrice: 34,
+    equipment: {
+      slot: 'hat',
+      visualKey: 'dock_hardhat',
+      modifiers: {
+        guts: 4,
+        armor: 5,
+        maxHp: 10,
+        resistances: { grease: 3, perfume: 2 },
+      },
+    },
+  },
+  lava_lamp_flail: {
+    id: 'lava_lamp_flail',
+    name: 'Molten Lava-Lamp Flail',
+    category: 'equipment',
+    description:
+      'A glowing magenta wax-cylinder lamp swung by its frayed 1997 power cord. Heavy, blistering Grease impact with hypnotic momentum.',
+    buyPrice: 96,
+    sellPrice: 36,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'melee',
+      weaponPower: 38,
+      weaponElement: 'grease',
+      visualKey: 'lava_flail',
+      modifiers: {
+        guts: 5,
+        flatDamage: 5,
+        resistances: { cringe: 1 },
+      },
+    },
+  },
+  incense_censer_chain: {
+    id: 'incense_censer_chain',
+    name: 'Blacklight Incense Censer',
+    category: 'equipment',
+    description:
+      'A brass novelty skull burner wired to a crackling UV ballast. Channels pure Static arcs that shred Cringe cultists.',
+    buyPrice: 98,
+    sellPrice: 36,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'occult',
+      weaponPower: 38,
+      weaponElement: 'static',
+      visualKey: 'incense_censer',
+      modifiers: {
+        edge: 5,
+        spellDamage: 7,
+        resistances: { cringe: 2 },
+      },
+    },
+  },
+  barcode_scanner_blaster: {
+    id: 'barcode_scanner_blaster',
+    name: 'Industrial Barcode Blaster',
+    category: 'equipment',
+    description:
+      'Heavy-duty loading-dock laser pistol rigged to fire sub-zero A/C freon beams. Slices straight through Grease and Perfume.',
+    buyPrice: 104,
+    sellPrice: 40,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'ranged',
+      weaponPower: 40,
+      weaponElement: 'ac',
+      visualKey: 'barcode_blaster',
+      modifiers: {
+        hustle: 5,
+        critChance: 10,
+        flatDamage: 4,
+      },
+    },
+  },
+  beaded_curtain_shawl: {
+    id: 'beaded_curtain_shawl',
+    name: 'Beaded Doorway Curtain',
+    category: 'equipment',
+    description:
+      'Three hundred clacking plastic bamboo beads draped over one arm like an occult buckler. Breaks line of sight on awkward eye contact.',
+    buyPrice: 84,
+    sellPrice: 30,
+    equipment: {
+      slot: 'offhand',
+      visualKey: 'beaded_curtain',
+      modifiers: {
+        edge: 3,
+        hustle: 2,
+        armor: 3,
+        dodgeChance: 8,
+        resistances: { cringe: 3 },
+      },
+    },
+  },
+  pallet_jack_shield: {
+    id: 'pallet_jack_shield',
+    name: 'Steel Pallet-Jack Buckler',
+    category: 'equipment',
+    description:
+      'A riveted orange steel fork plate unbolted from a retired loading-dock jack. Weighs a ton; blocks almost everything.',
+    buyPrice: 94,
+    sellPrice: 35,
+    equipment: {
+      slot: 'offhand',
+      visualKey: 'pallet_buckler',
+      modifiers: {
+        guts: 4,
+        armor: 5,
+        maxHp: 8,
+        resistances: { grease: 3, perfume: 2 },
+      },
+    },
+  },
+  velvet_wizard_hoodie: {
+    id: 'velvet_wizard_hoodie',
+    name: 'Blacklight Wizard Hoodie',
+    category: 'equipment',
+    description:
+      'Airbrushed neon dragon clutching a glowing eight-ball on heavyweight fleece. Radiates ironic authority under ultraviolet tubes.',
+    buyPrice: 92,
+    sellPrice: 34,
+    equipment: {
+      slot: 'shirt',
+      visualKey: 'wizard_hoodie',
+      modifiers: {
+        edge: 4,
+        hustle: 2,
+        armor: 4,
+        maxMp: 10,
+        spellDamage: 4,
+        resistances: { cringe: 3, static: 2 },
+      },
+    },
+  },
+  hi_vis_dock_jacket: {
+    id: 'hi_vis_dock_jacket',
+    name: 'Hi-Vis Freight Handler Jacket',
+    category: 'equipment',
+    description:
+      'Reflective lime-and-charcoal dock parka slick with silicone spray. Fryer grease and bootleg cologne slide straight off the sleeves.',
+    buyPrice: 102,
+    sellPrice: 38,
+    equipment: {
+      slot: 'shirt',
+      visualKey: 'dock_jacket',
+      modifiers: {
+        guts: 4,
+        hustle: 3,
+        armor: 5,
+        maxHp: 12,
+        resistances: { grease: 3, perfume: 3 },
+      },
+    },
+  },
+  ultra_wide_jnco_fortress: {
+    id: 'ultra_wide_jnco_fortress',
+    name: '60-Inch Cult-Grade JNCOs',
+    category: 'equipment',
+    description:
+      'Denim legs wide enough to conceal an entire boombox and two spare lava lamps. Heavy weave shrugs off blacklight cringe.',
+    buyPrice: 88,
+    sellPrice: 32,
+    equipment: {
+      slot: 'pants',
+      visualKey: 'cult_jncos',
+      modifiers: {
+        edge: 3,
+        guts: 3,
+        armor: 4,
+        itemDropPct: 12,
+        resistances: { cringe: 3 },
+      },
+    },
+  },
+  steel_toe_work_slacks: {
+    id: 'steel_toe_work_slacks',
+    name: 'Grease-Proof Dock Dungarees',
+    category: 'equipment',
+    description:
+      'Double-kneed canvas freight trousers waxed against hydraulic spills and stray cologne barrels. Built for midnight dock shifts.',
+    buyPrice: 98,
+    sellPrice: 36,
+    equipment: {
+      slot: 'pants',
+      visualKey: 'dock_dungarees',
+      modifiers: {
+        guts: 4,
+        hustle: 3,
+        armor: 5,
+        maxHp: 8,
+        resistances: { grease: 3, perfume: 2 },
+      },
+    },
+  },
+  mood_ring_signet: {
+    id: 'mood_ring_signet',
+    name: 'Overheated Mood Ring',
+    category: 'equipment',
+    description:
+      'Permanently stuck on ominous teal-magenta. Buzzes whenever someone tries to explain their band’s influences.',
+    buyPrice: 74,
+    sellPrice: 28,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        edge: 3,
+        hustle: 3,
+        critChance: 6,
+        resistances: { cringe: 2, perfume: 2 },
+      },
+    },
+  },
+  freight_dock_lanyard: {
+    id: 'freight_dock_lanyard',
+    name: 'Freight Dock Master Lanyard',
+    category: 'equipment',
+    description:
+      'Laminated receiving pass on a grease-stained nylon cord. Lets you skim loose change off every incoming Surge pallet.',
+    buyPrice: 80,
+    sellPrice: 30,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        guts: 3,
+        hustle: 3,
+        quartersPct: 15,
+        resistances: { grease: 2, perfume: 2 },
+      },
+    },
+  },
+
+  // =========================================================================
+  // ZONES 7-8 CONSUMABLES & COMBAT ITEMS
+  // =========================================================================
+  loading_dock_calzone: {
+    id: 'loading_dock_calzone',
+    name: 'Forklift-Warmed Sbarro Calzone',
+    category: 'food',
+    description:
+      'Two pounds of mozzarella and pepperoni kept piping hot on a forklift engine block. Dense enough to anchor a shipping pallet.',
+    buyPrice: 36,
+    sellPrice: 12,
+    consumable: {
+      track: 'stomach',
+      size: 3,
+      minutesMin: 9,
+      minutesMax: 11,
+      healHp: 45,
+      buff: {
+        id: 'dock_calzone_belly',
+        name: 'Calzone Ballast',
+        description: '+4 Guts, +3 Grease Res, +2 Cringe Res',
+        durationMinutes: 12,
+        modifiers: {
+          guts: 4,
+          resistances: { grease: 3, cringe: 2 },
+        },
+      },
+    },
+  },
+  contraband_zima_pitcher: {
+    id: 'contraband_zima_pitcher',
+    name: 'Back-Alley Citrus Malt Pitcher',
+    category: 'booze',
+    description:
+      'Crystal-clear 1997 contraband poured over Jolly Ranchers behind Bay 3. Smooth, suspiciously potent, and smells like a bowling alley.',
+    buyPrice: 38,
+    sellPrice: 13,
+    consumable: {
+      track: 'liver',
+      size: 3,
+      minutesMin: 10,
+      minutesMax: 12,
+      buff: {
+        id: 'dock_smuggler_swagger',
+        name: 'Loading-Dock Swagger',
+        description: '+4 Hustle, +12% Dodge, +3 Perfume Res',
+        durationMinutes: 12,
+        modifiers: {
+          hustle: 4,
+          dodgeChance: 12,
+          resistances: { perfume: 3 },
+        },
+      },
+    },
+  },
+  blacklight_jolt_concentrate: {
+    id: 'blacklight_jolt_concentrate',
+    name: 'Blacklight Jolt Concentrate',
+    category: 'buzz',
+    description:
+      'Uncut Jolt syrup left glowing under a Spencer’s UV lamp for six hours. Your pupils dilate into perfect square pixels.',
+    buyPrice: 36,
+    sellPrice: 12,
+    consumable: {
+      track: 'jitters',
+      size: 3,
+      minutesMin: 9,
+      minutesMax: 11,
+      healMp: 45,
+      buff: {
+        id: 'blacklight_overcharge',
+        name: 'Blacklight Overcharge',
+        description: '+4 Edge, +30% Spell Dmg, +3 Cringe Res',
+        durationMinutes: 12,
+        modifiers: {
+          edge: 4,
+          spellDamagePct: 30,
+          resistances: { cringe: 3 },
+        },
+      },
+    },
+  },
+  industrial_degreaser_can: {
+    id: 'industrial_degreaser_can',
+    name: 'Industrial Cryo-Degreaser',
+    category: 'combat',
+    description:
+      'Pressurized loading-dock solvent chilled to freezing. Blasts heavy A/C damage—2x effective against Grease and Perfume foes.',
+    buyPrice: 28,
+    sellPrice: 10,
+    combatEffect: {
+      damage: 42,
+      damageElement: 'ac',
+      flavorUse: 'You depress the brass nozzle and hose the aisle with sub-zero degreaser foam!',
+    },
+  },
+  fluorescent_static_tube: {
+    id: 'fluorescent_static_tube',
+    name: 'Shattered Blacklight Tube',
+    category: 'combat',
+    description:
+      'A crackling 4-foot UV ballast tube primed to pop. Deals heavy Static damage—2x effective against Cringe and A/C foes.',
+    buyPrice: 28,
+    sellPrice: 10,
+    combatEffect: {
+      damage: 42,
+      damageElement: 'static',
+      flavorUse: 'You hurl the buzzing UV tube—it bursts in a violet arc of Static!',
+    },
+  },
+
+  // =========================================================================
+  // ZONES 7-8 BOSS-PREP KEY ITEMS & CASE FILE CLUES (#7 & #8)
+  // =========================================================================
+  lava_lamp_fuse: {
+    id: 'lava_lamp_fuse',
+    name: 'Cult Lava-Lamp Fuse',
+    category: 'quest',
+    description:
+      'A warm glass cartridge pulled from a glowing blacklight altar. Three of them break the ritual circle sealing the Lava-Lamp Hierophant.',
+  },
+  freight_bill_lading: {
+    id: 'freight_bill_lading',
+    name: 'Stamped Bill of Lading',
+    category: 'quest',
+    description:
+      'Pink carbon-copy shipping slip stamped "TOP FLOOR — PRIORITY". Three slips expose The Loading-Dock Pallet King in Bay 3.',
+  },
+  clue_blacklight_receipt: {
+    id: 'clue_blacklight_receipt',
+    name: 'UV-Stamped Novelty Receipt',
+    category: 'quest',
+    description:
+      'A glowing receipt for twelve purple lava lamps and a velvet swivel chair pad, paid with an embossed silver-dollar stamp reading "HOLD FOR UPPER MANAGEMENT — OCT 17, 1997".',
+  },
+  clue_freight_manifest: {
+    id: 'clue_freight_manifest',
+    name: 'Midnight Surge Freight Manifest',
+    category: 'quest',
+    description:
+      'Receiving ledger signed at 11:58 PM on Oct 17, 1997: 48 cases of Surge, 3 Trinitron security monitors, and a lockbox override hauled straight to the Locked Management Office.',
+  },
 };

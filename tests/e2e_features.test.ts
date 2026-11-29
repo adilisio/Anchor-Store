@@ -187,11 +187,23 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
     expect(state.quests.spritzer_gauntlet.status).toBe('completed');
     expect(state.unlockedZoneIds).toContain('video_rental');
 
-    // Finish Thaw the Thermostat -> renders "To be continued at the Novelty Wing..." banner
+    // Finish Zones 6-8 -> renders "To be continued at the Escalator Tower..." banner
     state.quests.thaw_the_thermostat = {
       questId: 'thaw_the_thermostat',
       status: 'completed',
-      progress: 6,
+      progress: 20,
+      bossDefeated: true,
+    };
+    state.quests.banish_lava_lamp_cult = {
+      questId: 'banish_lava_lamp_cult',
+      status: 'completed',
+      progress: 18,
+      bossDefeated: true,
+    };
+    state.quests.crack_contraband_ring = {
+      questId: 'crack_contraband_ring',
+      status: 'completed',
+      progress: 18,
       bossDefeated: true,
     };
 
@@ -199,14 +211,14 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
       state,
       content: CONTENT,
       activeTab: 'infodesk',
-      lastZoneId: 'clearance_basement',
+      lastZoneId: 'service_corridors',
       toast: null,
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: null,
       lastResolution: null,
       showCampaignEndScreen: false,
     });
-    expect(infoDeskHtml).toContain('To be continued at the Novelty Wing...');
+    expect(infoDeskHtml).toContain('To be continued at the Escalator Tower...');
   });
 
   it('unlocks Tier 3 crafting via Level 2 class skill and triggers one-time Level 5 Organ Upgrade in Arcade', () => {

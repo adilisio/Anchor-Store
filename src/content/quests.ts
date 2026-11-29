@@ -294,7 +294,7 @@ export const QUESTS: Record<string, QuestDef> = {
     description:
       'Management locked the Anchor Store Clearance Basement thermostat at 54°F. Brave 20 basement hazards (non-combat shortcuts grant +3), secure 3 Heated Lockbox Keys, and bundle up to +4 A/C Res to face The Lockbox Thermostat Warden.',
     completionText:
-      'Warm air rushes up the escalators as the Clearance Basement thaws to a cozy 72°F! Someone upstairs is still making a wish — To be continued at the Novelty Wing...',
+      'Warm air rushes up the escalators as the Clearance Basement thaws to a cozy 72°F! Upstairs, the chained gate to the Back-Corner Novelty Wing clicks open.',
     targetProgress: 20,
     bossMonsterId: 'thermostat_warden',
     bossRequirement: {
@@ -303,6 +303,7 @@ export const QUESTS: Record<string, QuestDef> = {
       minResistance: { element: 'ac', amount: 4 },
       hint: 'Collect 3 Heated Lockbox Keys (from Basement non-combats) and equip +4 A/C Resistance to survive The Thermostat Warden.',
     },
+    unlocksZoneIds: ['novelty_wing'],
     rewardQuarters: 120,
     rewardItems: [{ itemId: 'triple_decker_mall_melt', quantity: 1 }],
     clue: {
@@ -337,7 +338,122 @@ export const QUESTS: Record<string, QuestDef> = {
         },
         {
           speaker: 'Marlene Novak',
-          text: "Six wings cleared, six people breathing easier, and six clues in your Case File. The lower mall is ours again—but listen to that escalator hum. Someone upstairs is still making a wish.",
+          text: "Lower mall is thawed, six clues are in your Case File, and the security chain on the Back-Corner Novelty Wing just popped loose. Someone upstairs is still making a wish—time to push past the beaded curtains.",
+        },
+      ],
+    },
+  },
+  banish_lava_lamp_cult: {
+    id: 'banish_lava_lamp_cult',
+    name: 'Banish the Lava Lamp Cult',
+    zoneId: 'novelty_wing',
+    unlockLevel: 6,
+    prerequisiteQuestId: 'thaw_the_thermostat',
+    description:
+      'A glowing blacklight cult has barricaded the Back-Corner Novelty Wing behind beaded curtains. Clear 18 Novelty Wing hazards (non-combat shortcuts grant +3), pull 3 Cult Lava-Lamp Fuses, and pack +4 Cringe Res to unplug The Waxen Lava-Lamp Hierophant.',
+    completionText:
+      'The ultraviolet tubes flick off with a dramatic pop! Behind the blacklight poster wall, the heavy steel door to the Service Corridors & Loading Dock swings ajar.',
+    targetProgress: 18,
+    bossMonsterId: 'lava_lamp_hierophant',
+    bossRequirement: {
+      requiredItemId: 'lava_lamp_fuse',
+      requiredItemCount: 3,
+      minResistance: { element: 'cringe', amount: 4 },
+      hint: 'Collect 3 Cult Lava-Lamp Fuses (from Novelty Wing non-combats) and equip +4 Cringe Resistance to face The Waxen Lava-Lamp Hierophant.',
+    },
+    unlocksZoneIds: ['service_corridors'],
+    rewardQuarters: 145,
+    rewardItems: [{ itemId: 'fluorescent_static_tube', quantity: 2 }],
+    clue: {
+      itemId: 'clue_blacklight_receipt',
+      title: 'Clue #7: UV-Stamped Novelty Receipt',
+      summary:
+        'A blacklight-reactive receipt for twelve purple lava lamps and a velvet chair cushion, pressed with a silver-dollar seal reading "HOLD FOR UPPER MANAGEMENT — OCT 17, 1997".',
+    },
+    story: {
+      npcName: 'Mitch Callahan',
+      npcRole: "Back-Corner Novelty Stock Boy (Age 19)",
+      problemSummary:
+        'Locked in the poster-tube supply closet while sentient JNCOs and a glowing Lava-Lamp Hierophant turned his store into a blacklight shrine.',
+      offerLines: [
+        {
+          speaker: 'Marlene Novak',
+          text: "The chain on the Back-Corner Novelty Wing finally snapped, and Mitch Callahan just slid an SOS note under the shutter on a glow-in-the-dark alien postcard.",
+        },
+        {
+          speaker: 'Mitch Callahan',
+          text: "Dude, my 60-inch jeans display stood up and started chanting! Some giant glowing lava lamp is floating behind the beaded curtain, and the Nag Champa fog is so thick I can't find the breaker box!",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: "Clear eighteen hazards in the Novelty Wing, yank three Cult Lava-Lamp Fuses from their altars, and wear +4 Cringe Resistance so the blacklight banter doesn't melt your brain. Forms first, panic later.",
+        },
+      ],
+      turnInLines: [
+        {
+          speaker: 'Mitch Callahan',
+          text: "Whoa—the wax cooled right down! Thanks for saving my shift, seriously. Hey, the Hierophant was clutching this weird UV receipt: twelve lava lamps and a velvet chair pad, stamped with a silver-dollar impression for Upper Management.",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: "A silver-dollar impression on a night-of-the-17th receipt. That's Clue #7. And the steel hatch behind the poster wall leads straight into the Service Corridors & Loading Dock.",
+        },
+      ],
+    },
+  },
+  crack_contraband_ring: {
+    id: 'crack_contraband_ring',
+    name: 'Crack the Contraband Ring',
+    zoneId: 'service_corridors',
+    unlockLevel: 8,
+    prerequisiteQuestId: 'banish_lava_lamp_cult',
+    description:
+      'Rogue forklifts and bootleg cologne smugglers are running midnight Surge pallets up the freight shaft to Management. Clear 18 Service Corridor hazards (non-combat shortcuts grant +3), gather 3 Stamped Bills of Lading, and brace with +4 Grease Res to dethrone The Loading-Dock Pallet King.',
+    completionText:
+      'The contraband ring collapses in a landslide of cardboard! Beyond Bay 3, the heavy iron shutter at the base of the Escalator Tower rattles—To be continued at the Escalator Tower...',
+    targetProgress: 18,
+    bossMonsterId: 'dockmaster_pallet_king',
+    bossRequirement: {
+      requiredItemId: 'freight_bill_lading',
+      requiredItemCount: 3,
+      minResistance: { element: 'grease', amount: 4 },
+      hint: 'Collect 3 Stamped Bills of Lading (from Service Corridor non-combats) and equip +4 Grease Resistance to confront The Loading-Dock Pallet King.',
+    },
+    rewardQuarters: 175,
+    rewardItems: [{ itemId: 'industrial_degreaser_can', quantity: 2 }],
+    clue: {
+      itemId: 'clue_freight_manifest',
+      title: 'Clue #8: Midnight Surge Freight Manifest',
+      summary:
+        'A carbon-copy receiving manifest timed 11:58 PM on Oct 17, 1997: 48 cases of Surge, 3 CRT monitors, and a lockbox override hauled straight up to the Locked Management Office.',
+    },
+    story: {
+      npcName: 'Gloria Vance',
+      npcRole: 'Loading-Dock Receiving Clerk',
+      problemSummary:
+        'Pinned inside the Bay 3 dispatch booth by unmanned forklifts and cologne smugglers hauling unauthorized midnight Surge shipments upstairs.',
+      offerLines: [
+        {
+          speaker: 'Marlene Novak',
+          text: "Behind the Novelty Wing sit the Service Corridors and Loading Dock. Gloria Vance has been barricaded inside the receiving booth since the forklifts unionized on their own.",
+        },
+        {
+          speaker: 'Gloria Vance',
+          text: "The Pallet King swiped my master clipboard! His crew has been running shrink-wrapped towers of Surge straight to the top floor on an endless loop since Friday night, and the cologne smugglers are choking out Bay 3!",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: "Clear eighteen corridor hazards, recover three Stamped Bills of Lading, and pack +4 Grease Resistance before taking on the Pallet King. Whatever's at the top of the Escalator Tower runs on that freight line.",
+        },
+      ],
+      turnInLines: [
+        {
+          speaker: 'Gloria Vance',
+          text: "My dock is finally quiet! Here—the Pallet King dropped the original 11:58 PM manifest. Forty-eight cases of Surge, three Trinitron monitors, and a master shutter override—all signed 'MANAGEMENT: DO NOT PAGE AFTER MIDNIGHT.'",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: "Eight wings cleared, eight clues in your Case File. Whoever's upstairs built a fortress out of 1997—and the only thing left between us and the Locked Management Office is the Escalator Tower.",
         },
       ],
     },

@@ -1438,4 +1438,408 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
       },
     ],
   },
+
+  // =========================================================================
+  // ZONE 7: THE BACK-CORNER NOVELTY WING (4 Non-Combats)
+  // =========================================================================
+  beaded_curtain_altar: {
+    id: 'beaded_curtain_altar',
+    title: 'The Beaded-Curtain Shrine',
+    zoneId: 'novelty_wing',
+    description:
+      'A glowing semicircle of magenta lava lamps hums behind a curtain of clacking plastic bamboo beads. A glass Cult Lava-Lamp Fuse pulses on a velvet turntable pedestal.',
+    choices: [
+      {
+        id: 'pull_altar_fuse',
+        label: 'Snatch the Cult Lava-Lamp Fuse and kick over the power strip (+3 Progress)',
+        success: {
+          description:
+            'The blacklight halo sputters dark! You pocket a warm Cult Lava-Lamp Fuse and scatter three chanting cultists (+3 progress).',
+          items: [{ itemId: 'lava_lamp_fuse', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 3 },
+        },
+      },
+      {
+        id: 'inspect_uv_shrine',
+        label: 'Study the velvet pedestal symbols (Edge check)',
+        statCheck: { stat: 'edge', difficulty: 20 },
+        success: {
+          description:
+            'You decode the scribbled UV margins—notes about keeping a silver dollar warm upstairs—and pocket a Cult Lava-Lamp Fuse plus a hefty Edge insight.',
+          substats: { edge: 26, guts: 8 },
+          items: [{ itemId: 'lava_lamp_fuse', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 2 },
+        },
+        failure: {
+          description:
+            'The swirling wax gives you a mild blacklight headache, though you still yank a Cult Lava-Lamp Fuse on your way out.',
+          items: [{ itemId: 'lava_lamp_fuse', quantity: 1 }],
+          substats: { edge: 10 },
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 1 },
+        },
+      },
+      {
+        id: 'borrow_beaded_curtain',
+        label: 'Unhook a stray Shattered Blacklight Tube & loose quarters',
+        success: {
+          description:
+            'You salvage a crackling UV tube from the ceiling rack and scoop up 34 Quarters left as offerings.',
+          quarters: 34,
+          items: [{ itemId: 'fluorescent_static_tube', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 1 },
+        },
+      },
+    ],
+  },
+  blacklight_poster_tunnel: {
+    id: 'blacklight_poster_tunnel',
+    title: 'The Velvet Blacklight Poster Rack',
+    zoneId: 'novelty_wing',
+    description:
+      'Flip-frames of neon mushrooms, howling wolves, and airbrushed wizards swing back and forth like saloon doors. Somewhere inside, a fuse hums behind a poster of a skateboarding alien.',
+    choices: [
+      {
+        id: 'flip_to_hidden_fuse',
+        label: 'Flip to Poster #42 and snag the hidden Cult Lava-Lamp Fuse (+3 Progress)',
+        success: {
+          description:
+            'Taped behind the skateboarding alien: a glowing Cult Lava-Lamp Fuse and a shortcut through the stockroom wall (+3 progress)!',
+          items: [{ itemId: 'lava_lamp_fuse', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 3 },
+        },
+      },
+      {
+        id: 'soak_in_ironic_cool',
+        label: 'Practice deadpan eye-rolls in front of the wizard poster (+4 Cringe Res buff)',
+        success: {
+          description:
+            'You achieve Olympic-grade detachment. No amount of 1997 novelty cringe can touch you for a while.',
+          healHp: 30,
+          healMp: 24,
+          buff: {
+            id: 'velvet_detachment',
+            name: 'Velvet Detachment',
+            description: '+4 Cringe Resistance, +3 All Stats',
+            durationMinutes: 10,
+            modifiers: {
+              guts: 3,
+              edge: 3,
+              hustle: 3,
+              resistances: { cringe: 4 },
+            },
+          },
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 1 },
+        },
+      },
+      {
+        id: 'check_clearance_bin_z7',
+        label: 'Rummage the half-off novelty bin for supplies',
+        success: {
+          description:
+            'You pull a chilled bottle of Blacklight Jolt Concentrate and 28 Quarters from under a pile of plastic vampire fangs.',
+          quarters: 28,
+          items: [{ itemId: 'blacklight_jolt_concentrate', quantity: 1 }],
+        },
+      },
+    ],
+  },
+  mood_ring_fortune_booth: {
+    id: 'mood_ring_fortune_booth',
+    title: 'The Spinner-Rack Mood Ring Oracle',
+    zoneId: 'novelty_wing',
+    description:
+      'A squeaky countertop display of color-changing mood rings spins on its own, stopping directly on a cracked chart that reads: "VIOLET = YOU ARE BEING WATCHED FROM FLOOR 2."',
+    choices: [
+      {
+        id: 'smash_oracle_spinner',
+        label: 'Jam the spinner with a quarter and raid the fuse tray (+3 Progress)',
+        success: {
+          description:
+            'The display stops dead and spits out a Cult Lava-Lamp Fuse plus 30 Quarters (+3 progress)!',
+          quarters: 30,
+          items: [{ itemId: 'lava_lamp_fuse', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 3 },
+        },
+      },
+      {
+        id: 'test_your_aura',
+        label: 'Slip on a demo mood ring (Hustle check)',
+        statCheck: { stat: 'hustle', difficulty: 20 },
+        success: {
+          description:
+            'The ring flashes blinding Jazz-Cup Teal. You smoothly palm an Overheated Mood Ring and stride past the cult patrols.',
+          substats: { hustle: 24, edge: 10 },
+          items: [{ itemId: 'mood_ring_signet', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 2 },
+        },
+        failure: {
+          description:
+            'The ring turns murky beige ("MILDLY ANNOYED") and pinches your knuckle, though you pick up solid Hustle practice.',
+          substats: { hustle: 14 },
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 1 },
+        },
+      },
+      {
+        id: 'grab_patchouli_nap',
+        label: 'Catch your breath behind the lava-lamp display (+HP/MP)',
+        success: {
+          description:
+            'You duck behind a stack of boxed plasma globes, bandage up, and regain your composure.',
+          healHp: 45,
+          healMp: 35,
+          substats: { guts: 10, edge: 10 },
+        },
+      },
+    ],
+  },
+  lava_lamp_breaker_panel: {
+    id: 'lava_lamp_breaker_panel',
+    title: 'The Overloaded UV Breaker Panel',
+    zoneId: 'novelty_wing',
+    description:
+      'Sixteen daisy-chained orange extension cords snake into a humming circuit box taped over with a sign reading "DO NOT UNPLUG — RITUAL IN PROGRESS."',
+    choices: [
+      {
+        id: 'flip_main_uv_breaker',
+        label: 'Flip the main breaker and yank a Cult Lava-Lamp Fuse (+3 Progress)',
+        success: {
+          description:
+            'Half the Novelty Wing plunges into ordinary fluorescent lighting! You pull a Cult Lava-Lamp Fuse while the cult scrambles (+3 progress).',
+          items: [{ itemId: 'lava_lamp_fuse', quantity: 1 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 3 },
+        },
+      },
+      {
+        id: 'repurpose_static_ballast',
+        label: 'Harvest two Shattered Blacklight Tubes from the ballast tray',
+        success: {
+          description:
+            'You safely twist out two charged UV tubes—perfect Static ammo against Cringe monsters.',
+          items: [{ itemId: 'fluorescent_static_tube', quantity: 2 }],
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 1 },
+        },
+      },
+      {
+        id: 'brace_breaker_shock',
+        label: 'Shoulder-check the humming cabinet shut (Guts check)',
+        statCheck: { stat: 'guts', difficulty: 20 },
+        success: {
+          description:
+            'The steel door latches with a thunderous clang, shorting out the nearby incense clouds and charging you with pure grit!',
+          substats: { guts: 26, hustle: 10 },
+          quarters: 32,
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 3 },
+        },
+        failure: {
+          description:
+            'A mild static zap tingles your elbow, but the door clicks halfway shut anyway.',
+          substats: { guts: 12 },
+          questProgress: { questId: 'banish_lava_lamp_cult', amount: 1 },
+        },
+      },
+    ],
+  },
+
+  // =========================================================================
+  // ZONE 8: SERVICE CORRIDORS & LOADING DOCK (4 Non-Combats)
+  // =========================================================================
+  loading_dock_bay_three: {
+    id: 'loading_dock_bay_three',
+    title: 'Loading Bay 3 Dispatch Desk',
+    zoneId: 'service_corridors',
+    description:
+      'A grease-smudged metal desk sits beneath an amber rotating hazard beacon. Carbon-copy shipping slips flutter beside a warm stack of midnight Surge pallets.',
+    choices: [
+      {
+        id: 'stamp_bill_of_lading',
+        label: 'Grab a Stamped Bill of Lading and reroute the pallet queue (+3 Progress)',
+        success: {
+          description:
+            'You stamp "RETURN TO SENDER" across the bay board, pocket a Stamped Bill of Lading, and throw the smuggling schedule into chaos (+3 progress)!',
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 3 },
+        },
+      },
+      {
+        id: 'raid_forklift_warmer',
+        label: 'Snag a Forklift-Warmed Sbarro Calzone off the engine hood',
+        success: {
+          description:
+            'Still sizzling at 165 degrees! You wrap the calzone in foil and pocket 36 Quarters from the dock coin jar.',
+          quarters: 36,
+          items: [{ itemId: 'loading_dock_calzone', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 1 },
+        },
+      },
+      {
+        id: 'inspect_bay_manifest',
+        label: 'Audit the freight ledger for smuggling routes (Hustle check)',
+        statCheck: { stat: 'hustle', difficulty: 24 },
+        success: {
+          description:
+            'Every third pallet was skimming off-brand cologne straight to the top floor! You seize a Stamped Bill of Lading and 48 Quarters.',
+          quarters: 48,
+          substats: { hustle: 28, edge: 12 },
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 3 },
+        },
+        failure: {
+          description:
+            'The smudged carbon paper smears across your thumb, though you still tear off a Stamped Bill of Lading.',
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          substats: { hustle: 14 },
+          questProgress: { questId: 'crack_contraband_ring', amount: 1 },
+        },
+      },
+    ],
+  },
+  contraband_pallet_stack: {
+    id: 'contraband_pallet_stack',
+    title: 'The Shrink-Wrapped Surge Monolith',
+    zoneId: 'service_corridors',
+    description:
+      'A twelve-foot tower of neon-green Surge cases hums softly in the service corridor, surrounded by leaking barrels of knockoff cologne and a Stamped Bill of Lading wedged under the strapping.',
+    choices: [
+      {
+        id: 'slice_pallet_strapping',
+        label: 'Cut the strapping, grab the Bill of Lading & tip the decoy crates (+3 Progress)',
+        success: {
+          description:
+            'Empty decoy cartons crash across the loading ramp, blocking two rogue forklifts while you pocket a Stamped Bill of Lading (+3 progress)!',
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 3 },
+        },
+      },
+      {
+        id: 'coat_with_dock_solvent',
+        label: 'Mist your gear with Industrial Degreaser (+4 Grease & +3 Perfume Res buff)',
+        success: {
+          description:
+            'Your jacket smells briefly like lemon floor polish, creating an airtight shield against loading-dock grime and cologne.',
+          healHp: 35,
+          healMp: 25,
+          buff: {
+            id: 'dock_solvent_coat',
+            name: 'Cryo-Degreaser Coat',
+            description: '+4 Grease Res, +3 Perfume Res, +3 All Stats',
+            durationMinutes: 10,
+            modifiers: {
+              guts: 3,
+              edge: 3,
+              hustle: 3,
+              resistances: { grease: 4, perfume: 3 },
+            },
+          },
+          questProgress: { questId: 'crack_contraband_ring', amount: 1 },
+        },
+      },
+      {
+        id: 'loot_cryo_degreaser',
+        label: 'Grab two Industrial Cryo-Degreaser cans from the hazard locker',
+        success: {
+          description:
+            'You pocket two freezing degreaser cans—2x A/C damage against every Grease and Perfume foe on the dock!',
+          items: [{ itemId: 'industrial_degreaser_can', quantity: 2 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 1 },
+        },
+      },
+    ],
+  },
+  freight_elevator_switchboard: {
+    id: 'freight_elevator_switchboard',
+    title: 'The Freight Elevator Call Panel',
+    zoneId: 'service_corridors',
+    description:
+      'A heavy brass call panel labeled "FLOOR 2 — MANAGEMENT ONLY" sits bolted beside the service shaft. A Stamped Bill of Lading is clipped to the grease-stained inspection hook.',
+    choices: [
+      {
+        id: 'jam_freight_call_button',
+        label: 'Pull the Bill of Lading and lock out the contraband lift (+3 Progress)',
+        success: {
+          description:
+            'You flip the freight lift to "INSPECTION HOLD" and pocket the Stamped Bill of Lading (+3 progress)!',
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 3 },
+        },
+      },
+      {
+        id: 'rewire_dock_relay',
+        label: 'Trace the elevator relay wiring (Edge check)',
+        statCheck: { stat: 'edge', difficulty: 24 },
+        success: {
+          description:
+            'You trace the live circuit all the way to the Escalator Tower shutters—massive occult static feedback! You gain sharp Edge insight and a Stamped Bill of Lading.',
+          substats: { edge: 30, guts: 10 },
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 2 },
+        },
+        failure: {
+          description:
+            'The relay spits harmless blue sparks, though you still swipe the Bill of Lading off the hook.',
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          substats: { edge: 14 },
+          questProgress: { questId: 'crack_contraband_ring', amount: 1 },
+        },
+      },
+      {
+        id: 'skim_vending_dock_stash',
+        label: 'Tap the break-bay Back-Alley Citrus Malt Pitcher',
+        success: {
+          description:
+            'You rescue a full Back-Alley Citrus Malt Pitcher and 38 Quarters from the dock workers’ hidden cooler.',
+          quarters: 38,
+          items: [{ itemId: 'contraband_zima_pitcher', quantity: 1 }],
+        },
+      },
+    ],
+  },
+  dumpster_loading_ramp: {
+    id: 'dumpster_loading_ramp',
+    title: 'The Cardboard Compactor Catwalk',
+    zoneId: 'service_corridors',
+    description:
+      'High above the roaring compactor, an iron catwalk overlooks the entire loading dock. Forklifts patrol below while a raccoon lookout naps beside a stack of Stamped Bills of Lading.',
+    choices: [
+      {
+        id: 'drop_cardboard_barricade',
+        label: 'Kick a bale of flattened boxes onto the ramp & snag a Bill of Lading (+3 Progress)',
+        success: {
+          description:
+            'A four-hundred-pound cardboard bale seals the smuggler lane! You snatch a Stamped Bill of Lading (+3 progress) and 35 Quarters.',
+          quarters: 35,
+          items: [{ itemId: 'freight_bill_lading', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 3 },
+        },
+      },
+      {
+        id: 'heft_steel_dock_plate',
+        label: 'Haul a runaway pallet jack off the catwalk (Guts check)',
+        statCheck: { stat: 'guts', difficulty: 24 },
+        success: {
+          description:
+            'You deadlift the jammed jack back onto its tracks with pure mall-cop muscle, winning huge Guts gains and a Security Trauma Kit!',
+          substats: { guts: 30, hustle: 10 },
+          items: [{ itemId: 'security_trauma_kit', quantity: 1 }],
+          questProgress: { questId: 'crack_contraband_ring', amount: 2 },
+        },
+        failure: {
+          description:
+            'The handle pinches your palm, but you still wedge the pallet jack clear of the walkway.',
+          substats: { guts: 14 },
+          questProgress: { questId: 'crack_contraband_ring', amount: 1 },
+        },
+      },
+      {
+        id: 'catwalk_breather',
+        label: 'Take five in the quiet stairwell above Bay 3 (+HP/MP)',
+        success: {
+          description:
+            'Away from the fryer oil and cologne fumes, you catch your breath and patch up.',
+          healHp: 55,
+          healMp: 40,
+          substats: { guts: 10, hustle: 10 },
+        },
+      },
+    ],
+  },
 };

@@ -12,11 +12,11 @@ export function renderRightPane(
     (q) => q.status === 'active',
   );
   let questHtml = '';
-  if (state.quests.thaw_the_thermostat?.status === 'completed') {
+  if (state.quests.crack_contraband_ring?.status === 'completed') {
     questHtml = `
       <div class="toast-banner teal" style="margin:0;">
-        <strong>BASEMENT THAWED!</strong><br/>
-        You conquered Zones 1–6. <em>To be continued at the Novelty Wing...</em>
+        <strong>LOADING DOCK CLEARED!</strong><br/>
+        You conquered Zones 1–8. <em>To be continued at the Escalator Tower...</em>
       </div>
     `;
   } else if (activeQuestStates.length > 0) {

@@ -382,7 +382,7 @@ export function renderCampaignEndScreen(
     <div class="encounter-panel victory">
       <div class="pane-heading">
         <span>ANCHOR STORE '97 &mdash; CAMPAIGN CHECKPOINT COMPLETE</span>
-        <span class="tag boss">ZONES 1&ndash;6 CLEARED</span>
+        <span class="tag boss">ZONES 1&ndash;8 CLEARED</span>
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:8px 0;">
         <div>
@@ -394,16 +394,16 @@ export function renderCampaignEndScreen(
           })}
         </div>
         <div style="flex:1 1 240px;">
-          <h2 style="margin:0 0 6px;">THE CLEARANCE BASEMENT IS THAWED!</h2>
+          <h2 style="margin:0 0 6px;">THE LOADING DOCK IS CLEARED!</h2>
           <p style="margin:0 0 6px;">
-            The Lockbox Thermostat Warden is scrap metal, the basement dial reads a glorious 72&deg;F,
-            and the Wisher's grip on the lower mall has cracked.
+            The Loading-Dock Pallet King is out of commission, the contraband Surge line is cut,
+            and eight Case File clues point straight up the Escalator Tower.
           </p>
           <p style="margin:0 0 4px;">
             <strong>Someone upstairs is still making a wish.</strong>
           </p>
           <p style="margin:0;">
-            <em>To be continued at the Novelty Wing...</em>
+            <em>To be continued at the Escalator Tower...</em>
           </p>
         </div>
       </div>
@@ -448,7 +448,7 @@ export function renderCampaignEndScreen(
           Start a New Run
         </button>
         <button data-action="dismiss-campaign-end">
-          Keep Exploring Zones 1&ndash;6
+          Keep Exploring Zones 1&ndash;8
         </button>
       </div>
     </div>
@@ -629,23 +629,23 @@ function renderDirectoryTab(props: CenterViewProps): string {
     })
     .join('');
 
-  const noveltyTeaserCard = `
+  const towerTeaserCard = `
     <div class="zone-card locked">
-      <div>${renderZoneIconSvg('novelty_wing', 48)}</div>
+      <div>${renderZoneIconSvg('escalator_tower', 48)}</div>
       <div>
         <h3 class="zone-card-title">
-          The Back-Corner Novelty Wing
-          <span class="tag">Lvl 7</span>
-          <span class="tag el-cringe">Cringe</span>
+          The Escalator Tower
+          <span class="tag">Lvl 9</span>
+          <span class="tag el-static">All 5 Elements</span>
           <span class="tag boss">COMING SOON</span>
         </h3>
         <p class="zone-card-desc">
-          Beaded curtains, glowing lava lamps, and blacklight posters behind a chained security gate.
-          <em>To be continued at the Novelty Wing...</em>
+          Five elemental security shutters seal the motionless up-escalator toward the Locked Management Office.
+          <em>To be continued at the Escalator Tower...</em>
         </p>
       </div>
       <div class="zone-card-action">
-        <button disabled title="Coming in the next expansion">Coming Soon</button>
+        <button disabled title="Coming in Pass B">Coming Soon</button>
       </div>
     </div>
   `;
@@ -654,7 +654,7 @@ function renderDirectoryTab(props: CenterViewProps): string {
     <div class="directory-header">
       <div>
         <span class="you-are-here-pin">YOU ARE HERE</span>
-        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; WINGS 1&ndash;6</strong>
+        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; WINGS 1&ndash;8</strong>
       </div>
       <small>Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
     </div>
@@ -662,7 +662,7 @@ function renderDirectoryTab(props: CenterViewProps): string {
     ${restBar}
     <div class="zone-grid">
       ${zoneCards}
-      ${noveltyTeaserCard}
+      ${towerTeaserCard}
     </div>
   `;
 }
@@ -1200,7 +1200,7 @@ function renderCaseFileSection(state: GameState, content: ContentRegistry): stri
 function renderInfoDeskTab(props: CenterViewProps): string {
   const { state, content } = props;
   const quests = Object.values(content.quests);
-  const allDone = state.quests.thaw_the_thermostat?.status === 'completed';
+  const allDone = state.quests.crack_contraband_ring?.status === 'completed';
 
   const victoryBanner = allDone
     ? renderCampaignEndScreen(state, content)
@@ -1377,7 +1377,7 @@ export function renderCenterViewport(props: CenterViewProps): string {
     bodyHtml = renderCombatView(props);
   } else if (state.activeNonCombat) {
     bodyHtml = renderNonCombatView(props);
-  } else if (showCampaignEndScreen && state.quests.thaw_the_thermostat?.status === 'completed') {
+  } else if (showCampaignEndScreen && state.quests.crack_contraband_ring?.status === 'completed') {
     bodyHtml = renderCampaignEndScreen(state, content);
   } else if (lastResolution && activeTab === 'directory') {
     bodyHtml = renderResolutionView(props);

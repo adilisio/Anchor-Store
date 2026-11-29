@@ -683,4 +683,252 @@ export const MONSTERS: Record<string, MonsterDef> = {
       'The plastic lockbox shatters! You crank the Basement Thermostat to a glorious 72°F as warm air floods the Anchor Store.',
     visualKey: 'thermostat_warden',
   },
+
+  // =========================================================================
+  // ZONE 7: THE BACK-CORNER NOVELTY WING (Lvl 7 — Cringe)
+  // =========================================================================
+  sentient_jnco_jeans: {
+    id: 'sentient_jnco_jeans',
+    name: 'Sentient JNCO Jeans',
+    zoneId: 'novelty_wing',
+    level: 7,
+    element: 'cringe',
+    maxHp: 98,
+    attack: 36,
+    defense: 23,
+    initiative: 18,
+    quartersMin: 40,
+    quartersMax: 58,
+    substats: 16,
+    drops: [
+      { itemId: 'ultra_wide_jnco_fortress', chance: 22 },
+      { itemId: 'beaded_curtain_shawl', chance: 20 },
+      { itemId: 'fluorescent_static_tube', chance: 26 },
+      { itemId: 'blacklight_jolt_concentrate', chance: 24 },
+    ],
+    description:
+      'Empty 60-inch-leg denim trousers marching upright on sheer 1997 attitude. Their frayed cuffs sweep quarters and dignity straight off the linoleum.',
+    attackMessages: [
+      'The Sentient JNCO Jeans whip a four-foot denim cuff straight across your shins',
+      'The Sentient JNCO Jeans unleash a deafening rattle of empty wallet chains from their back pockets',
+      'The Sentient JNCO Jeans kick up a blinding cloud of mall-carpet lint and secondhand embarrassment',
+    ],
+    defeatMessage:
+      'The Sentient JNCO Jeans collapse into a deflated denim tent that somehow takes up an entire dressing room.',
+    visualKey: 'sentient_jncos',
+  },
+  bumper_sticker_zealot: {
+    id: 'bumper_sticker_zealot',
+    name: 'Bumper-Sticker Zealot',
+    zoneId: 'novelty_wing',
+    level: 7,
+    element: 'cringe',
+    maxHp: 94,
+    attack: 38,
+    defense: 22,
+    initiative: 20,
+    quartersMin: 42,
+    quartersMax: 60,
+    substats: 16,
+    drops: [
+      { itemId: 'blacklight_beanie', chance: 22 },
+      { itemId: 'mood_ring_signet', chance: 22 },
+      { itemId: 'lava_lamp_flail', chance: 18 },
+      { itemId: 'security_trauma_kit', chance: 26 },
+    ],
+    description:
+      'Draped head to toe in laminated sarcastic bumper stickers and neon alien decals. Recites every slogan aloud with aggressive eye contact.',
+    attackMessages: [
+      'The Bumper-Sticker Zealot slaps a "MY OTHER RIDE IS A UFO" decal squarely onto your forehead',
+      'The Bumper-Sticker Zealot corners you to explain why their favorite sticker is "actually pretty deep"',
+      'The Bumper-Sticker Zealot pelts you with razor-edged novelty license plates',
+    ],
+    defeatMessage:
+      'The Bumper-Sticker Zealot peels backward into a spinning postcard carousel, muttering about "normies."',
+    visualKey: 'sticker_zealot',
+  },
+  incense_elemental: {
+    id: 'incense_elemental',
+    name: 'Incense Elemental',
+    zoneId: 'novelty_wing',
+    level: 7,
+    element: 'cringe',
+    maxHp: 104,
+    attack: 37,
+    defense: 24,
+    initiative: 19,
+    quartersMin: 44,
+    quartersMax: 62,
+    substats: 18,
+    drops: [
+      { itemId: 'velvet_wizard_hoodie', chance: 22 },
+      { itemId: 'incense_censer_chain', chance: 20 },
+      { itemId: 'fluorescent_static_tube', chance: 24 },
+      { itemId: 'contraband_zima_pitcher', chance: 22 },
+    ],
+    description:
+      'A swirling violet vortex of Nag Champa smoke, blacklight fuzz, and glowing wax globules coalesced behind the beaded curtain.',
+    attackMessages: [
+      'The Incense Elemental engulfs you in a suffocating plume of bootleg patchouli and acoustic guitar chords',
+      'The Incense Elemental flings a molten glob of glowing violet lava-lamp wax at your badge',
+      'The Incense Elemental vibrates with an unasked-for zodiac reading that visibly drains your will to shop',
+    ],
+    defeatMessage:
+      'The Incense Elemental dissipates into the ceiling exhaust grille, leaving behind the faint scent of cinnamon and regret.',
+    visualKey: 'incense_elemental',
+  },
+  lava_lamp_hierophant: {
+    id: 'lava_lamp_hierophant',
+    name: 'The Waxen Lava-Lamp Hierophant',
+    zoneId: 'novelty_wing',
+    level: 7,
+    element: 'cringe',
+    maxHp: 180,
+    attack: 42,
+    defense: 25,
+    initiative: 20,
+    quartersMin: 95,
+    quartersMax: 125,
+    substats: 34,
+    isBoss: true,
+    drops: [
+      { itemId: 'velvet_wizard_hoodie', chance: 100 },
+      { itemId: 'mood_ring_signet', chance: 100 },
+      { itemId: 'blacklight_jolt_concentrate', chance: 100 },
+    ],
+    description:
+      'High priest of the Back-Corner Novelty Wing: a six-foot brass-capped glass cylinder brimming with sentient magenta wax, crowned in blacklight velvet and chanting the praises of Eternal 1997.',
+    attackMessages: [
+      'The Waxen Lava-Lamp Hierophant erupts with a scalding tide of blacklight magenta wax',
+      'The Waxen Lava-Lamp Hierophant flashes a blinding strobe of neon wizard posters straight into your eyes',
+      'The Waxen Lava-Lamp Hierophant delivers a 40-minute monologue on why 1998 is "pure corporate sellout"',
+    ],
+    defeatMessage:
+      'You yank the power strip! The Hierophant cools into a solid magenta paperweight as the beaded curtain parts toward the Service Corridors.',
+    visualKey: 'lava_hierophant',
+  },
+
+  // =========================================================================
+  // ZONE 8: SERVICE CORRIDORS & LOADING DOCK (Lvl 8 — Grease / Perfume)
+  // =========================================================================
+  dumpster_raccoon: {
+    id: 'dumpster_raccoon',
+    name: 'Dumpster Raccoon',
+    zoneId: 'service_corridors',
+    level: 8,
+    element: 'grease',
+    maxHp: 118,
+    attack: 42,
+    defense: 26,
+    initiative: 22,
+    quartersMin: 50,
+    quartersMax: 70,
+    substats: 20,
+    drops: [
+      { itemId: 'loading_dock_calzone', chance: 26 },
+      { itemId: 'freight_dock_lanyard', chance: 22 },
+      { itemId: 'steel_toe_work_slacks', chance: 20 },
+      { itemId: 'industrial_degreaser_can', chance: 26 },
+    ],
+    description:
+      'Thirty-five pounds of pure loading-dock fury raised exclusively on discarded Sbarro crusts and leaked Surge cans. Wears a stolen hairnet like a bandit mask.',
+    attackMessages: [
+      'The Dumpster Raccoon hurls a half-eaten garlic knot slick with fryer grease straight at your visor',
+      'The Dumpster Raccoon hisses like a busted steam pipe and lunges from atop the cardboard compactor',
+      'The Dumpster Raccoon splashes rancid grease-trap runoff across your sneakers',
+    ],
+    defeatMessage:
+      'The Dumpster Raccoon grabs two stray breadsticks and scuttles triumphantly up the rain downspout.',
+    visualKey: 'dumpster_raccoon',
+  },
+  rogue_forklift: {
+    id: 'rogue_forklift',
+    name: 'Rogue Forklift',
+    zoneId: 'service_corridors',
+    level: 8,
+    element: 'grease',
+    maxHp: 132,
+    attack: 44,
+    defense: 28,
+    initiative: 19,
+    quartersMin: 54,
+    quartersMax: 74,
+    substats: 22,
+    drops: [
+      { itemId: 'loading_dock_hardhat', chance: 22 },
+      { itemId: 'pallet_jack_shield', chance: 22 },
+      { itemId: 'hi_vis_dock_jacket', chance: 20 },
+      { itemId: 'industrial_degreaser_can', chance: 24 },
+    ],
+    description:
+      'An unmanned orange electric lift truck whose reverse beeper has mutated into a territorial war cry. Dripping hydraulic fluid and hauling unauthorized pallets of Surge.',
+    attackMessages: [
+      'The Rogue Forklift slams into reverse with an ear-splitting BEEP-BEEP-BEEP and clips your knees',
+      'The Rogue Forklift sprays boiling hydraulic grease straight out of its mast cylinder',
+      'The Rogue Forklift launches a shrink-wrapped pallet of diet soda straight down the cinderblock hall',
+    ],
+    defeatMessage:
+      'You hit the red emergency kill-switch! The Rogue Forklift shudders to a halt with one final mournful beep.',
+    visualKey: 'rogue_forklift',
+  },
+  cologne_smuggler: {
+    id: 'cologne_smuggler',
+    name: 'Off-Brand Cologne Smuggler',
+    zoneId: 'service_corridors',
+    level: 8,
+    element: 'perfume',
+    maxHp: 114,
+    attack: 43,
+    defense: 26,
+    initiative: 23,
+    quartersMin: 52,
+    quartersMax: 72,
+    substats: 21,
+    drops: [
+      { itemId: 'barcode_scanner_blaster', chance: 20 },
+      { itemId: 'contraband_zima_pitcher', chance: 26 },
+      { itemId: 'hi_vis_dock_jacket', chance: 20 },
+      { itemId: 'security_trauma_kit', chance: 26 },
+    ],
+    description:
+      'A trench-coated back-alley wholesaler peddling unlabeled jugs of "Drakkar Nior" and "Cool H2O" out of Bay 3. Leaves an aerosol contrail thick enough to strip floor wax.',
+    attackMessages: [
+      'The Off-Brand Cologne Smuggler flicks open his trench coat and unleashes a weaponized cloud of knockoff musk',
+      'The Off-Brand Cologne Smuggler hurls a leaky glass tester bottle that shatters in a choking Perfume fog',
+      'The Off-Brand Cologne Smuggler mists your eyes with "CK-Two-Point-Five" and tries to bill you $40',
+    ],
+    defeatMessage:
+      'The Off-Brand Cologne Smuggler drops his briefcase of suspiciously misspelled bottles and sprints into the loading bay fog.',
+    visualKey: 'cologne_smuggler',
+  },
+  dockmaster_pallet_king: {
+    id: 'dockmaster_pallet_king',
+    name: 'The Loading-Dock Pallet King',
+    zoneId: 'service_corridors',
+    level: 8,
+    element: 'grease',
+    maxHp: 225,
+    attack: 48,
+    defense: 29,
+    initiative: 22,
+    quartersMin: 115,
+    quartersMax: 150,
+    substats: 44,
+    isBoss: true,
+    drops: [
+      { itemId: 'hi_vis_dock_jacket', chance: 100 },
+      { itemId: 'freight_dock_lanyard', chance: 100 },
+      { itemId: 'loading_dock_calzone', chance: 100 },
+    ],
+    description:
+      'A hulking freight-bay syndicate boss entombed in stacked oak pallets, shrink-wrap armor, and a roaring diesel pressure-washer—hand-picked by Management to guard the freight shaft to the Escalator Tower.',
+    attackMessages: [
+      'The Loading-Dock Pallet King swings a shrink-wrapped monolith of Surge cases like a wrecking ball',
+      'The Loading-Dock Pallet King blasts the bay with pressurized fryer-grease runoff',
+      'The Loading-Dock Pallet King drops a steel dock plate onto the concrete with a shockwave that rattles your molars',
+    ],
+    defeatMessage:
+      'The shrink-wrap snaps! The Pallet King topples into a towering cascade of empty cardboard as the service gate to the Escalator Tower groans open.',
+    visualKey: 'pallet_king',
+  },
 };

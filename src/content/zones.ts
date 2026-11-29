@@ -138,4 +138,50 @@ export const ZONES: Record<string, ZoneDef> = {
     ],
     questId: 'thaw_the_thermostat',
   },
+  novelty_wing: {
+    id: 'novelty_wing',
+    name: 'The Back-Corner Novelty Wing',
+    level: 7,
+    dominantElement: 'cringe',
+    description:
+      'Beaded doorway curtains, humming blacklight poster racks, patchouli haze, and a chanting ring of 1997 lava-lamp zealots guarding the service-corridor gate.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 15,
+    monsterIds: [
+      'sentient_jnco_jeans',
+      'bumper_sticker_zealot',
+      'incense_elemental',
+    ],
+    bossMonsterId: 'lava_lamp_hierophant',
+    nonCombatIds: [
+      'beaded_curtain_altar',
+      'blacklight_poster_tunnel',
+      'mood_ring_fortune_booth',
+      'lava_lamp_breaker_panel',
+    ],
+    questId: 'banish_lava_lamp_cult',
+  },
+  service_corridors: {
+    id: 'service_corridors',
+    name: 'Service Corridors & Loading Dock',
+    level: 8,
+    dominantElement: 'grease',
+    description:
+      'Echoing cinderblock hallways behind the storefronts where rogue forklifts, dumpster raccoons, and bootleg cologne smugglers haul midnight Surge pallets toward the freight elevator.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 15,
+    monsterIds: [
+      'dumpster_raccoon',
+      'rogue_forklift',
+      'cologne_smuggler',
+    ],
+    bossMonsterId: 'dockmaster_pallet_king',
+    nonCombatIds: [
+      'loading_dock_bay_three',
+      'contraband_pallet_stack',
+      'freight_elevator_switchboard',
+      'dumpster_loading_ramp',
+    ],
+    questId: 'crack_contraband_ring',
+  },
 };

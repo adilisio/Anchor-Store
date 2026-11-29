@@ -158,12 +158,14 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     }
   });
 
-  it('meets all Zones 1-6 campaign requirements from GDD & Milestone 5 spec', () => {
-    // 6 zones + 4 bosses
+  it('meets all Zones 1-8 campaign requirements from GDD & Milestone 9 Pass A spec', () => {
+    // 8 zones + 6 bosses
     expect(Object.keys(CONTENT.zones).sort()).toEqual([
       'clearance_basement',
       'dept_store',
       'food_court',
+      'novelty_wing',
+      'service_corridors',
       'the_arcade',
       'video_rental',
       'wishing_fountain',
@@ -172,6 +174,10 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     expect(CONTENT.monsters.late_fee_lich?.isBoss).toBe(true);
     expect(CONTENT.monsters.arcade_high_score_king?.isBoss).toBe(true);
     expect(CONTENT.monsters.thermostat_warden?.isBoss).toBe(true);
+    expect(CONTENT.monsters.lava_lamp_hierophant?.isBoss).toBe(true);
+    expect(CONTENT.monsters.dockmaster_pallet_king?.isBoss).toBe(true);
+    expect(CONTENT.zones.novelty_wing.nonCombatIds.length).toBeGreaterThanOrEqual(4);
+    expect(CONTENT.zones.service_corridors.nonCombatIds.length).toBeGreaterThanOrEqual(4);
 
     // Every zone is reachable via quest unlocks from default-unlocked zones
     const reachableZones = new Set(
@@ -202,6 +208,8 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
       expect(reachableZones.has(zId), `Zone ${zId} is unreachable`).toBe(true);
     }
     expect(completedQuests.has('thaw_the_thermostat')).toBe(true);
+    expect(completedQuests.has('banish_lava_lamp_cult')).toBe(true);
+    expect(completedQuests.has('crack_contraband_ring')).toBe(true);
 
     // All 15 skills (Levels 1, 2, 4, 6, 8 per class; L10 arrives in Pass B)
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
@@ -268,10 +276,11 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
       'stomach',
     ]);
 
-    // Two shops (Concourse Kiosk + Video Rental Electronics Counter)
+    // Three shops (Concourse Kiosk + Video Rental Electronics Counter + Novelty/Dock Surplus)
     expect(Object.keys(CONTENT.shops).sort()).toEqual([
       'concourse_kiosk',
       'electronics_counter',
+      'novelty_surplus',
     ]);
 
     // Feral Mall Pigeon + remaining 4 GDD companions present as data
