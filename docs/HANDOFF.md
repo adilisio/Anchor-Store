@@ -53,22 +53,33 @@ cd /c/Projects/anchor-store && timeout 50m "$LOCALAPPDATA/agy/bin/agy.exe" --mod
   
   **All built and committed through `c5d740d`; see "Open work" for what remains.**
 
-## Open work: final-boss tuning (M9 finish)
-The problem, found in a browser play-through:
-- At Level 10, Goth killed the boss in **2 rounds**: Backroom Void did 187 damage to a 372-HP boss, and phase 3 (the Surge heal) was skipped.
-- The fix brief: phases can't be skipped; the fight lasts **8–16 rounds for every class**, measured from real bot Level 10 states; rebalance the L10 skills (Backroom Void, Citizen's Arrest, Liquidation Sale); make the dev Office-jump state match a real snapshot; restore `expect(safetyRounds).toBeLessThan(45)` in `tests/simulation.test.ts`.
-- Targets:
-  - first-attempt win rate 60–90% for the optimal bot and under 50% for the casual bot;
-  - the casual bot still finishes in 7–11 days by winning on retries;
-  - optimal finishes in 5–7 days;
-  - zones 7–9 normal-fight win rate 85–97% (optimal) and 70–92% (casual).
-- `c5d740d`, the phase-threshold damage clamp, is committed. The rest was left **uncommitted in the tree** (11 files) when Gemini's quota ran out.
+## Final boss: how it was tuned (M9 finish, done)
+- **Problem:** in the first build, a Goth player at Level 10 killed the boss in 2 rounds, and phase 3 (his Surge heal) never happened.
+- **Fixes, made by Gemini:**
+  - `c5d740d`: damage is clamped at each phase threshold, so no phase can be skipped.
+  - `178a295`: the Level 10 skills were rebalanced and now scale with Max MP. Retries got easier: each loss leaves Brad "Rattled", and Marlene hands over First-Aid Kits and a Blacklight Tube. The dev jump to the Office now matches a real Level 10 state from the simulation.
+  - `7228e13`: a 30-seed test per class, using real full-campaign states at the Office door. `safetyRounds < 45` is still asserted.
+  - `bbf36c9`: docs.
+- **Measured** (first attempt, 30 seeds per class):
 
-  At that point the build failed with TS6133 (an unused `createDevOfficeDoorState` import in `tests/simulation.test.ts`), and the casual Goth bot got stuck at the boss.
-- At `c5d740d`, build passes and 100/101 tests pass. The one failure is the boss first-attempt rate: the optimal Goth bot is too low after the clamp.
-- **Not pushed yet.** The live site is still M8.
+| Class | Optimal win rate | Optimal rounds (median) | Casual win rate |
+| :--- | :---: | :---: | :---: |
+| Security | 80% | 15 | 40% |
+| Goth | 87% | 8 | 7% |
+| Hustler | 83% | 10 | 10% |
 
-Whether this is finished is recorded in the "Session end state" section below.
+  Every phase 2 and phase 3 happened in every optimal win.
+- **Campaign length:** optimal 6 days for every class; casual 7–9 days, with a worst seed of 11. Zones 7–9 normal-fight win rates: optimal 91–97%, casual 70–91%.
+- **Browser check** (dev jump to the Office, playing Goth):
+  - With no buff, the player loses after 18 rounds. All 3 phases and the heal happen, and the loss shows a taunt, a hint and Marlene's care package.
+  - After casting Blast Bad Muzak first, the player wins in 8 rounds, and the turn-in and the closing-time ending follow. Preparing for the fight matters, which was the design goal.
+- **Known rough edge:** a big skill like Backroom Void (85 MP) can be mostly wasted when it lands on a phase threshold. That is the side effect of the clamp: in one test, the third cast did only 13 damage. One option is to refund the unused part or warn when a phase is about to change. It isn't fixed yet; it's a candidate for the next playtest.
+- **The test for the Hustler's Liquidation Sale was changed** (+20Q → +15Q per hit, and the damage-difference bound lowered from 45 to 30). This follows the planned L10 nerf; no other test was loosened.
+
+## Session end state (2026-11-29)
+- M9 is **complete and live**. `main` is at `bbf36c9` plus this doc, and deploy run 46323957823 succeeded. The live site serves the same bundle as the local build (`index-D82fZIfL.js`).
+- `npm test` passes (21 files, 101 tests) and `npm run build` is clean. Only `src/content/reveal.ts` contains the villain's name.
+- Nothing is uncommitted, and no Gemini run is queued.
 
 ## Verification checklist for any milestone
 1. Run `npm test` and `npm run build`.
