@@ -1,0 +1,351 @@
+// Pure data contracts for Anchor Store content registries.
+// The engine reads these types without touching the DOM or hardcoding content.
+
+export type PlayerClass = 'security' | 'goth' | 'hustler';
+
+export type StatName = 'guts' | 'edge' | 'hustle';
+
+export type Element =
+  | 'neutral'
+  | 'grease'
+  | 'ac'
+  | 'static'
+  | 'perfume'
+  | 'cringe';
+
+export type MallElement = Exclude<Element, 'neutral'>;
+
+export type OrganTrack = 'stomach' | 'liver' | 'jitters';
+
+export type EquipmentSlot =
+  | 'hat'
+  | 'weapon'
+  | 'offhand'
+  | 'shirt'
+  | 'pants'
+  | 'acc1'
+  | 'acc2'
+  | 'acc3';
+
+export type EquipableItemSlot =
+  | 'hat'
+  | 'weapon'
+  | 'offhand'
+  | 'shirt'
+  | 'pants'
+  | 'accessory';
+
+export type WeaponKind = 'melee' | 'ranged';
+
+export type ItemCategory =
+  | 'equipment'
+  | 'food'
+  | 'booze'
+  | 'buzz'
+  | 'combat'
+  | 'ingredient'
+  | 'quest';
+
+export type ElementalRecord = Partial<Record<MallElement, number>>;
+
+export interface StatModifiers {
+  guts?: number;
+  edge?: number;
+  hustle?: number;
+  gutsPct?: number;
+  edgePct?: number;
+  hustlePct?: number;
+  maxHp?: number;
+  maxMp?: number;
+  maxHpPct?: number;
+  maxMpPct?: number;
+  initiative?: number;
+  critChance?: number;
+  dodgeChance?: number;
+  flatDamage?: number;
+  spellDamage?: number;
+  spellDamagePct?: number;
+  armor?: number;
+  quartersPct?: number;
+  itemDropPct?: number;
+  nonCombatPct?: number;
+  combatPct?: number;
+  resistances?: ElementalRecord;
+}
+
+export interface BuffDef {
+  id: string;
+  name: string;
+  description: string;
+  durationMinutes: number;
+  modifiers: StatModifiers;
+}
+
+export interface CombatItemEffect {
+  damage?: number;
+  damageElement?: Element;
+  healHp?: number;
+  healMp?: number;
+  stunTurns?: number;
+  blindTurns?: number;
+  inflictsCited?: boolean;
+  appliesMarked?: boolean;
+  buff?: BuffDef;
+  flavorUse?: string;
+}
+
+export interface ConsumableSpec {
+  track: OrganTrack;
+  size: number;
+  minutesMin: number;
+  minutesMax: number;
+  healHp?: number;
+  healMp?: number;
+  substats?: Partial<Record<StatName, number>>;
+  buff?: BuffDef;
+}
+
+export interface EquipmentSpec {
+  slot: EquipableItemSlot;
+  weaponKind?: WeaponKind;
+  weaponPower?: number;
+  weaponElement?: Element;
+  modifiers: StatModifiers;
+  /** Key used by the SVG paper-doll renderer (ignored by the engine). */
+  visualKey?: string;
+}
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: ItemCategory;
+  description: string;
+  buyPrice?: number;
+  sellPrice?: number;
+  equipment?: EquipmentSpec;
+  consumable?: ConsumableSpec;
+  combatEffect?: CombatItemEffect;
+}
+
+export type SkillType = 'combat' | 'passive' | 'buff';
+
+export type SkillAttackKind = 'melee' | 'ranged' | 'spell' | 'debuff';
+
+export interface BleedEffectSpec {
+  turns: number;
+  baseDamage: number;
+  edgeScaling: number;
+}
+
+export interface SkillCombatSpec {
+  attackKind: SkillAttackKind;
+  stat: StatName;
+  element: Element;
+  /** Multiplier applied to base physical or scaled spell damage (default 1). */
+  damageMultiplier?: number;
+  /** Flat damage added before elemental multipliers. */
+  flatDamage?: number;
+  /** Multiplier on the skill's scaling stat for spells (e.g. 1.2 * Edge). */
+  statScaling?: number;
+  /** Spells & debuffs always hit unless explicitly set false. */
+  guaranteedHit?: boolean;
+  /** Chance (0-100) to stun the monster. */
+  stunChance?: number;
+  stunTurns?: number;
+  /** Applies Cited (-25% monster Attack & Defense for rest of combat). */
+  inflictsCited?: boolean;
+  /** Applies Bleed DoT. */
+  bleed?: BleedEffectSpec;
+  /** Applies Blind (-20% monster hit chance) for N turns. */
+  blindTurns?: number;
+  /** Applies Marked (player's next attack deals +50% damage). */
+  appliesMarked?: boolean;
+  /** Reduces monster Defense by this percentage (0-100) for rest of combat. */
+  defShredPct?: number;
+  /** Steals bonus Quarters or an unrolled item drop on hit (once per combat). */
+  stealsLoot?: boolean;
+  flavorHit?: string;
+  flavorMiss?: string;
+}
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  playerClass: PlayerClass;
+  unlockLevel: number;
+  type: SkillType;
+  mpCost: number;
+  description: string;
+  combat?: SkillCombatSpec;
+  passiveModifiers?: StatModifiers;
+  /** If set, unlocks Tier 2 and Tier 3 crafting recipes for this track. */
+  unlocksCraftTrack?: OrganTrack;
+  unlocksCraftMaxTier?: number;
+  buff?: BuffDef;
+}
+
+export interface MonsterDrop {
+  itemId: string;
+  /** Base drop chance from 0 to 100. */
+  chance: number;
+}
+
+export interface MonsterDef {
+  id: string;
+  name: string;
+  zoneId: string;
+  level: number;
+  element: Element;
+  maxHp: number;
+  attack: number;
+  defense: number;
+  initiative: number;
+  quartersMin: number;
+  quartersMax: number;
+  /** Total substats awarded on victory (distributed 50% prime, 25% each off-stat). */
+  substats: number;
+  drops: MonsterDrop[];
+  isBoss?: boolean;
+  description: string;
+  attackMessages?: string[];
+  defeatMessage?: string;
+  /** Visual key for procedural SVG monster doodle (ignored by engine). */
+  visualKey?: string;
+}
+
+export interface NonCombatOutcome {
+  description: string;
+  quarters?: number;
+  items?: { itemId: string; quantity: number }[];
+  substats?: Partial<Record<StatName, number>>;
+  minutes?: number;
+  organCost?: { track: OrganTrack; amount: number };
+  healHp?: number;
+  healMp?: number;
+  buff?: BuffDef;
+  unlockCompanionId?: string;
+  questProgress?: { questId: string; amount: number };
+}
+
+export interface NonCombatChoice {
+  id: string;
+  label: string;
+  /** Optional class restriction or affinity. */
+  requiredClass?: PlayerClass;
+  /** Optional stat check. If omitted, `success` always runs. */
+  statCheck?: {
+    stat: StatName;
+    difficulty: number;
+  };
+  success: NonCombatOutcome;
+  failure?: NonCombatOutcome;
+}
+
+export interface NonCombatDef {
+  id: string;
+  title: string;
+  zoneId: string;
+  description: string;
+  /** Optional condition: only trigger once per run. */
+  oncePerRun?: boolean;
+  choices: NonCombatChoice[];
+}
+
+export interface ZoneDef {
+  id: string;
+  name: string;
+  level: number;
+  dominantElement: Element;
+  description: string;
+  unlockedByDefault?: boolean;
+  /** Base non-combat trigger rate percentage (defaults to 15). */
+  baseNonCombatRate?: number;
+  monsterIds: string[];
+  bossMonsterId?: string;
+  nonCombatIds: string[];
+  questId?: string;
+}
+
+export interface RecipeIngredient {
+  itemId: string;
+  quantity: number;
+}
+
+export type RecipeTrack = OrganTrack | 'gear' | 'combat';
+
+export interface RecipeDef {
+  id: string;
+  name: string;
+  tier: 1 | 2 | 3;
+  track: RecipeTrack;
+  outputItemId: string;
+  outputQuantity: number;
+  ingredients: RecipeIngredient[];
+  /** Skill ID required to craft this recipe (for Tier 2/3 recipes). */
+  requiredSkillId?: string;
+  description: string;
+}
+
+export type CompanionRole =
+  | 'item_drops'
+  | 'quarters'
+  | 'substats'
+  | 'combat_damage'
+  | 'post_combat_restore';
+
+export interface CompanionDef {
+  id: string;
+  name: string;
+  role: CompanionRole;
+  description: string;
+  flavorText: string;
+}
+
+export interface QuestDef {
+  id: string;
+  name: string;
+  zoneId: string;
+  unlockLevel: number;
+  description: string;
+  completionText: string;
+  /** Number of progress ticks needed (zone wins or NC quest progress). */
+  targetProgress: number;
+  /** If set, once progress >= targetProgress, the next adventure spawns this boss. */
+  bossMonsterId?: string;
+  /** Zone IDs unlocked when this quest completes. */
+  unlocksZoneIds?: string[];
+  /** Prerequisite quest ID that must be completed first. */
+  prerequisiteQuestId?: string;
+  rewardQuarters?: number;
+  rewardItems?: { itemId: string; quantity: number }[];
+  rewardSubstats?: number;
+  unlocksCompanionId?: string;
+}
+
+export interface ShopItemEntry {
+  itemId: string;
+  price: number;
+}
+
+export interface ShopDef {
+  id: string;
+  name: string;
+  description: string;
+  items: ShopItemEntry[];
+}
+
+/**
+ * Full content registry bundle passed into pure engine functions.
+ * Keeping registries injected keeps the engine decoupled and trivially testable.
+ */
+export interface ContentRegistry {
+  items: Record<string, ItemDef>;
+  skills: Record<string, SkillDef>;
+  monsters: Record<string, MonsterDef>;
+  nonCombats: Record<string, NonCombatDef>;
+  zones: Record<string, ZoneDef>;
+  recipes: Record<string, RecipeDef>;
+  companions: Record<string, CompanionDef>;
+  quests: Record<string, QuestDef>;
+  shops: Record<string, ShopDef>;
+}

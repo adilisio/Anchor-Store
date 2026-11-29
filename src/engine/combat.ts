@@ -1,0 +1,819 @@
+import type {
+  ContentRegistry,
+  Element,
+  MallElement,
+  MonsterDef,
+} from '../content/types';
+import { SeededRng } from './rng';
+import type { ActionResult, CombatEnemyState, GameState } from './state';
+import {
+  addItem,
+  addOrRefreshBuff,
+  advanceQuestProgress,
+  appendLog,
+  awardCompanionXp,
+  getActiveCompanionWeight,
+  getItemCount,
+  removeItem,
+  tickBuffs,
+} from './state';
+import {
+  awardSubstats,
+  distributeTotalSubstats,
+  getDerivedStats,
+} from './leveling';
+
+/**
+ * Exact 5-element weakness table from GDD Section 5:
+ * Each MallElement lists the 2 elements it is WEAK to (takes 2x damage from).
+ * Attacking an element with its own element deals 1 damage.
+ */
+export const ELEMENT_WEAKNESSES: Record<MallElement, readonly [MallElement, MallElement]> = {
+  grease: ['ac', 'perfume'],
+  ac: ['grease', 'static'],
+  static: ['grease', 'cringe'],
+  perfume: ['ac', 'cringe'],
+  cringe: ['static', 'perfume'],
+};
+
+export type ElementalRelation = 'weak' | 'same' | 'normal';
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+export function getElementalRelation(
+  attackElement: Element,
+  defenderElement: Element,
+): ElementalRelation {
+  if (attackElement === 'neutral' || defenderElement === 'neutral') {
+    return 'normal';
+  }
+  if (attackElement === defenderElement) {
+    return 'same';
+  }
+  if (ELEMENT_WEAKNESSES[defenderElement].includes(attackElement)) {
+    return 'weak';
+  }
+  return 'normal';
+}
+
+export function applyElementalDamage(
+  rawDamage: number,
+  attackElement: Element,
+  defenderElement: Element,
+): { damage: number; relation: ElementalRelation } {
+  const relation = getElementalRelation(attackElement, defenderElement);
+  if (relation === 'same') {
+    return { damage: 1, relation };
+  }
+  if (relation === 'weak') {
+    return { damage: Math.max(1, Math.round(rawDamage * 2)), relation };
+  }
+  return { damage: Math.max(1, Math.round(rawDamage)), relation };
+}
+
+/**
+ * Exact GDD Section 5 Elemental Resistance formula:
+ * Dmg Taken = Incoming Dmg * max(0.1, 1 - R / (R + 5))
+ */
+export function calcElementalResistanceMultiplier(resistance: number): number {
+  if (resistance <= 0) return 1;
+  return Math.max(0.1, 1 - resistance / (resistance + 5));
+}
+
+export function calcElementalResistedDamage(
+  incomingDamage: number,
+  resistance: number,
+): number {
+  return incomingDamage * calcElementalResistanceMultiplier(resistance);
+}
+
+/**
+ * Exact GDD Section 5 Initiative formula:
+ * Win Init % = clamp(50 + (Hustle - Monster Init) * 2 + Init Bonus, 5, 95)
+ */
+export function calcInitiativeChance(
+  playerHustle: number,
+  monsterInit: number,
+  initBonus = 0,
+): number {
+  return clamp(50 + (playerHustle - monsterInit) * 2 + initBonus, 5, 95);
+}
+
+/**
+ * Exact GDD Section 5 Physical Hit Chance formula:
+ * Hit % = clamp(50 + (Player Attack Stat - Monster Def) * 5, 10, 95)
+ */
+export function calcPhysicalHitChance(
+  playerAttackStat: number,
+  monsterDef: number,
+  hitBonus = 0,
+): number {
+  return clamp(50 + (playerAttackStat - monsterDef) * 5 + hitBonus, 10, 95);
+}
+
+/**
+ * Exact GDD Section 5 Physical Base Damage formula:
+ * Base Dmg = max(1, Player Attack Stat - Monster Def) + Weapon Power * Roll(0.15 to 0.25) + Flat Bonus Dmg
+ */
+export function calcPhysicalBaseDamage(
+  playerAttackStat: number,
+  monsterDef: number,
+  weaponPower: number,
+  weaponRoll: number,
+  flatBonusDmg = 0,
+): number {
+  return (
+    Math.max(1, playerAttackStat - monsterDef) +
+    weaponPower * weaponRoll +
+    flatBonusDmg
+  );
+}
+
+export function calcMonsterHitChance(
+  effectiveMonsterAttack: number,
+  playerHustle: number,
+  dodgeBonus = 0,
+  isBlinded = false,
+): number {
+  const blindPenalty = isBlinded ? 20 : 0;
+  return clamp(
+    50 + (effectiveMonsterAttack - playerHustle) * 5 - dodgeBonus - blindPenalty,
+    5,
+    95,
+  );
+}
+
+export function getEffectiveMonsterAttack(enemy: CombatEnemyState): number {
+  if (!enemy.cited) return enemy.baseAttack;
+  return Math.max(1, Math.round(enemy.baseAttack * 0.75));
+}
+
+export function getEffectiveMonsterDefense(enemy: CombatEnemyState): number {
+  let mult = 1;
+  if (enemy.cited) mult *= 0.75;
+  if (enemy.defShredPct > 0) mult *= Math.max(0.1, 1 - enemy.defShredPct / 100);
+  return Math.max(1, Math.round(enemy.baseDefense * mult));
+}
+
+export type CombatAction =
+  | { type: 'attack' }
+  | { type: 'skill'; skillId: string }
+  | { type: 'item'; itemId: string }
+  | { type: 'run' };
+
+export type CombatOutcome = 'ongoing' | 'victory' | 'defeat' | 'ran';
+
+export interface VictoryRewards {
+  quarters: number;
+  droppedItemIds: string[];
+  substats: Record<'guts' | 'edge' | 'hustle', number>;
+  leveledUp: boolean;
+  newLevel: number;
+}
+
+export interface CombatStepResult {
+  outcome: CombatOutcome;
+  rewards?: VictoryRewards;
+}
+
+function executeMonsterAttack(
+  state: GameState,
+  enemy: CombatEnemyState,
+  monster: MonsterDef,
+  content: ContentRegistry,
+  rng: SeededRng,
+): { messages: string[]; playerDefeated: boolean } {
+  const messages: string[] = [];
+  const derived = getDerivedStats(state, content);
+
+  if (enemy.stunTurns > 0) {
+    enemy.stunTurns -= 1;
+    messages.push(`${enemy.name} is Stunned and misses its turn!`);
+    return { messages, playerDefeated: false };
+  }
+
+  const isBlinded = enemy.blindTurns > 0;
+  const effAtk = getEffectiveMonsterAttack(enemy);
+  const hitChance = calcMonsterHitChance(
+    effAtk,
+    derived.effectiveStats.hustle,
+    derived.dodgeChance,
+    isBlinded,
+  );
+
+  if (isBlinded) {
+    enemy.blindTurns -= 1;
+  }
+
+  if (!rng.chance(hitChance)) {
+    messages.push(
+      isBlinded
+        ? `${enemy.name} swings blindly and whiffs!`
+        : `You sidestep ${enemy.name}'s attack!`,
+    );
+    return { messages, playerDefeated: false };
+  }
+
+  const rawDmg = Math.max(
+    1,
+    Math.round(effAtk - Math.floor(derived.effectiveStats.guts * 0.5) - derived.armor),
+  );
+  let finalDmg = rawDmg;
+  if (enemy.element !== 'neutral') {
+    const res = derived.resistances[enemy.element] ?? 0;
+    finalDmg = Math.max(1, Math.round(calcElementalResistedDamage(rawDmg, res)));
+  }
+
+  state.hp = Math.max(0, state.hp - finalDmg);
+  const atkFlavor =
+    monster.attackMessages && monster.attackMessages.length > 0
+      ? rng.pick(monster.attackMessages)
+      : `${enemy.name} hits you`;
+  const elemTag = enemy.element !== 'neutral' ? ` (${enemy.element})` : '';
+  messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!`);
+
+  if (state.hp <= 0) {
+    return { messages, playerDefeated: true };
+  }
+  return { messages, playerDefeated: false };
+}
+
+function finalizeDefeat(
+  state: GameState,
+  enemy: CombatEnemyState,
+  messages: string[],
+): CombatStepResult {
+  state.hp = 1;
+  state.beatenUp = true;
+  state.activeCombat = null;
+  const expired = tickBuffs(state, 1);
+
+  const defeatMsg = `You got Beaten Up by ${enemy.name}! You crawl out of combat with 1 HP.`;
+  messages.push(defeatMsg);
+  appendLog(state, defeatMsg, 'combat');
+  for (const b of expired) {
+    const expMsg = `Buff expired: ${b}.`;
+    messages.push(expMsg);
+    appendLog(state, expMsg, 'info');
+  }
+  return { outcome: 'defeat' };
+}
+
+function finalizeVictory(
+  state: GameState,
+  enemy: CombatEnemyState,
+  zoneId: string,
+  monster: MonsterDef,
+  content: ContentRegistry,
+  rng: SeededRng,
+  messages: string[],
+): CombatStepResult {
+  const derived = getDerivedStats(state, content);
+
+  const defeatFlavor =
+    monster.defeatMessage ?? `You defeated ${monster.name}!`;
+  messages.push(defeatFlavor);
+  appendLog(state, defeatFlavor, 'combat');
+
+  // Quarters
+  const baseQuarters = rng.int(monster.quartersMin, monster.quartersMax);
+  const quarters = Math.max(
+    0,
+    Math.round(baseQuarters * (1 + derived.quartersPct / 100)),
+  );
+  state.quarters += quarters;
+  if (quarters > 0) {
+    const qMsg = `Found ${quarters} Quarters.`;
+    messages.push(qMsg);
+    appendLog(state, qMsg, 'loot');
+  }
+
+  // Item drops (excluding already stolen drops; applying itemDropPct including Feral Mall Pigeon)
+  const droppedItemIds: string[] = [];
+  for (const drop of monster.drops) {
+    if (enemy.stolenDropItemIds.includes(drop.itemId)) continue;
+    const effectiveChance = clamp(
+      drop.chance * (1 + derived.itemDropPct / 100),
+      0,
+      100,
+    );
+    if (rng.chance(effectiveChance)) {
+      addItem(state, drop.itemId, 1);
+      droppedItemIds.push(drop.itemId);
+      const itemName = content.items[drop.itemId]?.name ?? drop.itemId;
+      const dMsg = `Picked up ${itemName}!`;
+      messages.push(dMsg);
+      appendLog(state, dMsg, 'loot');
+    }
+  }
+
+  // Substats (+ Bootleg Tamagotchi bonus)
+  let totalSubstats = monster.substats;
+  const compWeight = getActiveCompanionWeight(state);
+  const compDef = state.activeCompanionId
+    ? content.companions[state.activeCompanionId]
+    : undefined;
+  if (compDef?.role === 'substats' && compWeight > 0) {
+    totalSubstats += Math.floor(compWeight * 0.35);
+  }
+  const distributed = distributeTotalSubstats(totalSubstats, state.playerClass);
+  const subRes = awardSubstats(state, distributed, content);
+  messages.push(...subRes.messages);
+
+  // Post-combat restore companion (Sentient Wet-Floor Sign)
+  if (compDef?.role === 'post_combat_restore' && compWeight > 0) {
+    const restore = Math.floor(compWeight * 0.6);
+    if (restore > 0) {
+      const updatedDerived = getDerivedStats(state, content);
+      state.hp = Math.min(updatedDerived.maxHp, state.hp + restore);
+      state.mp = Math.min(updatedDerived.maxMp, state.mp + restore);
+      const rMsg = `${compDef.name} restores ${restore} HP and ${restore} MP.`;
+      messages.push(rMsg);
+      appendLog(state, rMsg, 'info');
+    }
+  }
+
+  // Companion XP
+  const compRes = awardCompanionXp(state, 1, content);
+  if (compRes.message) {
+    messages.push(compRes.message);
+  }
+
+  // Quest progress
+  const zone = content.zones[zoneId];
+  if (zone?.questId) {
+    const quest = content.quests[zone.questId];
+    const qState = state.quests[zone.questId];
+    if (quest && qState && qState.status === 'active') {
+      const isQuestBoss = quest.bossMonsterId === monster.id;
+      const qMsgs = advanceQuestProgress(
+        state,
+        quest.id,
+        isQuestBoss ? 0 : 1,
+        content,
+        isQuestBoss,
+      );
+      messages.push(...qMsgs);
+    }
+  }
+
+  state.beatenUp = false;
+  state.activeCombat = null;
+
+  const expired = tickBuffs(state, 1);
+  for (const b of expired) {
+    const expMsg = `Buff expired: ${b}.`;
+    messages.push(expMsg);
+    appendLog(state, expMsg, 'info');
+  }
+
+  return {
+    outcome: 'victory',
+    rewards: {
+      quarters,
+      droppedItemIds,
+      substats: subRes.gained,
+      leveledUp: subRes.leveledUp,
+      newLevel: subRes.newLevel,
+    },
+  };
+}
+
+export function startCombat(
+  state: GameState,
+  zoneId: string,
+  monsterId: string,
+  content: ContentRegistry,
+): ActionResult<CombatStepResult> {
+  const monster = content.monsters[monsterId];
+  if (!monster) {
+    return { ok: false, error: `Unknown monster: ${monsterId}`, messages: [] };
+  }
+  const rng = new SeededRng(state.rngState);
+  const derived = getDerivedStats(state, content);
+
+  const enemy: CombatEnemyState = {
+    monsterId: monster.id,
+    name: monster.name,
+    hp: monster.maxHp,
+    maxHp: monster.maxHp,
+    baseAttack: monster.attack,
+    baseDefense: monster.defense,
+    initiative: monster.initiative,
+    element: monster.element,
+    isBoss: Boolean(monster.isBoss),
+    stunTurns: 0,
+    cited: false,
+    blindTurns: 0,
+    marked: false,
+    bleed: null,
+    defShredPct: 0,
+    lootStolen: false,
+    stolenDropItemIds: [],
+  };
+
+  const initChance = calcInitiativeChance(
+    derived.effectiveStats.hustle,
+    monster.initiative,
+    derived.initiativeBonus,
+  );
+  const playerWonInitiative = rng.chance(initChance);
+
+  const messages: string[] = [
+    `Encountered ${monster.name}!`,
+    playerWonInitiative
+      ? `You get the jump on ${monster.name}!`
+      : `${monster.name} catches you off guard!`,
+  ];
+
+  state.activeCombat = {
+    zoneId,
+    round: 1,
+    playerWonInitiative,
+    enemy,
+    log: [...messages],
+  };
+
+  let stepResult: CombatStepResult = { outcome: 'ongoing' };
+
+  if (!playerWonInitiative) {
+    const opening = executeMonsterAttack(state, enemy, monster, content, rng);
+    messages.push(...opening.messages);
+    state.activeCombat.log.push(...opening.messages);
+    if (opening.playerDefeated) {
+      stepResult = finalizeDefeat(state, enemy, messages);
+    }
+  }
+
+  state.rngState = rng.getState();
+  return { ok: true, messages, data: stepResult };
+}
+
+export function performCombatAction(
+  state: GameState,
+  action: CombatAction,
+  content: ContentRegistry,
+): ActionResult<CombatStepResult> {
+  const combat = state.activeCombat;
+  if (!combat) {
+    return { ok: false, error: 'You are not in combat.', messages: [] };
+  }
+  const monster = content.monsters[combat.enemy.monsterId];
+  if (!monster) {
+    return { ok: false, error: 'Missing monster definition.', messages: [] };
+  }
+
+  // Run Away
+  if (action.type === 'run') {
+    const msg = `You bolt past ${combat.enemy.name} and escape back to the concourse.`;
+    state.activeCombat = null;
+    const expired = tickBuffs(state, 1);
+    const messages = [msg];
+    appendLog(state, msg, 'combat');
+    for (const b of expired) {
+      messages.push(`Buff expired: ${b}.`);
+    }
+    return { ok: true, messages, data: { outcome: 'ran' } };
+  }
+
+  const rng = new SeededRng(state.rngState);
+  const derived = getDerivedStats(state, content);
+  const enemy = combat.enemy;
+  const messages: string[] = [];
+
+  // --- Player Action ---
+  if (action.type === 'attack') {
+    const attackStat =
+      derived.weaponKind === 'ranged'
+        ? derived.effectiveStats.hustle
+        : derived.effectiveStats.guts;
+    const effDef = getEffectiveMonsterDefense(enemy);
+    const isCrit = rng.chance(derived.critChance);
+    const hitChance = calcPhysicalHitChance(attackStat, effDef);
+    const landed = isCrit || rng.chance(hitChance);
+
+    if (!landed) {
+      messages.push(`You swing at ${enemy.name}, but miss!`);
+    } else {
+      const roll = rng.float(0.15, 0.25);
+      let rawDmg = calcPhysicalBaseDamage(
+        attackStat,
+        effDef,
+        derived.weaponPower,
+        roll,
+        derived.flatDamage,
+      );
+      if (isCrit) rawDmg *= 2;
+      let consumedMark = false;
+      if (enemy.marked) {
+        rawDmg *= 1.5;
+        enemy.marked = false;
+        consumedMark = true;
+      }
+      const { damage, relation } = applyElementalDamage(
+        rawDmg,
+        derived.weaponElement,
+        enemy.element,
+      );
+      enemy.hp = Math.max(0, enemy.hp - damage);
+
+      const tags: string[] = [];
+      if (isCrit) tags.push('CRIT!');
+      if (consumedMark) tags.push('MARKED +50%');
+      if (relation === 'weak') tags.push('2x WEAKNESS!');
+      if (relation === 'same') tags.push('RESISTED TO 1');
+      const tagStr = tags.length > 0 ? ` [${tags.join(', ')}]` : '';
+      messages.push(`You attack ${enemy.name} for ${damage} damage!${tagStr}`);
+    }
+  } else if (action.type === 'skill') {
+    const skill = content.skills[action.skillId];
+    if (!skill || skill.type !== 'combat' || !skill.combat) {
+      return { ok: false, error: 'That is not a usable combat skill.', messages: [] };
+    }
+    if (!state.learnedSkillIds.includes(skill.id)) {
+      return { ok: false, error: `You have not learned ${skill.name}.`, messages: [] };
+    }
+    if (state.mp < skill.mpCost) {
+      return {
+        ok: false,
+        error: `Not enough MP for ${skill.name} (need ${skill.mpCost}, have ${state.mp}).`,
+        messages: [],
+      };
+    }
+
+    state.mp -= skill.mpCost;
+    const spec = skill.combat;
+    const statValue = derived.effectiveStats[spec.stat];
+    const effDef = getEffectiveMonsterDefense(enemy);
+
+    let landed = true;
+    let isCrit = false;
+
+    if (spec.attackKind === 'melee' || spec.attackKind === 'ranged') {
+      isCrit = rng.chance(derived.critChance);
+      const guaranteed = spec.guaranteedHit === true;
+      const hitChance = calcPhysicalHitChance(statValue, effDef);
+      landed = isCrit || guaranteed || rng.chance(hitChance);
+    } else if (spec.attackKind === 'spell') {
+      landed = spec.guaranteedHit !== false;
+    } else {
+      // 'debuff'
+      landed = spec.guaranteedHit !== false;
+    }
+
+    if (!landed) {
+      messages.push(
+        spec.flavorMiss ?? `Your ${skill.name} misses ${enemy.name}!`,
+      );
+    } else {
+      // Damage phase (if not pure debuff)
+      if (spec.attackKind !== 'debuff') {
+        let rawDmg = 0;
+        if (spec.attackKind === 'spell') {
+          rawDmg =
+            (Math.max(1, statValue * (spec.statScaling ?? 1.2)) +
+              (spec.flatDamage ?? 0) +
+              derived.spellDamage) *
+            (1 + derived.spellDamagePct / 100) *
+            (spec.damageMultiplier ?? 1);
+        } else {
+          const roll = rng.float(0.15, 0.25);
+          rawDmg =
+            calcPhysicalBaseDamage(
+              statValue,
+              effDef,
+              derived.weaponPower,
+              roll,
+              derived.flatDamage + (spec.flatDamage ?? 0),
+            ) * (spec.damageMultiplier ?? 1);
+          if (isCrit) rawDmg *= 2;
+        }
+
+        let consumedMark = false;
+        if (enemy.marked) {
+          rawDmg *= 1.5;
+          enemy.marked = false;
+          consumedMark = true;
+        }
+
+        const { damage, relation } = applyElementalDamage(
+          rawDmg,
+          spec.element,
+          enemy.element,
+        );
+        enemy.hp = Math.max(0, enemy.hp - damage);
+
+        const tags: string[] = [];
+        if (isCrit) tags.push('CRIT!');
+        if (consumedMark) tags.push('MARKED +50%');
+        if (relation === 'weak') tags.push('2x WEAKNESS!');
+        if (relation === 'same') tags.push('RESISTED TO 1');
+        const tagStr = tags.length > 0 ? ` [${tags.join(', ')}]` : '';
+        const elemStr = spec.element !== 'neutral' ? ` ${spec.element}` : '';
+        const hitLine = spec.flavorHit
+          ? `${spec.flavorHit} (${damage}${elemStr} dmg!)${tagStr}`
+          : `You use ${skill.name} on ${enemy.name} for ${damage}${elemStr} damage!${tagStr}`;
+        messages.push(hitLine);
+      } else {
+        messages.push(
+          spec.flavorHit ?? `You use ${skill.name} on ${enemy.name}!`,
+        );
+      }
+
+      // Secondary status effects
+      if (spec.stunChance && spec.stunChance > 0 && rng.chance(spec.stunChance)) {
+        const turns = spec.stunTurns ?? 1;
+        enemy.stunTurns = Math.max(enemy.stunTurns, turns);
+        messages.push(`${enemy.name} is Stunned for ${turns} round!`);
+      }
+      if (spec.inflictsCited) {
+        enemy.cited = true;
+        messages.push(
+          `${enemy.name} is Cited! (-25% Attack and Defense for the rest of combat.)`,
+        );
+      }
+      if (spec.blindTurns && spec.blindTurns > 0) {
+        enemy.blindTurns = Math.max(enemy.blindTurns, spec.blindTurns);
+        messages.push(`${enemy.name} is Blinded! (-20% hit chance.)`);
+      }
+      if (spec.appliesMarked) {
+        enemy.marked = true;
+        messages.push(`${enemy.name} is Marked! (Your next attack deals +50% damage.)`);
+      }
+      if (spec.defShredPct && spec.defShredPct > 0) {
+        enemy.defShredPct = Math.max(enemy.defShredPct, spec.defShredPct);
+        messages.push(`${enemy.name}'s Defense drops by ${spec.defShredPct}%!`);
+      }
+      if (spec.bleed) {
+        const dotDmg = Math.max(
+          1,
+          Math.round(
+            spec.bleed.baseDamage +
+              derived.effectiveStats.edge * spec.bleed.edgeScaling,
+          ),
+        );
+        enemy.bleed = {
+          turnsRemaining: spec.bleed.turns,
+          damagePerTurn: dotDmg,
+        };
+        messages.push(
+          `${enemy.name} is Bleeding (${dotDmg} dmg/round for ${spec.bleed.turns} rounds)!`,
+        );
+      }
+      if (spec.stealsLoot && !enemy.lootStolen) {
+        enemy.lootStolen = true;
+        let stolenItemId: string | null = null;
+        for (const drop of monster.drops) {
+          if (enemy.stolenDropItemIds.includes(drop.itemId)) continue;
+          const stealChance = clamp(
+            drop.chance * (1 + derived.itemDropPct / 100),
+            0,
+            100,
+          );
+          if (rng.chance(stealChance)) {
+            stolenItemId = drop.itemId;
+            break;
+          }
+        }
+        if (stolenItemId) {
+          enemy.stolenDropItemIds.push(stolenItemId);
+          addItem(state, stolenItemId, 1);
+          const stolenName = content.items[stolenItemId]?.name ?? stolenItemId;
+          messages.push(`You swipe a ${stolenName} right off ${enemy.name}!`);
+          appendLog(state, `Swiped ${stolenName} from ${enemy.name}.`, 'loot');
+        } else {
+          const minSteal = Math.max(1, Math.floor(monster.quartersMin * 0.5));
+          const maxSteal = Math.max(minSteal + 1, Math.ceil(monster.quartersMax * 0.75));
+          const stolenQuarters = rng.int(minSteal, maxSteal);
+          state.quarters += stolenQuarters;
+          messages.push(`You swipe ${stolenQuarters} Quarters while ${enemy.name} coughs!`);
+          appendLog(state, `Swiped ${stolenQuarters} Quarters from ${enemy.name}.`, 'loot');
+        }
+      }
+    }
+  } else if (action.type === 'item') {
+    const item = content.items[action.itemId];
+    if (!item || !item.combatEffect) {
+      return { ok: false, error: 'That item cannot be used in combat.', messages: [] };
+    }
+    if (getItemCount(state, item.id) < 1) {
+      return { ok: false, error: `You don't have any ${item.name} left.`, messages: [] };
+    }
+    removeItem(state, item.id, 1);
+    const fx = item.combatEffect;
+
+    if (fx.flavorUse) {
+      messages.push(fx.flavorUse);
+    } else {
+      messages.push(`You use ${item.name}!`);
+    }
+
+    if (fx.damage && fx.damage > 0) {
+      const elem = fx.damageElement ?? 'neutral';
+      const { damage, relation } = applyElementalDamage(
+        fx.damage,
+        elem,
+        enemy.element,
+      );
+      enemy.hp = Math.max(0, enemy.hp - damage);
+      const relStr =
+        relation === 'weak'
+          ? ' [2x WEAKNESS!]'
+          : relation === 'same'
+            ? ' [RESISTED TO 1]'
+            : '';
+      messages.push(`${item.name} hits ${enemy.name} for ${damage} ${elem} damage!${relStr}`);
+    }
+    if (fx.healHp && fx.healHp > 0) {
+      const prev = state.hp;
+      state.hp = Math.min(derived.maxHp, state.hp + fx.healHp);
+      messages.push(`Restored ${state.hp - prev} HP.`);
+    }
+    if (fx.healMp && fx.healMp > 0) {
+      const prev = state.mp;
+      state.mp = Math.min(derived.maxMp, state.mp + fx.healMp);
+      messages.push(`Restored ${state.mp - prev} MP.`);
+    }
+    if (fx.stunTurns && fx.stunTurns > 0) {
+      enemy.stunTurns = Math.max(enemy.stunTurns, fx.stunTurns);
+      messages.push(`${enemy.name} is Stunned!`);
+    }
+    if (fx.blindTurns && fx.blindTurns > 0) {
+      enemy.blindTurns = Math.max(enemy.blindTurns, fx.blindTurns);
+      messages.push(`${enemy.name} is Blinded!`);
+    }
+    if (fx.inflictsCited) {
+      enemy.cited = true;
+      messages.push(`${enemy.name} is Cited!`);
+    }
+    if (fx.appliesMarked) {
+      enemy.marked = true;
+      messages.push(`${enemy.name} is Marked!`);
+    }
+    if (fx.buff) {
+      addOrRefreshBuff(state, fx.buff);
+      messages.push(`Gained buff: ${fx.buff.name} (${fx.buff.durationMinutes}m).`);
+    }
+  }
+
+  // --- Companion In-Combat Proc (Haunted Furby) ---
+  if (enemy.hp > 0 && state.activeCompanionId) {
+    const compDef = content.companions[state.activeCompanionId];
+    const compWeight = getActiveCompanionWeight(state);
+    if (compDef?.role === 'combat_damage' && compWeight > 0) {
+      if (rng.chance(35)) {
+        const { damage } = applyElementalDamage(compWeight, 'static', enemy.element);
+        enemy.hp = Math.max(0, enemy.hp - damage);
+        messages.push(`${compDef.name} zaps ${enemy.name} for ${damage} static damage!`);
+      }
+      if (enemy.hp > 0 && rng.chance(15)) {
+        enemy.stunTurns = Math.max(enemy.stunTurns, 1);
+        messages.push(`${compDef.name}'s unblinking stare Stuns ${enemy.name}!`);
+      }
+    }
+  }
+
+  // --- Bleed DoT Tick ---
+  if (enemy.hp > 0 && enemy.bleed && enemy.bleed.turnsRemaining > 0) {
+    const bleedDmg = enemy.bleed.damagePerTurn;
+    enemy.hp = Math.max(0, enemy.hp - bleedDmg);
+    enemy.bleed.turnsRemaining -= 1;
+    messages.push(`${enemy.name} takes ${bleedDmg} Bleed damage!`);
+    if (enemy.bleed.turnsRemaining <= 0) {
+      enemy.bleed = null;
+    }
+  }
+
+  // --- Check Victory ---
+  if (enemy.hp <= 0) {
+    combat.log.push(...messages);
+    const result = finalizeVictory(
+      state,
+      enemy,
+      combat.zoneId,
+      monster,
+      content,
+      rng,
+      messages,
+    );
+    state.rngState = rng.getState();
+    return { ok: true, messages, data: result };
+  }
+
+  // --- Monster Counter-Attack ---
+  const retaliation = executeMonsterAttack(state, enemy, monster, content, rng);
+  messages.push(...retaliation.messages);
+  combat.log.push(...messages);
+
+  if (retaliation.playerDefeated) {
+    const defeatResult = finalizeDefeat(state, enemy, messages);
+    state.rngState = rng.getState();
+    return { ok: true, messages, data: defeatResult };
+  }
+
+  combat.round += 1;
+  state.rngState = rng.getState();
+  return { ok: true, messages, data: { outcome: 'ongoing' } };
+}

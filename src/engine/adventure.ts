@@ -1,0 +1,318 @@
+import type { ContentRegistry, NonCombatOutcome } from '../content/types';
+import { SeededRng } from './rng';
+import type { ActionResult, GameState } from './state';
+import {
+  BASE_NON_COMBAT_RATE,
+  addItem,
+  addOrRefreshBuff,
+  advanceQuestProgress,
+  appendLog,
+  tickBuffs,
+  unlockCompanion,
+} from './state';
+import { awardSubstats, getDerivedStats } from './leveling';
+import { canPayOrganCost, getOrganCaps } from './organs';
+import { clamp, startCombat, type CombatStepResult } from './combat';
+
+export interface AdventureCheck {
+  allowed: boolean;
+  reason?: string;
+}
+
+export function canAdventure(
+  state: GameState,
+  zoneId: string,
+  content: ContentRegistry,
+): AdventureCheck {
+  if (state.activeCombat) {
+    return { allowed: false, reason: 'Finish your current fight first.' };
+  }
+  if (state.activeNonCombat) {
+    return { allowed: false, reason: 'Resolve your current encounter first.' };
+  }
+  if (state.passedOut) {
+    return {
+      allowed: false,
+      reason:
+        "You're 86'd / Passed Out in the Ball Pit. Adventuring is locked until rollover.",
+    };
+  }
+  if (state.minutes < 1) {
+    return {
+      allowed: false,
+      reason: 'Out of Minutes! Consume Food, Booze, or Buzz, or wait for rollover.',
+    };
+  }
+  const zone = content.zones[zoneId];
+  if (!zone) {
+    return { allowed: false, reason: `Unknown zone: ${zoneId}` };
+  }
+  if (!state.unlockedZoneIds.includes(zoneId)) {
+    return {
+      allowed: false,
+      reason: `${zone.name} is still locked. Check the Information Desk.`,
+    };
+  }
+  return { allowed: true };
+}
+
+export function getNonCombatRate(
+  state: GameState,
+  zoneId: string,
+  content: ContentRegistry,
+): number {
+  const zone = content.zones[zoneId];
+  const base = zone?.baseNonCombatRate ?? BASE_NON_COMBAT_RATE;
+  const derived = getDerivedStats(state, content);
+  return clamp(base + derived.nonCombatPct - derived.combatPct, 0, 100);
+}
+
+export interface AdventureStartData {
+  kind: 'combat' | 'noncombat';
+  combat?: CombatStepResult;
+  nonCombatId?: string;
+}
+
+export function startAdventure(
+  state: GameState,
+  zoneId: string,
+  content: ContentRegistry,
+): ActionResult<AdventureStartData> {
+  const check = canAdventure(state, zoneId, content);
+  if (!check.allowed) {
+    return { ok: false, error: check.reason, messages: [] };
+  }
+
+  const zone = content.zones[zoneId];
+  state.minutes -= 1;
+  state.totalMinutesSpent += 1;
+
+  // Check if the zone's active quest is ready to spawn its boss
+  if (zone.questId) {
+    const quest = content.quests[zone.questId];
+    const qState = state.quests[zone.questId];
+    if (
+      quest &&
+      qState &&
+      qState.status === 'active' &&
+      quest.bossMonsterId &&
+      qState.progress >= quest.targetProgress &&
+      !qState.bossDefeated
+    ) {
+      const combatRes = startCombat(state, zoneId, quest.bossMonsterId, content);
+      return {
+        ok: combatRes.ok,
+        error: combatRes.error,
+        messages: combatRes.messages,
+        data: { kind: 'combat', combat: combatRes.data },
+      };
+    }
+  }
+
+  const rng = new SeededRng(state.rngState);
+
+  // Filter eligible non-combats
+  const eligibleNonCombats = zone.nonCombatIds.filter((ncId) => {
+    const nc = content.nonCombats[ncId];
+    if (!nc) return false;
+    if (nc.oncePerRun && state.completedNonCombatIds.includes(ncId)) return false;
+    return true;
+  });
+
+  const ncRate = getNonCombatRate(state, zoneId, content);
+  const triggerNonCombat = eligibleNonCombats.length > 0 && rng.chance(ncRate);
+
+  if (triggerNonCombat) {
+    const ncId = rng.pick(eligibleNonCombats);
+    state.rngState = rng.getState();
+    state.activeNonCombat = { zoneId, nonCombatId: ncId };
+    const nc = content.nonCombats[ncId];
+    const msg = `Non-Combat Encounter: ${nc.title}`;
+    appendLog(state, msg, 'info');
+    return {
+      ok: true,
+      messages: [msg],
+      data: { kind: 'noncombat', nonCombatId: ncId },
+    };
+  }
+
+  if (zone.monsterIds.length === 0) {
+    state.rngState = rng.getState();
+    return { ok: false, error: `Zone ${zone.name} has no monsters.`, messages: [] };
+  }
+
+  const monsterId = rng.pick(zone.monsterIds);
+  state.rngState = rng.getState();
+
+  const combatRes = startCombat(state, zoneId, monsterId, content);
+  return {
+    ok: combatRes.ok,
+    error: combatRes.error,
+    messages: combatRes.messages,
+    data: { kind: 'combat', combat: combatRes.data },
+  };
+}
+
+export interface NonCombatResolveData {
+  passedCheck: boolean;
+  outcomeDescription: string;
+}
+
+function applyNonCombatOutcome(
+  state: GameState,
+  outcome: NonCombatOutcome,
+  content: ContentRegistry,
+): string[] {
+  const messages: string[] = [outcome.description];
+  appendLog(state, outcome.description, 'info');
+
+  if (outcome.organCost) {
+    state.organs[outcome.organCost.track] += outcome.organCost.amount;
+    const caps = getOrganCaps(state);
+    if (
+      outcome.organCost.track === 'liver' &&
+      state.organs.liver > caps.liver
+    ) {
+      state.passedOut = true;
+      const msg =
+        "86'd / Passed Out in the Ball Pit! Adventuring is locked until rollover.";
+      messages.push(msg);
+      appendLog(state, msg, 'organ');
+    }
+  }
+
+  if (outcome.minutes && outcome.minutes !== 0) {
+    state.minutes = Math.max(0, state.minutes + outcome.minutes);
+    const sign = outcome.minutes > 0 ? '+' : '';
+    const msg = `${sign}${outcome.minutes} Minutes.`;
+    messages.push(msg);
+    appendLog(state, msg, 'info');
+  }
+
+  if (outcome.quarters && outcome.quarters > 0) {
+    state.quarters += outcome.quarters;
+    const msg = `Gained ${outcome.quarters} Quarters.`;
+    messages.push(msg);
+    appendLog(state, msg, 'loot');
+  }
+
+  if (outcome.items) {
+    for (const drop of outcome.items) {
+      addItem(state, drop.itemId, drop.quantity);
+      const itemName = content.items[drop.itemId]?.name ?? drop.itemId;
+      const msg = `Acquired ${drop.quantity}x ${itemName}.`;
+      messages.push(msg);
+      appendLog(state, msg, 'loot');
+    }
+  }
+
+  if (outcome.substats) {
+    const subRes = awardSubstats(state, outcome.substats, content);
+    messages.push(...subRes.messages);
+  }
+
+  const derived = getDerivedStats(state, content);
+  if (outcome.healHp && outcome.healHp > 0) {
+    state.hp = Math.min(derived.maxHp, state.hp + outcome.healHp);
+  }
+  if (outcome.healMp && outcome.healMp > 0) {
+    state.mp = Math.min(derived.maxMp, state.mp + outcome.healMp);
+  }
+
+  if (outcome.buff) {
+    addOrRefreshBuff(state, outcome.buff);
+    const msg = `Gained buff: ${outcome.buff.name} (${outcome.buff.durationMinutes}m).`;
+    messages.push(msg);
+    appendLog(state, msg, 'info');
+  }
+
+  if (outcome.unlockCompanionId) {
+    const compRes = unlockCompanion(state, outcome.unlockCompanionId, content);
+    messages.push(...compRes.messages);
+  }
+
+  if (outcome.questProgress) {
+    const qMsgs = advanceQuestProgress(
+      state,
+      outcome.questProgress.questId,
+      outcome.questProgress.amount,
+      content,
+    );
+    messages.push(...qMsgs);
+  }
+
+  return messages;
+}
+
+export function resolveNonCombatChoice(
+  state: GameState,
+  choiceId: string,
+  content: ContentRegistry,
+): ActionResult<NonCombatResolveData> {
+  const active = state.activeNonCombat;
+  if (!active) {
+    return { ok: false, error: 'There is no active non-combat encounter.', messages: [] };
+  }
+  const nc = content.nonCombats[active.nonCombatId];
+  if (!nc) {
+    return { ok: false, error: 'Missing non-combat definition.', messages: [] };
+  }
+  const choice = nc.choices.find((c) => c.id === choiceId);
+  if (!choice) {
+    return { ok: false, error: `Invalid choice: ${choiceId}`, messages: [] };
+  }
+
+  if (choice.requiredClass && state.playerClass !== choice.requiredClass) {
+    return {
+      ok: false,
+      error: `Only ${choice.requiredClass} characters can choose that option.`,
+      messages: [],
+    };
+  }
+
+  let passedCheck = true;
+  if (choice.statCheck) {
+    const derived = getDerivedStats(state, content);
+    const statVal = derived.effectiveStats[choice.statCheck.stat];
+    passedCheck = statVal >= choice.statCheck.difficulty;
+  }
+
+  const chosenOutcome =
+    passedCheck || !choice.failure ? choice.success : choice.failure;
+
+  // Validate organ cost if the chosen outcome has one
+  if (chosenOutcome.organCost) {
+    const organCheck = canPayOrganCost(
+      state,
+      chosenOutcome.organCost.track,
+      chosenOutcome.organCost.amount,
+    );
+    if (!organCheck.allowed) {
+      return { ok: false, error: organCheck.reason, messages: [] };
+    }
+  }
+
+  // Tick existing buffs for this adventure BEFORE applying newly granted buffs
+  const expired = tickBuffs(state, 1);
+
+  const messages = applyNonCombatOutcome(state, chosenOutcome, content);
+  for (const b of expired) {
+    const expMsg = `Buff expired: ${b}.`;
+    messages.push(expMsg);
+    appendLog(state, expMsg, 'info');
+  }
+
+  if (nc.oncePerRun && !state.completedNonCombatIds.includes(nc.id)) {
+    state.completedNonCombatIds.push(nc.id);
+  }
+  state.activeNonCombat = null;
+
+  return {
+    ok: true,
+    messages,
+    data: {
+      passedCheck,
+      outcomeDescription: chosenOutcome.description,
+    },
+  };
+}
