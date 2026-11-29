@@ -5,9 +5,11 @@ import {
   awardSubstats,
   canAdventure,
   canConsumeItem,
+  checkBossRequirement,
   consumeItem,
   craftRecipe,
   createNewCharacter,
+  equipItem,
   getDerivedStats,
   getRecipeStatus,
   isCriticallyLowHp,
@@ -54,6 +56,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: 'warm_dumpster_malt',
       lastResolution: null,
+      showCampaignEndScreen: false,
     });
     expect(invWarnHtml).toContain('OVERDRINK WARNING');
     expect(invWarnHtml).toContain('Confirm Nightcap');
@@ -76,6 +79,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: null,
       lastResolution: null,
+      showCampaignEndScreen: false,
     });
     expect(dir86).toContain("86'd / PASSED OUT IN THE BALL PIT");
     expect(renderMobileStatusStrip(state, CONTENT)).toContain("86'd");
@@ -109,6 +113,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: null,
       lastResolution: null,
+      showCampaignEndScreen: false,
     });
     expect(lockedCraftHtml).toContain('Food Court Clearance');
 
@@ -199,6 +204,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: null,
       lastResolution: null,
+      showCampaignEndScreen: false,
     });
     expect(infoDeskHtml).toContain('To be continued at the Novelty Wing...');
   });
@@ -255,6 +261,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
         title: 'BEATEN UP!',
         messages: ['You got Beaten Up!'],
       },
+      showCampaignEndScreen: false,
     });
     expect(resHtml).toContain('Heal up first');
     expect(resHtml).toContain('Sit on Fountain Rim');
@@ -268,5 +275,48 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
     expect(state.hp).toBeGreaterThan(10);
     expect(state.mp).toBeGreaterThan(2);
     expect(isCriticallyLowHp(state, CONTENT)).toBe(false);
+  });
+
+  it('enforces boss prep gates without softlocks (re-earns missing key item and spawns boss once resistance & key met)', () => {
+    const state = createNewCharacter({ name: 'Paul', playerClass: 'security', seed: 77 }, CONTENT);
+    awardSubstats(state, { guts: 95 }, CONTENT); // Level 4
+    state.unlockedZoneIds.push('food_court', 'dept_store', 'video_rental');
+    state.quests.clear_the_drain = { questId: 'clear_the_drain', status: 'completed', progress: 6, bossDefeated: false };
+    state.quests.break_sample_cartel = { questId: 'break_sample_cartel', status: 'completed', progress: 10, bossDefeated: true };
+    state.quests.spritzer_gauntlet = { questId: 'spritzer_gauntlet', status: 'completed', progress: 16, bossDefeated: false };
+    state.quests.rewind_cursed_tape = {
+      questId: 'rewind_cursed_tape',
+      status: 'active',
+      progress: CONTENT.quests.rewind_cursed_tape.targetProgress,
+      bossDefeated: false,
+    };
+
+    // Missing Rewind Override Tape -> engine reliably surfaces a Video Rental non-combat to earn it!
+    const prepBefore = checkBossRequirement(state, CONTENT.quests.rewind_cursed_tape, CONTENT);
+    expect(prepBefore.met).toBe(false);
+    expect(prepBefore.missingItemId).toBe('rewind_override_key');
+
+    const ncAdv = startAdventure(state, 'video_rental', CONTENT);
+    expect(ncAdv.ok).toBe(true);
+    expect(ncAdv.data?.kind).toBe('noncombat');
+
+    // Pick the choice that grants rewind_override_key
+    const nc = CONTENT.nonCombats[state.activeNonCombat!.nonCombatId];
+    const keyChoice = nc.choices.find(
+      (c) => c.success.items?.some((it) => it.itemId === 'rewind_override_key'),
+    )!;
+    expect(resolveNonCombatChoice(state, keyChoice.id, CONTENT).ok).toBe(true);
+    expect(state.inventory.rewind_override_key).toBeGreaterThanOrEqual(1);
+
+    // Equip +3 Static Res (RadioShack Headset) -> now both key + Static Res >= 2 are met!
+    addItem(state, 'radioshack_headset', 1);
+    equipItem(state, 'radioshack_headset', CONTENT);
+    expect(checkBossRequirement(state, CONTENT.quests.rewind_cursed_tape, CONTENT).met).toBe(true);
+
+    // Next adventure immediately spawns The Late-Fee Lich!
+    const bossAdv = startAdventure(state, 'video_rental', CONTENT);
+    expect(bossAdv.ok).toBe(true);
+    expect(bossAdv.data?.kind).toBe('combat');
+    expect(state.activeCombat?.enemy.monsterId).toBe('late_fee_lich');
   });
 });

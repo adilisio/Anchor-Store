@@ -877,6 +877,60 @@ button.btn-small {
   font-size: 12px;
 }
 
+/* Level 5 Service Corridor Organ Upgrade Cards */
+.organ-upgrade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.organ-upgrade-card {
+  padding: 12px;
+  border: 2.5px solid var(--ink);
+  background: var(--paper-alt);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.organ-upgrade-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* Campaign Complete Summary Receipt */
+.campaign-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.summary-stat-box {
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  background: var(--paper-alt);
+}
+
+.summary-stat-box small {
+  display: block;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.summary-stat-box strong {
+  font-size: 16px;
+}
+
+.boss-svg {
+  max-width: 100%;
+  height: auto;
+}
+
 /* =========================================================================
    RESPONSIVE PHONE / TABLET STACKING (Zero Horizontal Scroll, >=40px Taps)
    ========================================================================= */
@@ -942,7 +996,8 @@ button.btn-small {
     order: 3;
   }
 
-  .class-grid {
+  .class-grid,
+  .organ-upgrade-grid {
     grid-template-columns: 1fr;
   }
 }

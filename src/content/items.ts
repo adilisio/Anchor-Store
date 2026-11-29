@@ -798,7 +798,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 20,
     equipment: {
       slot: 'hat',
-      visualKey: 'bucket_hat',
+      visualKey: 'demo_headset',
       modifiers: {
         edge: 3,
         armor: 2,
@@ -816,7 +816,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 26,
     equipment: {
       slot: 'hat',
-      visualKey: 'visor',
+      visualKey: 'fleece_beanie',
       modifiers: {
         guts: 2,
         hustle: 2,
@@ -841,7 +841,7 @@ export const ITEMS: Record<string, ItemDef> = {
       weaponKind: 'melee',
       weaponPower: 30,
       weaponElement: 'grease',
-      visualKey: 'maglite',
+      visualKey: 'fryer_skimmer',
       modifiers: { guts: 3, flatDamage: 3 },
     },
   },
@@ -858,7 +858,7 @@ export const ITEMS: Record<string, ItemDef> = {
       weaponKind: 'melee',
       weaponPower: 30,
       weaponElement: 'static',
-      visualKey: 'wallet_chain',
+      visualKey: 'degaussing_wand',
       modifiers: { edge: 4, spellDamage: 5 },
     },
   },
@@ -875,7 +875,7 @@ export const ITEMS: Record<string, ItemDef> = {
       weaponKind: 'ranged',
       weaponPower: 30,
       weaponElement: 'cringe',
-      visualKey: 'laser_pointer',
+      visualKey: 'laser_phaser',
       modifiers: { hustle: 4, critChance: 8 },
     },
   },
@@ -892,7 +892,7 @@ export const ITEMS: Record<string, ItemDef> = {
       weaponKind: 'ranged',
       weaponPower: 34,
       weaponElement: 'grease',
-      visualKey: 'price_gun',
+      visualKey: 'space_heater',
       modifiers: { hustle: 4, guts: 2, critChance: 6, flatDamage: 3 },
     },
   },
@@ -908,7 +908,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 20,
     equipment: {
       slot: 'offhand',
-      visualKey: 'clipboard',
+      visualKey: 'crt_buckler',
       modifiers: {
         guts: 2,
         armor: 3,
@@ -927,7 +927,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 22,
     equipment: {
       slot: 'offhand',
-      visualKey: 'vhs_tape',
+      visualKey: 'strategy_guide',
       modifiers: {
         edge: 3,
         hustle: 2,
@@ -948,7 +948,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 24,
     equipment: {
       slot: 'shirt',
-      visualKey: 'kiosk_vest',
+      visualKey: 'arcade_windbreaker',
       modifiers: {
         hustle: 3,
         edge: 2,
@@ -968,7 +968,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 28,
     equipment: {
       slot: 'shirt',
-      visualKey: 'security_polo',
+      visualKey: 'down_parka',
       modifiers: {
         guts: 3,
         armor: 4,
@@ -989,7 +989,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 22,
     equipment: {
       slot: 'pants',
-      visualKey: 'jnco_jeans',
+      visualKey: 'cargo_pants',
       modifiers: {
         guts: 2,
         hustle: 2,
@@ -1009,7 +1009,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 26,
     equipment: {
       slot: 'pants',
-      visualKey: 'khakis',
+      visualKey: 'thermal_pants',
       modifiers: {
         guts: 2,
         edge: 2,
@@ -1330,5 +1330,30 @@ export const ITEMS: Record<string, ItemDef> = {
     description:
       'A blazing yellow spool of discount stickers rescued from the frozen Anchor Store stockroom.',
     sellPrice: 5,
+  },
+
+  // =========================================================================
+  // QUEST BOSS-PREP KEY ITEMS (Zones 4-6 — Re-earnable via Zone Non-Combats)
+  // =========================================================================
+  rewind_override_key: {
+    id: 'rewind_override_key',
+    name: 'Rewind Override Tape',
+    category: 'quest',
+    description:
+      'A translucent yellow manager-override VHS cassette stamped "NO LATE FEES". Unlocks The Late-Fee Lich’s drop-box vault in Video Rental.',
+  },
+  vip_arcade_token: {
+    id: 'vip_arcade_token',
+    name: 'Golden VIP Token',
+    category: 'quest',
+    description:
+      'A heavy brass tournament token engraved "PLAYER 2 READY". Required to drop into A.S.S.’s high-score cabinet in The Arcade.',
+  },
+  thermostat_prybar: {
+    id: 'thermostat_prybar',
+    name: 'Heated Lockbox Key',
+    category: 'quest',
+    description:
+      'A brass HVAC maintenance key wrapped in warm defroster wire. Cracks open The Lockbox Thermostat Warden’s chamber in the Clearance Basement.',
   },
 };

@@ -42,10 +42,10 @@ export const QUESTS: Record<string, QuestDef> = {
     unlockLevel: 3,
     prerequisiteQuestId: 'break_sample_cartel',
     description:
-      'The Department Store Ground Floor is choked with weaponized Drakkar Noir and ambush Fragrance Clerks. Push through 14 encounters to reach the Video Rental & Electronics concourse.',
+      'The Department Store Ground Floor is choked with weaponized Drakkar Noir and ambush Fragrance Clerks. Push through 16 encounters to reach the Video Rental & Electronics concourse.',
     completionText:
       'Eyes watering and jacket permanently perfumed, you breach the cosmetics cordon and pry open the shutter to Video Rental & Electronics!',
-    targetProgress: 14,
+    targetProgress: 16,
     unlocksZoneIds: ['video_rental'],
     rewardQuarters: 60,
     rewardItems: [{ itemId: 'frosted_tip_wig', quantity: 1 }],
@@ -57,11 +57,16 @@ export const QUESTS: Record<string, QuestDef> = {
     unlockLevel: 4,
     prerequisiteQuestId: 'spritzer_gauntlet',
     description:
-      'Channel-3 static and unrewound VHS spirits have jammed the electronic turnstiles. Clear 34 Video Rental hazards to draw out The Late-Fee Lich and unlock The Arcade.',
+      'Channel-3 static and unrewound VHS spirits have jammed the electronic turnstiles. Clear 68 Video Rental hazards, grab a Rewind Override Tape, and equip +2 Static Res to confront The Late-Fee Lich.',
     completionText:
       'The cursed tape clicks cleanly to the beginning. Down the hallway, neon blacklights flicker alive inside The Arcade & Neon Carpet!',
-    targetProgress: 34,
+    targetProgress: 68,
     bossMonsterId: 'late_fee_lich',
+    bossRequirement: {
+      requiredItemId: 'rewind_override_key',
+      minResistance: { element: 'static', amount: 2 },
+      hint: 'Needs a Rewind Override Tape (from Video Rental non-combats) and at least +2 Static Resistance to face The Late-Fee Lich.',
+    },
     unlocksZoneIds: ['the_arcade'],
     rewardQuarters: 75,
     rewardItems: [{ itemId: 'grease_grenade', quantity: 2 }],
@@ -73,11 +78,16 @@ export const QUESTS: Record<string, QuestDef> = {
     unlockLevel: 5,
     prerequisiteQuestId: 'rewind_cursed_tape',
     description:
-      'The reigning Arcade champion holds the freight elevator keycard to the Clearance Basement. Rack up 40 Arcade encounters to challenge A.S.S. (The High-Score Monarch).',
+      'The reigning Arcade champion holds the freight elevator keycard to the Clearance Basement. Rack up 82 Arcade encounters, earn a Golden VIP Token, and pack +2 Cringe Res to challenge A.S.S.',
     completionText:
       'Your initials blaze across every CRT in the Arcade! The freight elevator bell dings, descending straight into the freezing Clearance Basement.',
-    targetProgress: 40,
+    targetProgress: 82,
     bossMonsterId: 'arcade_high_score_king',
+    bossRequirement: {
+      requiredItemId: 'vip_arcade_token',
+      minResistance: { element: 'cringe', amount: 2 },
+      hint: 'Needs a Golden VIP Token (from Arcade non-combats) and at least +2 Cringe Resistance to challenge A.S.S.',
+    },
     unlocksZoneIds: ['clearance_basement'],
     rewardQuarters: 95,
     rewardItems: [{ itemId: 'static_capacitor', quantity: 2 }],
@@ -89,11 +99,16 @@ export const QUESTS: Record<string, QuestDef> = {
     unlockLevel: 6,
     prerequisiteQuestId: 'beat_the_high_score',
     description:
-      'Brad Sterling locked the Anchor Store Clearance Basement thermostat at 54°F. Brave 44 sub-zero basement encounters to confront The Lockbox Thermostat Warden and thaw the wing.',
+      'Brad Sterling locked the Anchor Store Clearance Basement thermostat at 54°F. Brave 88 sub-zero encounters, secure a Heated Lockbox Key, and bundle up to +4 A/C Res to face The Lockbox Thermostat Warden.',
     completionText:
       'Warm air rushes up the escalators as the Clearance Basement thaws to a cozy 72°F! You have conquered Zones 1–6 — To be continued at the Novelty Wing...',
-    targetProgress: 44,
+    targetProgress: 88,
     bossMonsterId: 'thermostat_warden',
+    bossRequirement: {
+      requiredItemId: 'thermostat_prybar',
+      minResistance: { element: 'ac', amount: 4 },
+      hint: 'Needs a Heated Lockbox Key (from Basement non-combats) and at least +4 A/C Resistance to survive The Thermostat Warden.',
+    },
     rewardQuarters: 120,
     rewardItems: [{ itemId: 'triple_decker_mall_melt', quantity: 1 }],
   },

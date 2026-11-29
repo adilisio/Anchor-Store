@@ -1,4 +1,8 @@
-import type { ContentRegistry, NonCombatOutcome } from '../content/types';
+import type {
+  ContentRegistry,
+  NonCombatOutcome,
+  QuestDef,
+} from '../content/types';
 import { SeededRng } from './rng';
 import type { ActionResult, GameState } from './state';
 import {
@@ -8,6 +12,7 @@ import {
   advanceQuestProgress,
   appendLog,
   applyOrganUpgrade,
+  getItemCount,
   syncEligibleQuests,
   tickBuffs,
   unlockCompanion,
@@ -140,6 +145,50 @@ export function canAdventure(
   return { allowed: true };
 }
 
+export interface BossPrepStatus {
+  met: boolean;
+  missingItemId?: string;
+  missingResistance?: { element: import('../content/types').MallElement; have: number; need: number };
+  hint?: string;
+}
+
+export function checkBossRequirement(
+  state: GameState,
+  quest: QuestDef,
+  content: ContentRegistry,
+): BossPrepStatus {
+  const req = quest.bossRequirement;
+  if (!req) return { met: true };
+
+  let missingItemId: string | undefined;
+  if (req.requiredItemId && getItemCount(state, req.requiredItemId) < 1) {
+    missingItemId = req.requiredItemId;
+  }
+
+  let missingResistance: BossPrepStatus['missingResistance'];
+  if (req.minResistance) {
+    const derived = getDerivedStats(state, content);
+    const have = derived.resistances[req.minResistance.element] ?? 0;
+    if (have < req.minResistance.amount) {
+      missingResistance = {
+        element: req.minResistance.element,
+        have,
+        need: req.minResistance.amount,
+      };
+    }
+  }
+
+  if (missingItemId || missingResistance) {
+    return {
+      met: false,
+      missingItemId,
+      missingResistance,
+      hint: req.hint,
+    };
+  }
+  return { met: true };
+}
+
 export function getNonCombatRate(
   state: GameState,
   zoneId: string,
@@ -206,6 +255,8 @@ export function startAdventure(
   }
 
   // Check if the zone's active quest is ready to spawn its boss
+  let missingQuestKeyId: string | undefined;
+  let bossBlockedHint: string | undefined;
   if (zone.questId) {
     const quest = content.quests[zone.questId];
     const qState = state.quests[zone.questId];
@@ -217,17 +268,51 @@ export function startAdventure(
       qState.progress >= quest.targetProgress &&
       !qState.bossDefeated
     ) {
-      const combatRes = startCombat(state, zoneId, quest.bossMonsterId, content);
-      return {
-        ok: combatRes.ok,
-        error: combatRes.error,
-        messages: combatRes.messages,
-        data: { kind: 'combat', combat: combatRes.data },
-      };
+      const prep = checkBossRequirement(state, quest, content);
+      if (prep.met) {
+        const combatRes = startCombat(state, zoneId, quest.bossMonsterId, content);
+        return {
+          ok: combatRes.ok,
+          error: combatRes.error,
+          messages: combatRes.messages,
+          data: { kind: 'combat', combat: combatRes.data },
+        };
+      }
+      missingQuestKeyId = prep.missingItemId;
+      bossBlockedHint = prep.hint;
     }
   }
 
   const rng = new SeededRng(state.rngState);
+
+  // If quest progress is full and the player still needs a boss key item, reliably surface a non-combat that awards it (zero softlock!)
+  if (missingQuestKeyId) {
+    const keyGrantingNcs = eligibleNonCombats.filter((ncId) => {
+      const nc = content.nonCombats[ncId];
+      return nc?.choices.some(
+        (c) =>
+          c.success.items?.some((it) => it.itemId === missingQuestKeyId) ||
+          c.failure?.items?.some((it) => it.itemId === missingQuestKeyId),
+      );
+    });
+    if (keyGrantingNcs.length > 0) {
+      const ncId = rng.pick(keyGrantingNcs);
+      state.rngState = rng.getState();
+      state.activeNonCombat = { zoneId, nonCombatId: ncId };
+      const nc = content.nonCombats[ncId];
+      const msg = `Non-Combat Encounter: ${nc.title}`;
+      appendLog(state, msg, 'info');
+      return {
+        ok: true,
+        messages: [msg],
+        data: { kind: 'noncombat', nonCombatId: ncId },
+      };
+    }
+  }
+
+  if (bossBlockedHint) {
+    appendLog(state, `Boss prep needed: ${bossBlockedHint}`, 'quest');
+  }
 
   const ncRate = getNonCombatRate(state, zoneId, content);
   const triggerNonCombat = eligibleNonCombats.length > 0 && rng.chance(ncRate);

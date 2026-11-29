@@ -35,7 +35,10 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'concourse_kiosk', itemId: 'clearance_visor' },
     { shopId: 'concourse_kiosk', itemId: 'neon_slap_bracelet' },
     { shopId: 'electronics_counter', itemId: 'fryer_skimmer_mace' },
+    { shopId: 'electronics_counter', itemId: 'radioshack_headset' },
     { shopId: 'electronics_counter', itemId: 'crt_glass_buckler' },
+    { shopId: 'electronics_counter', itemId: 'arcade_strategy_guide' },
+    { shopId: 'electronics_counter', itemId: 'neon_arcade_windbreaker' },
     { shopId: 'electronics_counter', itemId: 'clearance_down_parka' },
     { shopId: 'electronics_counter', itemId: 'basement_thermal_pants' },
     { shopId: 'electronics_counter', itemId: 'clearance_fleece_beanie' },
@@ -52,6 +55,7 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'electronics_counter', itemId: 'arcade_strategy_guide' },
     { shopId: 'electronics_counter', itemId: 'mega_bass_walkman' },
     { shopId: 'electronics_counter', itemId: 'basement_thermal_pants' },
+    { shopId: 'electronics_counter', itemId: 'clearance_fleece_beanie' },
     { shopId: 'electronics_counter', itemId: 'clearance_down_parka' },
   ],
   hustler: [
@@ -61,7 +65,9 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'concourse_kiosk', itemId: 'clearance_visor' },
     { shopId: 'concourse_kiosk', itemId: 'translucent_pager' },
     { shopId: 'concourse_kiosk', itemId: 'price_gun_repeater' },
+    { shopId: 'electronics_counter', itemId: 'radioshack_headset' },
     { shopId: 'electronics_counter', itemId: 'overclocked_laser_phaser' },
+    { shopId: 'electronics_counter', itemId: 'arcade_strategy_guide' },
     { shopId: 'electronics_counter', itemId: 'neon_arcade_windbreaker' },
     { shopId: 'electronics_counter', itemId: 'ripstop_cargo_pants' },
     { shopId: 'electronics_counter', itemId: 'gold_clip_pager' },
@@ -96,7 +102,7 @@ function equipBestOwnedGear(state: GameState, targetZone: string): void {
       (eq.weaponPower ?? 0) * 1.4;
 
     if (targetElement !== 'neutral' && m.resistances?.[targetElement]) {
-      score += (m.resistances[targetElement] ?? 0) * 6;
+      score += (m.resistances[targetElement] ?? 0) * 14;
     }
 
     if (eq.slot === 'weapon') {
@@ -257,7 +263,18 @@ function chooseNonCombat(state: GameState): void {
     return;
   }
 
+  const zoneQuest = CONTENT.zones[active.zoneId]?.questId;
+  const neededKey = zoneQuest
+    ? CONTENT.quests[zoneQuest]?.bossRequirement?.requiredItemId
+    : undefined;
+  const missingKey = Boolean(neededKey && getItemCount(state, neededKey) < 1);
+
   const preferredOrder = [...nc.choices].sort((a, b) => {
+    if (missingKey && neededKey) {
+      const aKey = a.success.items?.some((it) => it.itemId === neededKey) ? 1 : 0;
+      const bKey = b.success.items?.some((it) => it.itemId === neededKey) ? 1 : 0;
+      if (aKey !== bKey) return bKey - aKey;
+    }
     const aQ = a.success.questProgress ? 1 : 0;
     const bQ = b.success.questProgress ? 1 : 0;
     return bQ - aQ;
@@ -562,8 +579,8 @@ describe('Headless Multi-Day Zones 1-6 Campaign Simulation (All 3 Classes)', () 
         daysPerRun.push(finalState.day);
         minsPerRun.push(finalState.totalMinutesSpent);
 
-        expect(finalState.day).toBeGreaterThanOrEqual(2);
-        expect(finalState.day).toBeLessThanOrEqual(14);
+        expect(finalState.day).toBeGreaterThanOrEqual(3);
+        expect(finalState.day).toBeLessThanOrEqual(5);
         expect(finalState.level).toBe(6);
         expect(finalState.learnedSkillIds).toContain(l6Skill);
         expect(finalState.organUpgradeChosen).not.toBeNull();

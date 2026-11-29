@@ -189,17 +189,17 @@ export function renderLeftSidebar(
       </table>
 
       <div class="bar-block">
-        <div class="bar-header"><span>Stomach (Food)</span><span>${state.organs.stomach} / ${caps.stomach}</span></div>
+        <div class="bar-header"><span>Stomach (Food)${state.organUpgrades.stomach > 0 ? ` <span class="tag teal">+${state.organUpgrades.stomach}</span>` : ''}</span><span>${state.organs.stomach} / ${caps.stomach}</span></div>
         <div class="bar-track"><div class="bar-fill organ-stomach" style="width:${pct(state.organs.stomach, caps.stomach)}%"></div></div>
       </div>
 
       <div class="bar-block">
-        <div class="bar-header"><span>Liver (Booze)</span><span>${getDisplayedLiver(state)} / ${caps.liver}${state.passedOut ? " (86'd)" : ''}</span></div>
+        <div class="bar-header"><span>Liver (Booze)${state.organUpgrades.liver > 0 ? ` <span class="tag el-perfume">+${state.organUpgrades.liver}</span>` : ''}</span><span>${getDisplayedLiver(state)} / ${caps.liver}${state.passedOut ? " (86'd)" : ''}</span></div>
         <div class="bar-track"><div class="bar-fill organ-liver" style="width:${pct(Math.min(getDisplayedLiver(state), caps.liver), caps.liver)}%"></div></div>
       </div>
 
       <div class="bar-block">
-        <div class="bar-header"><span>Jitters (Buzz)</span><span>${state.organs.jitters} / ${caps.jitters}</span></div>
+        <div class="bar-header"><span>Jitters (Buzz)${state.organUpgrades.jitters > 0 ? ` <span class="tag teal">+${state.organUpgrades.jitters}</span>` : ''}</span><span>${state.organs.jitters} / ${caps.jitters}</span></div>
         <div class="bar-track"><div class="bar-fill organ-jitters" style="width:${pct(state.organs.jitters, caps.jitters)}%"></div></div>
       </div>
 

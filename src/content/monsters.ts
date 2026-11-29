@@ -322,7 +322,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     initiative: 11,
     quartersMin: 18,
     quartersMax: 26,
-    substats: 8,
+    substats: 5,
     drops: [
       { itemId: 'magnetic_tape_spool', chance: 55 },
       { itemId: 'jolt_cola_tallboy', chance: 28 },
@@ -351,7 +351,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     initiative: 9,
     quartersMin: 20,
     quartersMax: 28,
-    substats: 9,
+    substats: 6,
     drops: [
       { itemId: 'static_battery_cell', chance: 45 },
       { itemId: 'microwave_burrito', chance: 28 },
@@ -380,7 +380,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     initiative: 12,
     quartersMin: 20,
     quartersMax: 30,
-    substats: 9,
+    substats: 6,
     drops: [
       { itemId: 'static_battery_cell', chance: 55 },
       { itemId: 'magnetic_tape_spool', chance: 35 },

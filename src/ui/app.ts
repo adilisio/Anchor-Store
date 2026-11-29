@@ -41,6 +41,8 @@ export class AnchorStoreApp {
   private pendingOverdrinkItemId: string | null = null;
   private confirmNewRun = false;
   private lastResolution: ResolutionBanner | null = null;
+  private showCampaignEndScreen = false;
+  private campaignEndShownOnce = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -192,12 +194,19 @@ export class AnchorStoreApp {
         if (tab && !this.state.activeCombat && !this.state.activeNonCombat) {
           this.activeTab = tab;
           this.lastResolution = null;
+          this.showCampaignEndScreen = false;
           this.pendingOverdrinkItemId = null;
           this.toast = null;
           this.render();
         }
         break;
       }
+      case 'dismiss-campaign-end':
+        this.showCampaignEndScreen = false;
+        this.lastResolution = null;
+        this.activeTab = 'directory';
+        this.render();
+        break;
       case 'adventure-zone': {
         const zoneId = el.dataset.zoneId;
         if (zoneId) this.doStartAdventure(zoneId, false);
@@ -350,6 +359,8 @@ export class AnchorStoreApp {
         this.state = null;
         this.confirmNewRun = false;
         this.lastResolution = null;
+        this.showCampaignEndScreen = false;
+        this.campaignEndShownOnce = false;
         this.toast = null;
         this.render();
         break;
@@ -421,12 +432,21 @@ export class AnchorStoreApp {
   ): void {
     this.combatItemTrayOpen = false;
     if (outcome === 'victory') {
-      this.lastResolution = {
-        kind: 'victory',
-        zoneId,
-        title: 'VICTORY!',
-        messages,
-      };
+      if (
+        this.state?.quests.thaw_the_thermostat?.status === 'completed' &&
+        !this.campaignEndShownOnce
+      ) {
+        this.campaignEndShownOnce = true;
+        this.showCampaignEndScreen = true;
+        this.lastResolution = null;
+      } else {
+        this.lastResolution = {
+          kind: 'victory',
+          zoneId,
+          title: 'VICTORY!',
+          messages,
+        };
+      }
     } else if (outcome === 'defeat') {
       this.lastResolution = {
         kind: 'defeat',
@@ -570,6 +590,7 @@ export class AnchorStoreApp {
             combatItemTrayOpen: this.combatItemTrayOpen,
             pendingOverdrinkItemId: this.pendingOverdrinkItemId,
             lastResolution: this.lastResolution,
+            showCampaignEndScreen: this.showCampaignEndScreen,
           })}
           ${renderRightPane(this.state, CONTENT)}
         </div>

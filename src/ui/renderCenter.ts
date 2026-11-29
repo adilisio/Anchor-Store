@@ -7,9 +7,11 @@ import {
   canAdventure,
   canConsumeItem,
   canRestAtFountain,
+  checkBossRequirement,
   getDerivedStats,
   getEffectiveMonsterAttack,
   getEffectiveMonsterDefense,
+  getOrganCaps,
   isCriticallyLowHp,
   listRecipesWithStatus,
   type CombatOutcome,
@@ -19,6 +21,7 @@ import { renderHeroSvg } from './art/heroSvg';
 import { renderMonsterSvg, renderZoneIconSvg } from './art/monstersSvg';
 import {
   escapeHtml,
+  formatClassName,
   formatElementLabel,
   formatModifiersSummary,
 } from './helpers';
@@ -41,6 +44,7 @@ export interface CenterViewProps {
   combatItemTrayOpen: boolean;
   pendingOverdrinkItemId: string | null;
   lastResolution: ResolutionBanner | null;
+  showCampaignEndScreen: boolean;
 }
 
 const SLOT_LABELS: Record<EquipmentSlot, string> = {
@@ -172,7 +176,7 @@ function renderCombatView(props: CenterViewProps): string {
       <div class="vs-badge">VS</div>
 
       <div class="combatant-box">
-        ${renderMonsterSvg(monsterDef?.visualKey ?? 'pigeon', enemy.name, 136)}
+        ${renderMonsterSvg(monsterDef?.visualKey ?? 'pigeon', enemy.name, 136, enemy.isBoss)}
         <strong>${escapeHtml(enemy.name)}</strong>
         <div class="bar-track" style="width:140px; margin:4px 0;">
           <div class="bar-fill hp" style="width:${hpPct}%"></div>
@@ -211,6 +215,63 @@ function renderNonCombatView(props: CenterViewProps): string {
   const nc = content.nonCombats[active.nonCombatId];
   const zone = content.zones[active.zoneId];
 
+  // Dedicated high-clarity Level 5 Service Corridor Organ Upgrade screen
+  if (nc.choices.some((c) => Boolean(c.success.organUpgrade))) {
+    const caps = getOrganCaps(state);
+    const upgradeCards = nc.choices
+      .map((choice) => {
+        const upg = choice.success.organUpgrade!;
+        const curCap = caps[upg.track];
+        const nextCap = curCap + upg.bonus;
+        const trackTitle =
+          upg.track === 'stomach'
+            ? 'Stomach (Food)'
+            : upg.track === 'liver'
+              ? 'Liver (Booze)'
+              : 'Jitters (Buzz)';
+        const badgeClass =
+          upg.track === 'liver'
+            ? 'el-perfume'
+            : upg.track === 'jitters'
+              ? 'teal'
+              : 'el-grease';
+        return `
+          <div class="organ-upgrade-card">
+            <div>
+              <span class="tag ${badgeClass}">${trackTitle}</span>
+              <h3 style="margin-top:6px;">${escapeHtml(upg.label)}</h3>
+              <p style="font-size:12px; margin:6px 0;">
+                Permanent for this run:<br/>
+                <strong>+${upg.bonus} Max ${upg.track.toUpperCase()}</strong> (${curCap} &rarr; ${nextCap})
+              </p>
+              <p style="font-size:11.5px; margin:0;">${escapeHtml(choice.success.description)}</p>
+            </div>
+            <button class="btn-primary" data-action="nc-choice" data-choice-id="${choice.id}">
+              Choose ${escapeHtml(upg.label)}
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="encounter-panel victory">
+        <div class="pane-heading">
+          <span>${escapeHtml(zone?.name ?? active.zoneId)} &mdash; LEVEL 5 SIDE QUEST</span>
+          <span class="tag boss">ONE-TIME CHOICE</span>
+        </div>
+        <h2 style="margin:6px 0 8px;">${escapeHtml(nc.title)}</h2>
+        <p style="margin:0 0 8px;">${escapeHtml(nc.description)}</p>
+        <div class="toast-banner" style="margin-bottom:8px;">
+          Pick <strong>exactly ONE</strong> contraband organ upgrade for the rest of this run!
+        </div>
+        <div class="organ-upgrade-grid">
+          ${upgradeCards}
+        </div>
+      </div>
+    `;
+  }
+
   const choicesHtml = nc.choices
     .map((choice) => {
       const classBlocked =
@@ -238,6 +299,99 @@ function renderNonCombatView(props: CenterViewProps): string {
       <p style="margin:0 0 10px;">${escapeHtml(nc.description)}</p>
       <div class="choice-list">
         ${choicesHtml}
+      </div>
+    </div>
+  `;
+}
+
+export function renderCampaignEndScreen(
+  state: GameState,
+  content: ContentRegistry,
+): string {
+  const comp = state.activeCompanionId
+    ? state.companions[state.activeCompanionId]
+    : null;
+  const compName = state.activeCompanionId
+    ? content.companions[state.activeCompanionId]?.name ?? 'Companion'
+    : 'None';
+  const upgradeLabel =
+    state.organUpgradeChosen === 'stomach'
+      ? 'Stretch-Waist Khakis (+3 Stomach)'
+      : state.organUpgradeChosen === 'liver'
+        ? 'Laminated Fake ID (+3 Liver)'
+        : state.organUpgradeChosen === 'jitters'
+          ? 'Cracked Surge Cooler (+3 Jitters)'
+          : 'None chosen';
+
+  return `
+    <div class="encounter-panel victory">
+      <div class="pane-heading">
+        <span>ANCHOR STORE '97 &mdash; CAMPAIGN CHECKPOINT COMPLETE</span>
+        <span class="tag boss">ZONES 1&ndash;6 CLEARED</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:8px 0;">
+        <div>
+          ${renderHeroSvg({
+            playerClass: state.playerClass,
+            equipment: state.equipment,
+            content,
+            size: 112,
+          })}
+        </div>
+        <div style="flex:1 1 240px;">
+          <h2 style="margin:0 0 6px;">THE CLEARANCE BASEMENT IS THAWED!</h2>
+          <p style="margin:0 0 6px;">
+            The Lockbox Thermostat Warden is scrap metal, the basement dial reads a glorious 72&deg;F,
+            and Brad Sterling's grip on the lower mall has cracked.
+          </p>
+          <p style="margin:0;">
+            <strong>To be continued at the Novelty Wing...</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="campaign-summary-grid">
+        <div class="summary-stat-box">
+          <small>Shopper</small>
+          <strong>${escapeHtml(state.name)}</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Class &amp; Level</small>
+          <strong>Lvl ${state.level} ${formatClassName(state.playerClass)}</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>In-Game Days</small>
+          <strong>${state.day} Day${state.day === 1 ? '' : 's'}</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Total Minutes</small>
+          <strong>${state.totalMinutesSpent} Min</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Quarters Held</small>
+          <strong>${state.quarters} Q</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Organ Upgrade</small>
+          <strong>${escapeHtml(upgradeLabel)}</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Companion</small>
+          <strong>${escapeHtml(compName)}${comp ? ` (${comp.weight} lb)` : ''}</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Quests Cleared</small>
+          <strong>${Object.values(state.quests).filter((q) => q.status === 'completed').length} / ${Object.keys(content.quests).length}</strong>
+        </div>
+      </div>
+
+      <div class="combat-actions" style="margin-top:12px;">
+        <button class="btn-primary" data-action="confirm-new-run">
+          Start a New Run
+        </button>
+        <button data-action="dismiss-campaign-end">
+          Keep Exploring Zones 1&ndash;6
+        </button>
       </div>
     </div>
   `;
@@ -367,7 +521,12 @@ function renderDirectoryTab(props: CenterViewProps): string {
         qState.progress >= quest.targetProgress &&
         !qState.bossDefeated
       ) {
-        statusNote = `<span class="tag boss">BOSS WAITING: ${escapeHtml(content.monsters[quest.bossMonsterId]?.name ?? 'Boss')}</span>`;
+        const prep = checkBossRequirement(state, quest, content);
+        if (prep.met) {
+          statusNote = `<span class="tag boss">BOSS WAITING: ${escapeHtml(content.monsters[quest.bossMonsterId]?.name ?? 'Boss')}</span>`;
+        } else {
+          statusNote = `<span class="tag el-perfume">BOSS PREP: ${escapeHtml(prep.hint ?? 'Check Info Desk')}</span>`;
+        }
       } else if (qState?.status === 'active' && quest) {
         statusNote = `<span class="tag teal">Quest: ${qState.progress}/${quest.targetProgress}</span>`;
       } else if (qState?.status === 'completed') {
@@ -402,11 +561,32 @@ function renderDirectoryTab(props: CenterViewProps): string {
     })
     .join('');
 
+  const noveltyTeaserCard = `
+    <div class="zone-card locked">
+      <div>${renderZoneIconSvg('novelty_wing', 48)}</div>
+      <div>
+        <h3 class="zone-card-title">
+          The Back-Corner Novelty Wing
+          <span class="tag">Lvl 7</span>
+          <span class="tag el-cringe">Cringe</span>
+          <span class="tag boss">COMING SOON</span>
+        </h3>
+        <p class="zone-card-desc">
+          Beaded curtains, glowing lava lamps, and blacklight posters behind a chained security gate.
+          <em>To be continued at the Novelty Wing...</em>
+        </p>
+      </div>
+      <div class="zone-card-action">
+        <button disabled title="Coming in the next expansion">Coming Soon</button>
+      </div>
+    </div>
+  `;
+
   return `
     <div class="directory-header">
       <div>
         <span class="you-are-here-pin">YOU ARE HERE</span>
-        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; FLOOR 1</strong>
+        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; WINGS 1&ndash;6</strong>
       </div>
       <small>Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
     </div>
@@ -414,6 +594,7 @@ function renderDirectoryTab(props: CenterViewProps): string {
     ${restBar}
     <div class="zone-grid">
       ${zoneCards}
+      ${noveltyTeaserCard}
     </div>
   `;
 }
@@ -454,7 +635,10 @@ function renderInventoryTab(props: CenterViewProps): string {
   const gearItems = owned.filter((x) => x.item.category === 'equipment');
   const consumables = owned.filter((x) => Boolean(x.item.consumable));
   const combatAndIng = owned.filter(
-    (x) => x.item.category === 'combat' || x.item.category === 'ingredient',
+    (x) =>
+      x.item.category === 'combat' ||
+      x.item.category === 'ingredient' ||
+      x.item.category === 'quest',
   );
 
   const gearHtml =
@@ -646,15 +830,7 @@ function renderInfoDeskTab(props: CenterViewProps): string {
   const allDone = state.quests.thaw_the_thermostat?.status === 'completed';
 
   const victoryBanner = allDone
-    ? `
-      <div class="encounter-panel victory" style="margin-bottom:12px;">
-        <h2 style="margin:0 0 6px;">CLEARANCE BASEMENT THAWED!</h2>
-        <p style="margin:0;">
-          The Information Desk clerk slowly claps twice without looking up from a 1997 TV Guide.
-          "Congrats, ${escapeHtml(state.name)}. You cleared Zones 1–6 and thawed the Thermostat in ${state.day} day(s) and ${state.totalMinutesSpent} Minutes. <strong>To be continued at the Novelty Wing...</strong>"
-        </p>
-      </div>
-    `
+    ? renderCampaignEndScreen(state, content)
     : '';
 
   const questCards = quests
@@ -787,7 +963,7 @@ function renderShopTab(props: CenterViewProps): string {
         .join('');
 
       return `
-        <div class="section-subhead">${escapeHtml(shop.name)} &mdash; You have ${state.quarters} Quarters</div>
+        <div class="section-subhead">${escapeHtml(shop.name)} ${shop.unlockZoneId ? '<span class="tag teal">RESTOCK UNLOCKED</span>' : ''} &mdash; You have ${state.quarters} Quarters</div>
         <p style="margin-top:0; font-size:12.5px;">${escapeHtml(shop.description)}</p>
         <div class="item-list">${rows}</div>
       `;
@@ -798,7 +974,7 @@ function renderShopTab(props: CenterViewProps): string {
 }
 
 export function renderCenterViewport(props: CenterViewProps): string {
-  const { state, activeTab, toast, lastResolution } = props;
+  const { state, content, activeTab, toast, lastResolution, showCampaignEndScreen } = props;
   const inEncounter = Boolean(state.activeCombat || state.activeNonCombat);
 
   let bodyHtml = '';
@@ -806,6 +982,8 @@ export function renderCenterViewport(props: CenterViewProps): string {
     bodyHtml = renderCombatView(props);
   } else if (state.activeNonCombat) {
     bodyHtml = renderNonCombatView(props);
+  } else if (showCampaignEndScreen && state.quests.thaw_the_thermostat?.status === 'completed') {
+    bodyHtml = renderCampaignEndScreen(state, content);
   } else if (lastResolution && activeTab === 'directory') {
     bodyHtml = renderResolutionView(props);
   } else if (activeTab === 'inventory') {

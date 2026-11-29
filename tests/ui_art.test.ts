@@ -17,9 +17,10 @@ import {
 import { renderCreationScreen } from '../src/ui/renderCreation';
 import { renderLeftSidebar } from '../src/ui/renderSidebar';
 import { renderRightPane } from '../src/ui/renderRightPane';
-import { renderCenterViewport, type MainTab } from '../src/ui/renderCenter';
+import { renderCenterViewport, renderCampaignEndScreen, type MainTab } from '../src/ui/renderCenter';
+import { escapeHtml } from '../src/ui/helpers';
 
-describe('SVG Art & UI View Renderers', () => {
+describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
   it('defines the exact GDD #wobbly-ink SVG filter', () => {
     const defs = renderGlobalSvgDefs();
     expect(defs).toContain('id="wobbly-ink"');
@@ -29,39 +30,46 @@ describe('SVG Art & UI View Renderers', () => {
     expect(defs).toContain('scale="2.2"');
   });
 
-  it('renders a distinct wobbly-ink SVG doodle for Zones 1-3 monsters and valid SVGs for Zones 4-6', () => {
-    const sliceZoneIds = new Set(['wishing_fountain', 'food_court', 'dept_store']);
-    const sliceMonsterSvgs = new Map<string, string>();
+  it('renders a distinct wobbly-ink SVG doodle for EVERY monster (all 22) and EVERY zone (6 + Novelty teaser), with bigger bosses', () => {
+    const monsterSvgs = new Map<string, string>();
     for (const m of Object.values(CONTENT.monsters)) {
       expect(m.visualKey, `Missing visualKey on ${m.id}`).toBeTruthy();
-      const svg = renderMonsterSvg(m.visualKey!, m.name);
+      const svg = renderMonsterSvg(m.visualKey!, m.name, 136, Boolean(m.isBoss));
       expect(svg).toContain('filter="url(#wobbly-ink)"');
       expect(svg).toContain('stroke-linecap="round"');
       expect(svg).toContain('stroke-linejoin="round"');
-      if (sliceZoneIds.has(m.zoneId)) {
-        const normalized = svg.replace(/aria-label="[^"]*"/, '');
-        expect(
-          [...sliceMonsterSvgs.values()].includes(normalized),
-          `Monster ${m.id} shares duplicate SVG geometry`,
-        ).toBe(false);
-        sliceMonsterSvgs.set(m.id, normalized);
-      }
-    }
 
-    const sliceZoneSvgs = new Set<string>();
-    for (const z of Object.values(CONTENT.zones)) {
-      const svg = renderZoneIconSvg(z.id);
-      expect(svg).toContain('filter="url(#wobbly-ink)"');
-      if (sliceZoneIds.has(z.id)) {
-        sliceZoneSvgs.add(svg);
+      // Bosses render visibly larger than regular monsters
+      const widthMatch = svg.match(/width="(\d+)"/);
+      expect(widthMatch).not.toBeNull();
+      const width = Number(widthMatch![1]);
+      if (m.isBoss) {
+        expect(width, `Boss ${m.id} should be bigger than regular monsters`).toBeGreaterThan(136);
+      } else {
+        expect(width).toBe(136);
       }
+
+      const normalized = svg.replace(/aria-label="[^"]*"/, '');
+      expect(
+        [...monsterSvgs.values()].includes(normalized),
+        `Monster ${m.id} shares duplicate SVG geometry`,
+      ).toBe(false);
+      monsterSvgs.set(m.id, normalized);
     }
-    expect(sliceZoneSvgs.size).toBe(3);
+    expect(monsterSvgs.size).toBe(Object.keys(CONTENT.monsters).length);
+
+    const zoneSvgs = new Set<string>();
+    for (const zId of [...Object.keys(CONTENT.zones), 'novelty_wing']) {
+      const svg = renderZoneIconSvg(zId);
+      expect(svg).toContain('filter="url(#wobbly-ink)"');
+      zoneSvgs.add(svg);
+    }
+    expect(zoneSvgs.size).toBe(Object.keys(CONTENT.zones).length + 1);
 
     expect(renderCompanionSvg('feral_mall_pigeon')).toContain('wobbly-ink');
   });
 
-  it('updates the SVG paper-doll hero layers for every visible equipment item', () => {
+  it('updates the SVG paper-doll hero layers for every visible equipment item (incl. all 12 new Zone 4-6 items)', () => {
     const base = renderHeroSvg({
       playerClass: 'security',
       equipment: createEmptyEquipment(),
@@ -73,6 +81,22 @@ describe('SVG Art & UI View Renderers', () => {
     expect(base).toContain('id="layer-offhand"');
     expect(base).toContain('id="layer-shirt"');
     expect(base).toContain('id="layer-pants"');
+
+    const newGearIds = [
+      'radioshack_headset',
+      'clearance_fleece_beanie',
+      'fryer_skimmer_mace',
+      'crt_degaussing_wand',
+      'overclocked_laser_phaser',
+      'space_heater_cannon',
+      'crt_glass_buckler',
+      'arcade_strategy_guide',
+      'neon_arcade_windbreaker',
+      'clearance_down_parka',
+      'ripstop_cargo_pants',
+      'basement_thermal_pants',
+    ];
+    const newGearSvgs = new Set<string>();
 
     const visibleSlots = ['hat', 'weapon', 'offhand', 'shirt', 'pants'] as const;
     for (const item of Object.values(CONTENT.items)) {
@@ -90,10 +114,14 @@ describe('SVG Art & UI View Renderers', () => {
         dressed,
         `Equipping ${item.id} did not change Hero SVG`,
       ).not.toBe(base);
+      if (newGearIds.includes(item.id)) {
+        newGearSvgs.add(dressed);
+      }
     }
+    expect(newGearSvgs.size).toBe(newGearIds.length);
   });
 
-  it('renders creation screen, sidebars, all tabs, combat, non-combat, and 86d states cleanly', () => {
+  it('renders creation screen, 6-zone directory + Novelty teaser, L5 organ upgrade screen, all NCs, and campaign end screen', () => {
     const creation = renderCreationScreen('Paul', 'security', CONTENT);
     expect(creation).toContain("ANCHOR STORE '97");
     expect(creation).toContain('Security');
@@ -128,8 +156,16 @@ describe('SVG Art & UI View Renderers', () => {
         combatItemTrayOpen: false,
         pendingOverdrinkItemId: null,
         lastResolution: null,
+        showCampaignEndScreen: false,
       });
       expect(center.length).toBeGreaterThan(200);
+      if (tab === 'directory') {
+        expect(center).toContain('Video Rental &amp; Electronics');
+        expect(center).toContain('The Arcade &amp; Neon Carpet');
+        expect(center).toContain('Anchor Store Clearance Basement');
+        expect(center).toContain('The Back-Corner Novelty Wing');
+        expect(center).toContain('COMING SOON');
+      }
     }
 
     // Combat view
@@ -143,31 +179,50 @@ describe('SVG Art & UI View Renderers', () => {
       combatItemTrayOpen: true,
       pendingOverdrinkItemId: null,
       lastResolution: null,
+      showCampaignEndScreen: false,
     });
     expect(combatHtml).toContain('Soggy Penny Elemental');
     expect(combatHtml).toContain('Laser Pointer');
     expect(combatHtml).toContain('Run Away');
 
-    // Non-combat view
+    // Every single non-combat renders cleanly (including L5 Organ Upgrade screen)
     state.activeCombat = null;
-    state.activeNonCombat = {
-      zoneId: 'wishing_fountain',
-      nonCombatId: 'coin_fountain_standoff',
-    };
-    const ncHtml = renderCenterViewport({
-      state,
-      content: CONTENT,
-      activeTab: 'directory',
-      lastZoneId: 'wishing_fountain',
-      toast: null,
-      combatItemTrayOpen: false,
-      pendingOverdrinkItemId: null,
-      lastResolution: null,
-    });
-    expect(ncHtml).toContain('The Coin-Fountain Standoff');
+    for (const nc of Object.values(CONTENT.nonCombats)) {
+      state.activeNonCombat = { zoneId: nc.zoneId, nonCombatId: nc.id };
+      const ncHtml = renderCenterViewport({
+        state,
+        content: CONTENT,
+        activeTab: 'directory',
+        lastZoneId: nc.zoneId,
+        toast: null,
+        combatItemTrayOpen: false,
+        pendingOverdrinkItemId: null,
+        lastResolution: null,
+        showCampaignEndScreen: false,
+      });
+      expect(ncHtml).toContain(escapeHtml(nc.title));
+      if (nc.id === 'propped_service_door') {
+        expect(ncHtml).toContain('Stretch-Waist Khakis');
+        expect(ncHtml).toContain('Laminated Fake ID');
+        expect(ncHtml).toContain('Cracked Surge Cooler');
+        expect(ncHtml).toContain('10 &rarr; 13');
+      }
+    }
+
+    // End-of-campaign summary screen
+    state.activeNonCombat = null;
+    state.level = 6;
+    state.day = 4;
+    state.totalMinutesSpent = 290;
+    state.organUpgradeChosen = 'liver';
+    const endHtml = renderCampaignEndScreen(state, CONTENT);
+    expect(endHtml).toContain('4 Days');
+    expect(endHtml).toContain('290 Min');
+    expect(endHtml).toContain('Lvl 6 Hustler');
+    expect(endHtml).toContain('Start a New Run');
+    expect(endHtml).toContain('To be continued at the Novelty Wing...');
 
     // 86'd view
-    state.activeNonCombat = null;
     state.passedOut = true;
     const passedOutLeft = renderLeftSidebar(state, CONTENT, false);
     expect(passedOutLeft).toContain("86'd");

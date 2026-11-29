@@ -171,6 +171,244 @@ function monsterBody(visualKey: string): string {
         <rect x="98" y="68" width="12" height="16" rx="2" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.4" />
         <path d="M14 70 L6 64 M14 74 L5 74 M114 70 L122 64 M114 74 L123 74" stroke="${PALETTE.magenta}" stroke-width="2.4" />
       `;
+
+    // =========================================================================
+    // ZONE 4: VIDEO RENTAL & ELECTRONICS (3 Regular + Bigger Boss)
+    // =========================================================================
+    case 'vhs_wraith':
+      return `
+        <ellipse cx="64" cy="140" rx="30" ry="4" fill="${PALETTE.ink}" fill-opacity="0.14" />
+        <!-- Tilted VHS cassette base -->
+        <rect x="34" y="106" width="60" height="28" rx="3" fill="${PALETTE.ink}" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="50" cy="120" r="6" fill="${PALETTE.paper}" />
+        <circle cx="78" cy="120" r="6" fill="${PALETTE.paper}" />
+        <!-- Erupting unrewound magnetic tape ghost -->
+        <path d="M44 106 C26 86 24 44 48 32 C64 24 84 28 92 48 C102 72 94 94 82 106 Z" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <path d="M32 76 Q14 72 18 54 M96 72 Q114 68 108 48" fill="none" stroke="${PALETTE.ink}" stroke-width="3" />
+        <path d="M46 54 L58 58 M82 54 L70 58" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="53" cy="63" r="3.5" fill="${PALETTE.magenta}" />
+        <circle cx="75" cy="63" r="3.5" fill="${PALETTE.magenta}" />
+        <path d="M50 82 Q57 74 64 82 Q71 90 78 82" fill="none" stroke="${PALETTE.teal}" stroke-width="3" />
+      `;
+    case 'crt_golem':
+      return `
+        <ellipse cx="64" cy="142" rx="36" ry="5" fill="${PALETTE.ink}" fill-opacity="0.14" />
+        <!-- Rabbit ears -->
+        <line x1="56" y1="28" x2="36" y2="10" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <line x1="72" y1="28" x2="92" y2="10" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <circle cx="36" cy="10" r="3" fill="${PALETTE.magenta}" />
+        <circle cx="92" cy="10" r="3" fill="${PALETTE.magenta}" />
+        <!-- CRT TV Head -->
+        <rect x="34" y="28" width="60" height="44" rx="6" fill="${PALETTE.ink}" fill-opacity="0.16" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <rect x="41" y="34" width="46" height="32" rx="4" fill="${PALETTE.teal}" fill-opacity="0.32" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <path d="M45 43 L60 43 M66 47 L83 47 M46 57 L78 57" stroke="${PALETTE.paper}" stroke-width="2.6" stroke-dasharray="5 3" />
+        <circle cx="54" cy="49" r="3" fill="${PALETTE.magenta}" />
+        <circle cx="74" cy="49" r="3" fill="${PALETTE.magenta}" />
+        <!-- Stacked TV Torso & Cord Fists -->
+        <rect x="38" y="75" width="52" height="42" rx="4" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <path d="M38 86 L16 96 L20 112 M90 86 L112 96 L108 112" fill="none" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <path d="M52 117 L48 139 M76 117 L80 139" stroke="${PALETTE.ink}" stroke-width="3.5" />
+      `;
+    case 'battery_hoarder':
+      return `
+        <ellipse cx="64" cy="140" rx="28" ry="4" fill="${PALETTE.ink}" fill-opacity="0.12" />
+        <!-- RadioShack Battery Hoarder -->
+        <circle cx="64" cy="36" r="14" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="59" cy="35" r="2.2" fill="${PALETTE.ink}" />
+        <circle cx="69" cy="35" r="2.2" fill="${PALETTE.ink}" />
+        <path d="M56 44 Q64 40 72 44" fill="none" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <!-- Bandolier of D-Cells -->
+        <line x1="64" y1="50" x2="64" y2="104" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <rect x="46" y="60" width="36" height="30" rx="2" fill="${PALETTE.yellow}" fill-opacity="0.45" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <rect x="50" y="66" width="7" height="14" fill="${PALETTE.ink}" />
+        <rect x="60" y="66" width="7" height="14" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="1.8" />
+        <rect x="70" y="66" width="7" height="14" fill="${PALETTE.ink}" />
+        <!-- Sparking 9-Volt Baton -->
+        <path d="M46 72 L24 80 M82 72 L100 60" stroke="${PALETTE.ink}" stroke-width="3" />
+        <rect x="97" y="42" width="14" height="22" rx="2" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <polyline points="104,40 100,28 110,32 108,20" fill="none" stroke="${PALETTE.magenta}" stroke-width="2.8" />
+        <path d="M56 104 L50 137 M72 104 L78 137" stroke="${PALETTE.ink}" stroke-width="3.2" />
+      `;
+    case 'late_fee_lich':
+      return `
+        <!-- BOSS (156x172): The Late-Fee Lich -->
+        <ellipse cx="78" cy="160" rx="50" ry="6" fill="${PALETTE.magenta}" fill-opacity="0.22" />
+        <!-- Spectral Overdue Crown & Skull -->
+        <path d="M52 28 L60 12 L70 24 L78 8 L86 24 L96 12 L104 28 Z" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="78" cy="48" r="20" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.5" />
+        <circle cx="70" cy="45" r="5" fill="${PALETTE.ink}" />
+        <circle cx="86" cy="45" r="5" fill="${PALETTE.ink}" />
+        <circle cx="70" cy="45" r="2" fill="${PALETTE.magenta}" />
+        <circle cx="86" cy="45" r="2" fill="${PALETTE.magenta}" />
+        <path d="M68 58 L88 58 M72 54 L72 62 M78 54 L78 62 M84 54 L84 62" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <!-- Tattered Blue Shift-Manager Robes -->
+        <path d="M46 70 L110 70 L122 146 L98 136 L78 150 L58 136 L34 146 Z" fill="${PALETTE.teal}" fill-opacity="0.45" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <rect x="66" y="84" width="24" height="14" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <line x1="70" y1="91" x2="86" y2="91" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <!-- Barcode Scanner Staff -->
+        <line x1="28" y1="146" x2="28" y2="34" stroke="${PALETTE.ink}" stroke-width="4" />
+        <rect x="16" y="24" width="24" height="14" rx="3" fill="${PALETTE.ink}" />
+        <line x1="40" y1="31" x2="62" y2="38" stroke="${PALETTE.magenta}" stroke-width="3" stroke-dasharray="5 3" />
+        <!-- Swirling 40-foot Late-Fee Receipt Tendril -->
+        <path d="M110 88 C136 74 144 106 126 124 C112 138 144 144 138 158" fill="none" stroke="${PALETTE.paper}" stroke-width="9" />
+        <path d="M110 88 C136 74 144 106 126 124 C112 138 144 144 138 158" fill="none" stroke="${PALETTE.ink}" stroke-width="2.8" stroke-dasharray="6 4" />
+      `;
+
+    // =========================================================================
+    // ZONE 5: THE ARCADE & NEON CARPET (3 Regular + Bigger Boss)
+    // =========================================================================
+    case 'joystick_lurker':
+      return `
+        <ellipse cx="64" cy="140" rx="34" ry="4" fill="${PALETTE.magenta}" fill-opacity="0.2" />
+        <!-- Arcade control deck & giant sticky ball-top joystick -->
+        <polygon points="18,96 110,96 118,132 10,132" fill="${PALETTE.ink}" fill-opacity="0.82" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <line x1="44" y1="106" x2="44" y2="68" stroke="${PALETTE.ink}" stroke-width="4" />
+        <circle cx="44" cy="64" r="12" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="80" cy="112" r="6" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <circle cx="96" cy="112" r="6" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <!-- Sticky Lurker peeking & dripping over deck -->
+        <path d="M58 96 C54 62 72 40 94 46 C112 52 114 78 104 96 Z" fill="${PALETTE.teal}" fill-opacity="0.5" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="76" cy="66" r="4" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <circle cx="92" cy="66" r="4" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <circle cx="76" cy="66" r="1.5" fill="${PALETTE.ink}" />
+        <circle cx="92" cy="66" r="1.5" fill="${PALETTE.ink}" />
+        <path d="M74 80 Q84 88 94 80" fill="none" stroke="${PALETTE.ink}" stroke-width="2.8" />
+      `;
+    case 'token_goblin':
+      return `
+        <ellipse cx="64" cy="140" rx="28" ry="4" fill="${PALETTE.ink}" fill-opacity="0.12" />
+        <!-- Pointy-eared Token Goblin -->
+        <polygon points="48,46 28,36 44,58" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <polygon points="80,46 100,36 84,58" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <circle cx="64" cy="52" r="16" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="58" cy="50" r="2.5" fill="${PALETTE.magenta}" />
+        <circle cx="70" cy="50" r="2.5" fill="${PALETTE.magenta}" />
+        <path d="M55 60 Q64 67 73 60" fill="none" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <!-- Change-machine apron overflowing with brass tokens -->
+        <path d="M46 70 L82 70 L86 112 L42 112 Z" fill="${PALETTE.yellow}" fill-opacity="0.65" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="56" cy="86" r="5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <circle cx="72" cy="88" r="5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <circle cx="64" cy="99" r="5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <path d="M54 112 L48 136 M74 112 L80 136" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <path d="M84 82 Q108 74 116 96" fill="none" stroke="${PALETTE.magenta}" stroke-width="3" stroke-dasharray="4 3" />
+      `;
+    case 'laser_tryhard':
+      return `
+        <ellipse cx="64" cy="140" rx="30" ry="4" fill="${PALETTE.ink}" fill-opacity="0.14" />
+        <!-- Sweatband & overly intense face -->
+        <circle cx="64" cy="36" r="14" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <rect x="50" y="25" width="28" height="6" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <path d="M55 34 L62 37 M73 34 L66 37" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <path d="M58 44 L70 44" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <!-- Glowing Laser-Tag Vest -->
+        <path d="M46 54 L82 54 L80 100 L48 100 Z" fill="${PALETTE.ink}" fill-opacity="0.88" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="64" cy="74" r="9" fill="${PALETTE.magenta}" stroke="${PALETTE.yellow}" stroke-width="2.6" />
+        <!-- Dual-wielding laser phasers -->
+        <path d="M46 66 L26 70 M82 66 L102 70" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <line x1="24" y1="70" x2="6" y2="62" stroke="${PALETTE.teal}" stroke-width="3" stroke-dasharray="5 3" />
+        <line x1="104" y1="70" x2="122" y2="62" stroke="${PALETTE.teal}" stroke-width="3" stroke-dasharray="5 3" />
+        <path d="M54 100 L44 136 M74 100 L86 136" stroke="${PALETTE.ink}" stroke-width="3.2" />
+      `;
+    case 'high_score_king':
+      return `
+        <!-- BOSS (156x172): A.S.S. (The High-Score Monarch) -->
+        <ellipse cx="78" cy="160" rx="52" ry="6" fill="${PALETTE.teal}" fill-opacity="0.25" />
+        <!-- Glowing Arcade Marquee Arch Behind Boss -->
+        <rect x="22" y="14" width="112" height="24" rx="4" fill="${PALETTE.ink}" stroke="${PALETTE.magenta}" stroke-width="3.2" />
+        <text x="78" y="31" text-anchor="middle" fill="${PALETTE.yellow}" font-family="monospace" font-weight="900" font-size="14">1ST: A.S.S. 999K</text>
+        <!-- Ticket Crown & Smug Boss Head -->
+        <polygon points="56,50 62,38 70,48 78,36 86,48 94,38 100,50" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <circle cx="78" cy="64" r="17" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <rect x="63" y="58" width="13" height="6" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <rect x="80" y="58" width="13" height="6" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <path d="M68 72 Q78 79 88 72" fill="none" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <!-- Flowing Prize-Ticket Cape & Arcade Champion Jacket -->
+        <path d="M44 84 L112 84 L132 148 L24 148 Z" fill="${PALETTE.magenta}" fill-opacity="0.25" stroke="${PALETTE.ink}" stroke-width="3" stroke-dasharray="6 3" />
+        <path d="M54 84 L102 84 L98 128 L58 128 Z" fill="${PALETTE.teal}" fill-opacity="0.7" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <!-- Dual Combo Lightning Fists -->
+        <path d="M54 96 L24 88 M102 96 L132 88" stroke="${PALETTE.ink}" stroke-width="3.5" />
+        <polyline points="20,84 10,70 22,64 12,50" fill="none" stroke="${PALETTE.yellow}" stroke-width="3.2" />
+        <polyline points="136,84 146,70 134,64 144,50" fill="none" stroke="${PALETTE.yellow}" stroke-width="3.2" />
+        <path d="M66 128 L58 158 M90 128 L98 158" stroke="${PALETTE.ink}" stroke-width="3.6" />
+      `;
+
+    // =========================================================================
+    // ZONE 6: ANCHOR STORE CLEARANCE BASEMENT (3 Regular + Bigger Boss)
+    // =========================================================================
+    case 'vent_specter':
+      return `
+        <!-- Ceiling Metal HVAC Vent -->
+        <rect x="24" y="12" width="80" height="22" rx="2" fill="${PALETTE.ink}" fill-opacity="0.18" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <line x1="34" y1="20" x2="94" y2="20" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <line x1="34" y1="27" x2="94" y2="27" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <!-- Roaring Icy Funnel Specter -->
+        <path d="M36 34 C30 70 44 108 64 138 C84 108 98 70 92 34 Z" fill="${PALETTE.teal}" fill-opacity="0.38" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="54" cy="64" r="4.5" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <circle cx="74" cy="64" r="4.5" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <ellipse cx="64" cy="84" rx="8" ry="11" fill="${PALETTE.ink}" />
+        <path d="M22 68 L34 68 M28 62 L28 74 M96 86 L108 86 M102 80 L102 92" stroke="${PALETTE.teal}" stroke-width="2.8" />
+      `;
+    case 'animatronic_santa':
+      return `
+        <ellipse cx="64" cy="142" rx="32" ry="4" fill="${PALETTE.ink}" fill-opacity="0.14" />
+        <!-- Crooked Mechanical Santa Hat -->
+        <path d="M46 32 L64 10 L86 24 L82 32 Z" fill="${PALETTE.magenta}" fill-opacity="0.7" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="90" cy="24" r="5" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <!-- Cracked Animatronic Head & Beard -->
+        <circle cx="64" cy="46" r="14" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="58" cy="43" r="2.5" fill="${PALETTE.magenta}" />
+        <path d="M68 41 L73 46 M73 41 L68 46" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <path d="M48 54 L64 76 L80 54 Z" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <!-- Bolted Mechanical Suit & Brick Sack -->
+        <rect x="44" y="64" width="40" height="44" rx="4" fill="${PALETTE.magenta}" fill-opacity="0.45" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <line x1="44" y1="88" x2="84" y2="88" stroke="${PALETTE.ink}" stroke-width="4" />
+        <rect x="59" y="83" width="10" height="10" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <path d="M84 74 L106 80" stroke="${PALETTE.ink}" stroke-width="3" />
+        <ellipse cx="106" cy="96" rx="14" ry="18" fill="${PALETTE.teal}" fill-opacity="0.35" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <path d="M54 108 L50 138 M74 108 L78 138" stroke="${PALETTE.ink}" stroke-width="3.2" />
+      `;
+    case 'stock_clerk':
+      return `
+        <ellipse cx="64" cy="142" rx="34" ry="4" fill="${PALETTE.teal}" fill-opacity="0.22" />
+        <!-- Shivering Frostbitten Stock Clerk -->
+        <circle cx="72" cy="38" r="14" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <path d="M64 26 L68 34 M76 25 L80 34" stroke="${PALETTE.teal}" stroke-width="2.6" />
+        <circle cx="67" cy="37" r="2" fill="${PALETTE.ink}" />
+        <circle cx="77" cy="37" r="2" fill="${PALETTE.ink}" />
+        <path d="M64 46 L68 44 L72 46 L76 44 L80 46" fill="none" stroke="${PALETTE.teal}" stroke-width="2.6" />
+        <path d="M58 54 L86 54 L84 100 L60 100 Z" fill="${PALETTE.teal}" fill-opacity="0.4" stroke="${PALETTE.ink}" stroke-width="3" />
+        <path d="M64 100 L58 136 M80 100 L86 136" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <!-- Frosted Box Cutter & Pallet Jack -->
+        <path d="M58 68 L34 74" stroke="${PALETTE.ink}" stroke-width="3" />
+        <polygon points="16,74 34,68 34,80" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <path d="M16 126 L56 126 L56 100" fill="none" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <circle cx="22" cy="134" r="5" fill="${PALETTE.ink}" />
+        <circle cx="52" cy="134" r="5" fill="${PALETTE.ink}" />
+      `;
+    case 'thermostat_warden':
+      return `
+        <!-- BOSS (156x172): The Lockbox Thermostat Warden -->
+        <ellipse cx="78" cy="162" rx="56" ry="6" fill="${PALETTE.teal}" fill-opacity="0.35" />
+        <!-- Icicle Shoulder Spikes & Ductwork Helmet -->
+        <polygon points="34,48 22,22 46,42" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <polygon points="122,48 134,22 110,42" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <rect x="52" y="18" width="52" height="34" rx="4" fill="${PALETTE.ink}" fill-opacity="0.18" stroke="${PALETTE.ink}" stroke-width="3.5" />
+        <rect x="60" y="28" width="36" height="12" fill="${PALETTE.ink}" />
+        <circle cx="69" cy="34" r="3.5" fill="${PALETTE.teal}" />
+        <circle cx="87" cy="34" r="3.5" fill="${PALETTE.teal}" />
+        <!-- Armored HVAC Torso with Locked 54°F Thermostat Box -->
+        <rect x="34" y="54" width="88" height="72" rx="6" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.6" />
+        <rect x="50" y="66" width="56" height="46" rx="4" fill="${PALETTE.yellow}" fill-opacity="0.38" stroke="${PALETTE.ink}" stroke-width="3" />
+        <circle cx="78" cy="88" r="15" fill="${PALETTE.paper}" stroke="${PALETTE.teal}" stroke-width="3.2" />
+        <text x="78" y="93" text-anchor="middle" fill="${PALETTE.ink}" font-family="monospace" font-weight="900" font-size="12">54°F</text>
+        <!-- Twin Freon Exhaust Cannons -->
+        <rect x="10" y="66" width="22" height="36" rx="3" fill="${PALETTE.teal}" fill-opacity="0.55" stroke="${PALETTE.ink}" stroke-width="3" />
+        <rect x="124" y="66" width="22" height="36" rx="3" fill="${PALETTE.teal}" fill-opacity="0.55" stroke="${PALETTE.ink}" stroke-width="3" />
+        <path d="M14 106 L8 122 M26 106 L28 124 M130 106 L128 124 M142 106 L148 122" stroke="${PALETTE.teal}" stroke-width="3" />
+        <!-- Heavy Galvanized Legs -->
+        <rect x="46" y="126" width="22" height="32" rx="3" fill="${PALETTE.ink}" fill-opacity="0.22" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <rect x="88" y="126" width="22" height="32" rx="3" fill="${PALETTE.ink}" fill-opacity="0.22" stroke="${PALETTE.ink}" stroke-width="3.4" />
+      `;
     default:
       return `
         <circle cx="64" cy="76" r="28" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
@@ -181,13 +419,26 @@ function monsterBody(visualKey: string): string {
   }
 }
 
+const BIG_BOSS_KEYS = new Set([
+  'late_fee_lich',
+  'arcade_high_score_king',
+  'thermostat_warden',
+]);
+
 export function renderMonsterSvg(
   visualKey: string,
   name: string,
   size = 152,
+  isBoss = false,
 ): string {
+  const bigCanvas = BIG_BOSS_KEYS.has(visualKey);
+  const viewBox = bigCanvas ? '0 0 156 172' : '0 0 128 152';
+  const renderedWidth = isBoss || bigCanvas ? Math.round(size * 1.24) : size;
+  const renderedHeight = Math.round(
+    renderedWidth * (bigCanvas ? 172 / 156 : 152 / 128),
+  );
   return `
-<svg class="art-svg monster-svg" viewBox="0 0 128 152" width="${size}" height="${Math.round(size * 1.18)}" role="img" aria-label="${name}">
+<svg class="art-svg monster-svg ${isBoss || bigCanvas ? 'boss-svg' : ''}" viewBox="${viewBox}" width="${renderedWidth}" height="${renderedHeight}" role="img" aria-label="${name}">
   <g filter="url(#wobbly-ink)" stroke-linecap="round" stroke-linejoin="round">
     ${monsterBody(visualKey)}
   </g>
@@ -220,11 +471,44 @@ export function renderZoneIconSvg(zoneId: string, size = 44): string {
       <circle cx="38" cy="39" r="3.5" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="2" />
       <path d="M12 46 Q32 52 52 46" fill="none" stroke="${PALETTE.ink}" stroke-width="3" />
     `;
-  } else {
+  } else if (zoneId === 'dept_store') {
     inner = `
       <rect x="18" y="24" width="28" height="30" rx="4" fill="${PALETTE.magenta}" fill-opacity="0.28" stroke="${PALETTE.ink}" stroke-width="2.8" />
       <rect x="26" y="15" width="12" height="9" fill="${PALETTE.ink}" />
       <path d="M48 19 L58 13 M49 24 L60 24 M48 29 L58 35" stroke="${PALETTE.teal}" stroke-width="2.6" />
+    `;
+  } else if (zoneId === 'video_rental') {
+    inner = `
+      <rect x="8" y="18" width="48" height="30" rx="3" fill="${PALETTE.ink}" fill-opacity="0.85" stroke="${PALETTE.ink}" stroke-width="2.8" />
+      <circle cx="22" cy="33" r="6" fill="${PALETTE.paper}" />
+      <circle cx="42" cy="33" r="6" fill="${PALETTE.paper}" />
+      <rect x="27" y="29" width="10" height="8" fill="${PALETTE.yellow}" />
+      <polyline points="12,12 18,16 24,10 30,15" fill="none" stroke="${PALETTE.magenta}" stroke-width="2.6" />
+    `;
+  } else if (zoneId === 'the_arcade') {
+    inner = `
+      <path d="M16 54 L18 14 L46 14 L48 54 Z" fill="${PALETTE.teal}" fill-opacity="0.35" stroke="${PALETTE.ink}" stroke-width="2.8" />
+      <rect x="21" y="18" width="22" height="14" rx="2" fill="${PALETTE.ink}" />
+      <line x1="25" y1="25" x2="39" y2="25" stroke="${PALETTE.yellow}" stroke-width="2.5" />
+      <line x1="27" y1="40" x2="27" y2="33" stroke="${PALETTE.ink}" stroke-width="2.6" />
+      <circle cx="27" cy="32" r="3" fill="${PALETTE.magenta}" />
+      <circle cx="38" cy="39" r="2.5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="1.8" />
+    `;
+  } else if (zoneId === 'clearance_basement') {
+    inner = `
+      <rect x="12" y="14" width="40" height="36" rx="5" fill="${PALETTE.teal}" fill-opacity="0.32" stroke="${PALETTE.ink}" stroke-width="2.8" />
+      <circle cx="32" cy="32" r="11" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+      <line x1="32" y1="32" x2="25" y2="26" stroke="${PALETTE.magenta}" stroke-width="2.8" />
+      <polygon points="18,50 22,58 26,50" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2" />
+      <polygon points="38,50 42,58 46,50" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2" />
+    `;
+  } else {
+    // Novelty Wing teaser: 1997 Lava Lamp
+    inner = `
+      <path d="M24 52 L20 34 C20 20 26 12 32 12 C38 12 44 20 44 34 L40 52 Z" fill="${PALETTE.magenta}" fill-opacity="0.3" stroke="${PALETTE.ink}" stroke-width="2.8" />
+      <circle cx="31" cy="36" r="5" fill="${PALETTE.yellow}" />
+      <circle cx="35" cy="24" r="3.5" fill="${PALETTE.teal}" />
+      <rect x="20" y="50" width="24" height="6" rx="1.5" fill="${PALETTE.ink}" />
     `;
   }
 

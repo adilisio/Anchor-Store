@@ -306,6 +306,18 @@ export interface CompanionDef {
   flavorText: string;
 }
 
+export interface BossRequirement {
+  /** Quest key item required in inventory before the boss spawns (never consumed on loss; re-earnable via zone non-combats). */
+  requiredItemId?: string;
+  /** Minimum elemental resistance needed to survive entering the boss lair. */
+  minResistance?: {
+    element: MallElement;
+    amount: number;
+  };
+  /** Human-readable prep hint displayed in the Directory / Info Desk / PA log. */
+  hint: string;
+}
+
 export interface QuestDef {
   id: string;
   name: string;
@@ -315,8 +327,10 @@ export interface QuestDef {
   completionText: string;
   /** Number of progress ticks needed (zone wins or NC quest progress). */
   targetProgress: number;
-  /** If set, once progress >= targetProgress, the next adventure spawns this boss. */
+  /** If set, once progress >= targetProgress (and bossRequirement is met), the next adventure spawns this boss. */
   bossMonsterId?: string;
+  /** Optional prep requirement (elemental resistance and/or zone non-combat quest item) before boss spawns. */
+  bossRequirement?: BossRequirement;
   /** Zone IDs unlocked when this quest completes. */
   unlocksZoneIds?: string[];
   /** Prerequisite quest ID that must be completed first. */

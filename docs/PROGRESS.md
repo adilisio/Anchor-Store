@@ -50,8 +50,22 @@
 - **Exact Cap-Only Overdrink Rule (`src/engine/organs.ts`):**
   - Overdrinking is now allowed **only when `current liver === maxLiver`** (at cap); drinking a booze that would overshoot cap while below cap is rejected. Displayed Liver clamps cleanly to `maxLiver + 1` (`getDisplayedLiver`).
 - **Tests & Balance:**
-  - Extended `tests/content_integrity.test.ts`, `tests/leveling.test.ts` (L6 passives + v1->v2 migration), `tests/organs.test.ts` (cap-only overdrink + Fake ID clamp), `tests/e2e_features.test.ts` (Tier 3 crafting + L5 Organ Upgrade + campaign end), and `tests/simulation.test.ts` (5 seeded full Zones 1–6 runs per class: Security median 2 days / 153m, Goth median 2 days / 158m, Hustler median 2 days / 153m).
+  - Extended `tests/content_integrity.test.ts`, `tests/leveling.test.ts` (L6 passives + v1->v2 migration), `tests/organs.test.ts` (cap-only overdrink + Fake ID clamp), `tests/e2e_features.test.ts` (Tier 3 crafting + L5 Organ Upgrade + campaign end), and `tests/simulation.test.ts`.
   - **Verification:** `npm test` (**9 test files, 46/46 tests passing**) and `npm run build` pass cleanly.
+
+### Milestone 6: Bespoke Zones 4–6 SVG Art, UI Polish, Boss Prep Gates & 3–4 Day Pacing
+- **Bespoke Wobbly-Ink SVG Art (`src/ui/art/`):**
+  - Replaced every placeholder with unique hand-drawn `#wobbly-ink` SVG doodles in `monstersSvg.ts`: all 9 new regular monsters (`vhs_wraith`, `crt_golem`, `battery_hoarder`, `joystick_lurker`, `token_goblin`, `laser_tryhard`, `vent_specter`, `animatronic_santa`, `stock_clerk`), all 3 larger & more detailed bosses (`late_fee_lich`, `arcade_high_score_king`, `thermostat_warden` on an expanded `156x172` boss canvas), plus 3 new Directory zone icons (`video_rental`, `the_arcade`, `clearance_basement`) and a lava-lamp teaser icon (`novelty_wing`).
+  - Added unique paper-doll Hero SVG layers in `heroSvg.ts` for all 12 new visible Zone 4–6 equipment items (`demo_headset`, `fleece_beanie`, `fryer_skimmer`, `degaussing_wand`, `laser_phaser`, `space_heater`, `crt_buckler`, `strategy_guide`, `arcade_windbreaker`, `down_parka`, `cargo_pants`, `thermal_pants`).
+- **UI Polish (`src/ui/`):**
+  - **Directory Map:** Displays all 6 playable zones with boss prep requirement callouts plus a locked **Zone 7: The Back-Corner Novelty Wing ("COMING SOON")** teaser card.
+  - **Level 5 Organ Upgrade Screen:** Dedicated 3-card one-time choice screen for *The Propped-Open Service Corridor* (`10 → 13` cap previews); sidebar and mobile sticky strip display upgraded caps (`0/13`) with `+3` badges.
+  - **Shop Tab:** Highlights the unlocked **RadioShack & Basement Surplus** restock counter once Video Rental opens.
+  - **End-of-Campaign Summary Screen:** Displays full run receipt (Shopper, Class & Level, In-Game Days, Total Minutes, Quarters, Organ Upgrade, Companion Weight, Quests Cleared, *"To be continued at the Novelty Wing..."*, and a prominent **"Start a New Run"** button) upon completing *Thaw the Thermostat*.
+- **Boss Prep Gates & Multi-Day Pacing Retune (`src/engine/adventure.ts`, `src/content/`):**
+  - Added data-driven `QuestDef.bossRequirement` + `checkBossRequirement` requiring both a zone non-combat key item (`rewind_override_key`, `vip_arcade_token`, `thermostat_prybar`) and elemental resistance (`+2 Static` for Late-Fee Lich, `+2 Cringe` for A.S.S., `+4 A/C` for Thermostat Warden). Missing key items automatically surface a key-granting non-combat once progress is full so runs can never soft-lock.
+  - Retuned Zones 4–6 quest targets so optimized 3-class simulation bots finish Zones 1–6 in **3 in-game days (~275–281 Minutes)** while preserving snappy Day-1 onboarding and >= 70% fresh Level-1 Wishing Fountain win rates.
+- **Verification:** `npm test` (**9 test files, 47/47 tests passing**) and `npm run build` (`tsc --noEmit && vite build`) pass cleanly.
 
 ## How to Play
 
@@ -64,10 +78,9 @@
 
 ## Known Issues & Limitations (Current Build: Zones 1–6)
 
-- **Milestone 6 Art Pending:** The 12 new Zone 4–6 monsters, 3 new zone icons, and new Zone 4–6 gear variants currently reuse placeholder/shared SVG silhouettes until Milestone 6 adds bespoke doodles and UI polish.
-- **Campaign Cap (Level 6 / Zones 1–6):** Progression currently caps at **Level 6** and ends after **Thaw the Thermostat** (*"To be continued at the Novelty Wing..."*). Zones 7–9 (Novelty Wing, Service Corridors, Escalator Tower + Brad Sterling), Level 8–10 skills, Ascension ("Be Kind, Rewind"), and leaderboards are planned for later milestones.
+- **Campaign Cap (Level 6 / Zones 1–6):** Progression currently caps at **Level 6** and concludes with an end-of-campaign summary after **Thaw the Thermostat** (*"To be continued at the Novelty Wing..."*). Zones 7–9 (Novelty Wing, Service Corridors, Escalator Tower + Brad Sterling), Level 8–10 skills, Ascension ("Be Kind, Rewind"), and leaderboards are planned for future milestones.
 - **Companions:** **Feral Mall Pigeon** is unlockable and active; the other 4 GDD companions exist in the content registry as data only.
-- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 2`) with a manual `[Dev: Next Day >>]` rollover button.
+- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 2`, auto-migrating `v1` saves) with a manual `[Dev: Next Day >>]` rollover button.
 
 ## Design Decisions (Where GDD Was Silent)
 

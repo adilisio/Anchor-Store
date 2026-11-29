@@ -98,6 +98,24 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
       if (quest.bossMonsterId) {
         expect(CONTENT.monsters[quest.bossMonsterId]).toBeDefined();
       }
+      if (quest.bossRequirement?.requiredItemId) {
+        const keyId = quest.bossRequirement.requiredItemId;
+        expect(CONTENT.items[keyId], `Missing boss key item ${keyId}`).toBeDefined();
+        const zoneNcs = CONTENT.zones[quest.zoneId].nonCombatIds.map(
+          (id) => CONTENT.nonCombats[id],
+        );
+        const obtainableInZone = zoneNcs.some((nc) =>
+          nc?.choices.some(
+            (c) =>
+              c.success.items?.some((it) => it.itemId === keyId) ||
+              c.failure?.items?.some((it) => it.itemId === keyId),
+          ),
+        );
+        expect(
+          obtainableInZone,
+          `Boss key item ${keyId} is not obtainable via non-combats in ${quest.zoneId}`,
+        ).toBe(true);
+      }
       if (quest.prerequisiteQuestId) {
         expect(CONTENT.quests[quest.prerequisiteQuestId]).toBeDefined();
       }
