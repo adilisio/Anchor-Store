@@ -30,14 +30,17 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     expect(getPrimeStat('hustler')).toBe('hustle');
   });
 
-  it('implements exact (L - 1)^2 * 10 leveling thresholds and Level 6 campaign cap', () => {
-    expect(CAMPAIGN_MAX_LEVEL).toBe(6);
+  it('implements exact (L - 1)^2 * 10 leveling thresholds and Level 10 campaign cap', () => {
+    expect(CAMPAIGN_MAX_LEVEL).toBe(10);
     expect(substatsRequiredForLevel(1)).toBe(0);
     expect(substatsRequiredForLevel(2)).toBe(10);
     expect(substatsRequiredForLevel(3)).toBe(40);
     expect(substatsRequiredForLevel(4)).toBe(90);
     expect(substatsRequiredForLevel(5)).toBe(160);
     expect(substatsRequiredForLevel(6)).toBe(250);
+    expect(substatsRequiredForLevel(7)).toBe(360);
+    expect(substatsRequiredForLevel(8)).toBe(490);
+    expect(substatsRequiredForLevel(9)).toBe(640);
     expect(substatsRequiredForLevel(10)).toBe(810);
 
     expect(levelFromMainSubstats(0)).toBe(1);
@@ -51,10 +54,12 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     expect(levelFromMainSubstats(160)).toBe(5);
     expect(levelFromMainSubstats(249)).toBe(5);
     expect(levelFromMainSubstats(250)).toBe(6);
-    // Campaign cap defaults to Level 6
-    expect(levelFromMainSubstats(500)).toBe(6);
-    // Higher cap works when passed explicitly
-    expect(levelFromMainSubstats(810, 10)).toBe(10);
+    expect(levelFromMainSubstats(360)).toBe(7);
+    expect(levelFromMainSubstats(490)).toBe(8);
+    expect(levelFromMainSubstats(640)).toBe(9);
+    expect(levelFromMainSubstats(810)).toBe(10);
+    // Campaign cap defaults to Level 10
+    expect(levelFromMainSubstats(1200)).toBe(10);
   });
 
   it('computes exact GDD Max HP and Max MP formulas with +50% class multipliers', () => {
@@ -69,7 +74,7 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     expect(calcBaseMaxMp(6, 'goth')).toBe(Math.floor(14 * 1.5)); // 21
   });
 
-  it('unlocks class skills at Levels 1, 2, 4, and 6 and caps at Level 6', () => {
+  it('unlocks class skills at Levels 1, 2, 4, 6, and 8 and caps at Level 10', () => {
     const sec = createNewCharacter({ name: 'Paul', playerClass: 'security' }, CONTENT);
     expect(sec.level).toBe(1);
     expect(sec.learnedSkillIds).toEqual(['maglite_bonk']);
@@ -80,10 +85,11 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     expect(r2.newLevel).toBe(2);
     expect(sec.learnedSkillIds).toContain('food_court_clearance');
 
-    // Level 3 (40) - no new skill
+    // Level 3 (40) - no new skill, grants L3 Mall Perk
     const r3 = awardSubstats(sec, { guts: 30 }, CONTENT);
     expect(r3.newLevel).toBe(3);
     expect(r3.unlockedSkillNames).toEqual([]);
+    expect(r3.grantedPerks.length).toBe(1);
 
     // Level 4 (90)
     const r4 = awardSubstats(sec, { guts: 50 }, CONTENT);
@@ -95,10 +101,18 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     expect(r6.newLevel).toBe(6);
     expect(sec.learnedSkillIds).toContain('polyester_uniform');
 
-    // Substats beyond 360 remain capped at Level 6
-    const rCap = awardSubstats(sec, { guts: 300 }, CONTENT);
+    // Level 8 (490) -> Mall Walker Pace
+    const r8 = awardSubstats(sec, { guts: 240 }, CONTENT);
+    expect(r8.newLevel).toBe(8);
+    expect(sec.learnedSkillIds).toContain('mall_walker_pace');
+
+    // Level 10 (810) and cap beyond 810
+    const r10 = awardSubstats(sec, { guts: 320 }, CONTENT);
+    expect(r10.newLevel).toBe(10);
+
+    const rCap = awardSubstats(sec, { guts: 400 }, CONTENT);
     expect(rCap.leveledUp).toBe(false);
-    expect(sec.level).toBe(6);
+    expect(sec.level).toBe(10);
   });
 
   it('applies all three Level 6 passive skills cleanly in derived stats', () => {
@@ -169,7 +183,7 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
 
     const loaded = deserializeState(JSON.stringify(rawObj));
     expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.maxLevel).toBe(6);
+    expect(loaded.maxLevel).toBe(10);
     expect(loaded.level).toBe(6);
     expect(loaded.quarters).toBe(123);
     expect(loaded.organUpgradeChosen).toBeNull();

@@ -5,6 +5,7 @@ import {
   buyShopItem,
   canConsumeItem,
   captureLevelStatSnapshot,
+  castBuffSkill,
   consumeItem,
   craftRecipe,
   createDevLateGameState,
@@ -169,11 +170,12 @@ export class AnchorStoreApp {
       if (e.key === '1') {
         e.preventDefault();
         this.doCombatAttack();
-      } else if (e.key === '2' || e.key === '3') {
+      } else if (e.key === '2' || e.key === '3' || e.key === '6' || e.key === '7') {
+        const keySlots = ['2', '3', '6', '7'];
         const combatSkills = this.state.learnedSkillIds
           .map((id) => CONTENT.skills[id])
           .filter((s) => s && s.type === 'combat' && s.combat);
-        const skill = combatSkills[Number(e.key) - 2];
+        const skill = combatSkills[keySlots.indexOf(e.key)];
         if (skill) {
           e.preventDefault();
           this.doCombatSkill(skill.id);
@@ -444,6 +446,15 @@ export class AnchorStoreApp {
         if (!recipeId) break;
         const res = craftRecipe(this.state, recipeId, CONTENT);
         this.setToast(res.ok ? res.messages.join(' ') : (res.error ?? 'Cannot craft'), res.ok ? 'teal' : 'error');
+        this.persist();
+        this.render();
+        break;
+      }
+      case 'cast-buff-skill': {
+        const skillId = el.dataset.skillId;
+        if (!skillId) break;
+        const res = castBuffSkill(this.state, skillId, CONTENT);
+        this.setToast(res.ok ? res.messages.join(' ') : (res.error ?? 'Cannot cast buff'), res.ok ? 'teal' : 'error');
         this.persist();
         this.render();
         break;

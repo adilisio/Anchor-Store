@@ -23,10 +23,10 @@ import {
 } from './leveling';
 
 export const GAME_TITLE = "Anchor Store '97";
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const DAILY_MINUTES = 40;
 export const BASE_ORGAN_CAP = 10;
-export const CAMPAIGN_MAX_LEVEL = 6;
+export const CAMPAIGN_MAX_LEVEL = 10;
 export const BASE_NON_COMBAT_RATE = 15;
 export const MAX_COMPANION_WEIGHT = 20;
 export const COMPANION_XP_PER_LB = 2;
@@ -841,8 +841,8 @@ export function applyOrganUpgrade(
 export function migrateState(raw: GameState): GameState {
   const migrated: GameState = { ...raw };
 
-  // Version-gated legacy upgrades (v1 -> v2 -> v3)
-  if (typeof migrated.version !== 'number' || migrated.version < 2) {
+  // Version-gated legacy upgrades (v1 -> v2 -> v3 -> v4)
+  if (typeof migrated.version !== 'number' || migrated.version < SAVE_VERSION) {
     migrated.maxLevel = Math.max(migrated.maxLevel ?? 4, CAMPAIGN_MAX_LEVEL);
     const prime = getPrimeStat(migrated.playerClass);
     const recalculatedLevel = levelFromMainSubstats(
@@ -857,6 +857,19 @@ export function migrateState(raw: GameState): GameState {
       !migrated.unlockedZoneIds.includes('video_rental')
     ) {
       migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'video_rental'];
+    }
+    // v3 -> v4 Zone-6 checkpoint continuity: players who already finished Thaw the Thermostat continue into Zone 7
+    if (
+      migrated.quests?.thaw_the_thermostat?.status === 'completed' &&
+      !migrated.unlockedZoneIds.includes('novelty_wing')
+    ) {
+      migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'novelty_wing'];
+    }
+    if (
+      migrated.quests?.banish_lava_lamp_cult?.status === 'completed' &&
+      !migrated.unlockedZoneIds.includes('service_corridors')
+    ) {
+      migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'service_corridors'];
     }
   }
 

@@ -40,7 +40,7 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
     expect(p2.neededForLevel).toBe(30);
     expect(p2.pct).toBe(50);
 
-    awardSubstats(state, { guts: 300 }, CONTENT); // Level 6 MAX
+    awardSubstats(state, { guts: 810 }, CONTENT); // Level 10 MAX
     const pMax = getLevelXpProgress(state);
     expect(pMax.isMaxLevel).toBe(true);
     expect(pMax.pct).toBe(100);
@@ -107,7 +107,7 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
     expect(sidebarMuted).toContain('Sound: MUTED');
   });
 
-  it('guarantees real whole-level stat gains, full HP/MP restore, and Level 3 & 5 Mall Perks for every class across Levels 2-6', () => {
+  it('guarantees real whole-level stat gains, full HP/MP restore, and Level 3/5/7/9 Mall Perks for every class across Levels 2-10', () => {
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
 
     for (const playerClass of classes) {
@@ -118,8 +118,8 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
       const prime = getPrimeStat(playerClass);
       const seenLevels: number[] = [];
 
-      // Simulate realistic small fight-by-fight substat drips (including crossing 39->41, 89->91, etc.)
-      while (state.level < 6) {
+      // Simulate realistic small fight-by-fight substat drips (including crossing non-squares 39->41, 89->91, ..., 809->811)
+      while (state.level < 10) {
         // Damage HP/MP before every fight so we verify level-up restores both to full
         state.hp = 1;
         state.mp = 0;
@@ -127,7 +127,7 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
         const prevLvl = state.level;
         const nextReq = substatsRequiredForLevel(prevLvl + 1);
         const remainingPrime = nextReq - state.substats[prime];
-        // Drip 1-2 prime substats at a time so the threshold tick crosses without hitting a perfect square
+        // Drip small increments so the threshold tick crosses without hitting a perfect square
         const dripTotal = remainingPrime > 2 ? 4 : Math.max(2, remainingPrime * 2);
         const gains = distributeTotalSubstats(dripTotal, playerClass);
         const res = awardSubstats(state, gains, CONTENT);
@@ -158,11 +158,16 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
           expect(state.hp).toBe(derived.maxHp);
           expect(state.mp).toBe(derived.maxMp);
 
-          // Levels 3 & 5 grant a permanent Mall Perk; Levels 2, 4, 6 unlock a class skill
-          if (res.newLevel === 3 || res.newLevel === 5) {
+          // Levels 3, 5, 7, 9 grant a permanent Mall Perk; Levels 2, 4, 6, 8 unlock a class skill
+          if (
+            res.newLevel === 3 ||
+            res.newLevel === 5 ||
+            res.newLevel === 7 ||
+            res.newLevel === 9
+          ) {
             expect(summary.unlockedSkillIds).toEqual([]);
             expect(summary.grantedPerks.length).toBe(1);
-          } else {
+          } else if (res.newLevel === 2 || res.newLevel === 4 || res.newLevel === 6 || res.newLevel === 8) {
             expect(summary.unlockedSkillIds.length).toBeGreaterThanOrEqual(1);
           }
 
@@ -184,16 +189,16 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
           );
           expect(modalHtml).toContain('Full HP &amp; MP Restored!');
           expect(modalHtml).toContain('levelup-stat-row changed');
-          if (res.newLevel === 3 || res.newLevel === 5) {
+          if (summary.grantedPerks.length > 0) {
             expect(modalHtml).toContain('MALL PERK');
             expect(modalHtml).toContain(escapeHtml(summary.grantedPerks[0].name));
-          } else {
+          } else if (summary.unlockedSkillIds.length > 0) {
             expect(modalHtml).toContain('NEW SKILL');
           }
         }
       }
 
-      expect(seenLevels).toEqual([2, 3, 4, 5, 6]);
+      expect(seenLevels).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
     }
   });
 });

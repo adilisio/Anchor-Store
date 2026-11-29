@@ -160,9 +160,10 @@ function renderCombatView(props: CenterViewProps): string {
     `
     : '';
 
+  const skillKeyMap = ['2', '3', '6', '7'];
   const skillButtonsHtml = combatSkills
     .map((skill, idx) => {
-      const keyNum = idx + 2;
+      const keyNum = skillKeyMap[idx] ?? String(idx + 2);
       const canAfford = state.mp >= skill.mpCost;
       const oneLiner = describeSkillOneLiner(skill);
       return `
@@ -874,7 +875,24 @@ function renderSkillsTab(props: CenterViewProps): string {
       const costBadge =
         sk.type === 'combat'
           ? `<span class="tag el-grease">${sk.mpCost} MP</span>`
-          : '<span class="tag">PASSIVE</span>';
+          : sk.type === 'buff'
+            ? `<span class="tag teal">BUFF &bull; ${sk.mpCost} MP</span>`
+            : '<span class="tag">PASSIVE</span>';
+      const castBtnHtml =
+        unlocked && sk.type === 'buff' && sk.buff
+          ? `
+            <div style="margin-top:6px;">
+              <button
+                class="btn-primary btn-small"
+                data-action="cast-buff-skill"
+                data-skill-id="${sk.id}"
+                ${state.mp >= sk.mpCost && !state.activeCombat ? '' : 'disabled'}
+              >
+                Cast ${escapeHtml(sk.name)} (${sk.mpCost} MP)
+              </button>
+            </div>
+          `
+          : '';
 
       return `
         <div class="skill-card ${unlocked ? '' : 'locked'}">
@@ -886,6 +904,7 @@ function renderSkillsTab(props: CenterViewProps): string {
           </div>
           <p class="skill-formula"><strong>Effect:</strong> ${escapeHtml(formulaText)}</p>
           <p class="item-row-desc"><em>${escapeHtml(sk.description)}</em></p>
+          ${castBtnHtml}
         </div>
       `;
     })
@@ -898,7 +917,7 @@ function renderSkillsTab(props: CenterViewProps): string {
   const perksHtml =
     classPerks.length > 0
       ? `
-        <div class="section-subhead" style="margin-top:16px;">Mall Perks (Levels 3 &amp; 5)</div>
+        <div class="section-subhead" style="margin-top:16px;">Mall Perks (Levels 3, 5, 7 &amp; 9)</div>
         <div class="item-list">
           ${classPerks
             .map((perk) => {

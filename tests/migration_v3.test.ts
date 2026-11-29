@@ -15,8 +15,8 @@ describe('Save Migration v2 -> v3 & Individual Field Backfill', () => {
   it('migrates the real live v2 mid-combat save fixture to v3 and marks the active enemy as seen', () => {
     const loaded = deserializeState(LIVE_V2_MID_COMBAT_SAVE_JSON);
 
-    expect(SAVE_VERSION).toBe(3);
-    expect(loaded.version).toBe(3);
+    expect(SAVE_VERSION).toBe(4);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.name).toBe('Online');
     expect(loaded.playerClass).toBe('security');
     expect(loaded.minutes).toBe(39);
@@ -53,7 +53,7 @@ describe('Save Migration v2 -> v3 & Individual Field Backfill', () => {
     delete raw.muted;
 
     const loaded = deserializeState(JSON.stringify(raw));
-    expect(loaded.version).toBe(3);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.activeNonCombat).toEqual({
       zoneId: 'wishing_fountain',
       nonCombatId: 'coin_fountain_standoff',
@@ -83,10 +83,10 @@ describe('Save Migration v2 -> v3 & Individual Field Backfill', () => {
 
     for (const field of fields) {
       const raw = JSON.parse(serializeState(base)) as Record<string, unknown>;
-      expect(raw.version).toBe(3);
+      expect(raw.version).toBe(SAVE_VERSION);
       delete raw[field];
       const loaded = deserializeState(JSON.stringify(raw));
-      expect(loaded.version).toBe(3);
+      expect(loaded.version).toBe(SAVE_VERSION);
       expect(loaded[field]).toBeDefined();
     }
   });

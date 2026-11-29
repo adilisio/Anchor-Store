@@ -203,15 +203,15 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     }
     expect(completedQuests.has('thaw_the_thermostat')).toBe(true);
 
-    // All 12 skills (Levels 1, 2, 4, 6 per class)
+    // All 15 skills (Levels 1, 2, 4, 6, 8 per class; L10 arrives in Pass B)
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
-    expect(Object.keys(CONTENT.skills)).toHaveLength(12);
+    expect(Object.keys(CONTENT.skills)).toHaveLength(15);
     for (const cls of classes) {
       const levels = Object.values(CONTENT.skills)
         .filter((s) => s.playerClass === cls)
         .map((s) => s.unlockLevel)
         .sort((a, b) => a - b);
-      expect(levels).toEqual([1, 2, 4, 6]);
+      expect(levels).toEqual([1, 2, 4, 6, 8]);
     }
 
     // 5+ equipment items per visible slot (original 3 + 2+ new) + 9 accessories

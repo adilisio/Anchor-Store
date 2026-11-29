@@ -164,6 +164,9 @@ export interface SkillCombatSpec {
   defShredPct?: number;
   /** Steals bonus Quarters or an unrolled item drop on hit (once per combat). */
   stealsLoot?: boolean;
+  /** Dual-use: free 0-Minute skip vs normal monsters (up to maxDailyFreeSkips/day), or staggers a Boss (Stun + Marked). */
+  freeSkipOrStaggerBoss?: boolean;
+  maxDailyFreeSkips?: number;
   flavorHit?: string;
   flavorMiss?: string;
 }

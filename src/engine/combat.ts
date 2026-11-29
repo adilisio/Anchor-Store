@@ -295,8 +295,19 @@ export function describeSkillFormula(
     return parts.join(' ') || skill.description;
   }
 
+  if (skill.type === 'buff' && skill.buff) {
+    const mods = describeModifiersPlain(skill.buff.modifiers);
+    const modStr = mods.length > 0 ? mods.join(', ') : skill.buff.description;
+    return `Costs ${skill.mpCost} MP out of combat. Grants ${skill.buff.name} (${skill.buff.durationMinutes} Min): ${modStr}.`;
+  }
+
   const spec = skill.combat;
   if (!spec) return skill.description;
+
+  if (spec.freeSkipOrStaggerBoss) {
+    const maxSkips = spec.maxDailyFreeSkips ?? 3;
+    return `Dual-Use (${skill.mpCost} MP): Free 0-Minute skip vs normal monsters (up to ${maxSkips}/day, refunds the Minute), or staggers a Boss (1-round Stun + Marked for +50% next-hit damage).`;
+  }
 
   const statName = formatStatTitle(spec.stat);
   const elName = formatElementTitle(spec.element);
@@ -376,11 +387,19 @@ export function describeSkillFormula(
  * Compact one-line summary for combat skill buttons.
  */
 export function describeSkillOneLiner(skill: SkillDef): string {
+  if (skill.type === 'buff' && skill.buff) {
+    const mods = describeModifiersPlain(skill.buff.modifiers);
+    return `${mods.join(', ')} (${skill.buff.durationMinutes}m)`;
+  }
   const spec = skill.combat;
   if (!spec) {
     return skill.passiveModifiers
       ? describeModifiersPlain(skill.passiveModifiers).join(', ')
       : skill.description;
+  }
+  if (spec.freeSkipOrStaggerBoss) {
+    const maxSkips = spec.maxDailyFreeSkips ?? 3;
+    return `Free Skip (${maxSkips}/d) or Boss Stun + Mark`;
   }
   const statName = formatStatTitle(spec.stat);
   const elName = formatElementTitle(spec.element);
@@ -833,6 +852,24 @@ export function performCombatAction(
 
     state.mp -= skill.mpCost;
     const spec = skill.combat;
+
+    // Dual-use free combat skip vs normal monsters (up to maxDailyFreeSkips/day, costs 0 Minutes)
+    if (spec.freeSkipOrStaggerBoss) {
+      const maxSkips = spec.maxDailyFreeSkips ?? 3;
+      if (!enemy.isBoss && state.dailyFreeSkipsUsed < maxSkips) {
+        state.dailyFreeSkipsUsed += 1;
+        state.minutes += 1;
+        state.totalMinutesSpent = Math.max(0, state.totalMinutesSpent - 1);
+        const skipMsg = `${spec.flavorHit ?? `You use ${skill.name}!`} ${enemy.name} apologizes and clears out. (Free skip ${state.dailyFreeSkipsUsed}/${maxSkips} today — 1 Minute refunded!)`;
+        messages.push(skipMsg);
+        combat.log.push(skipMsg);
+        appendLog(state, skipMsg, 'combat');
+        state.activeCombat = null;
+        state.rngState = rng.getState();
+        return { ok: true, messages, data: { outcome: 'ran' } };
+      }
+    }
+
     const statValue = derived.effectiveStats[spec.stat];
     const effDef = getEffectiveMonsterDefense(enemy);
 

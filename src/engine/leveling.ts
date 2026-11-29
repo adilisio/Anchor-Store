@@ -6,11 +6,12 @@ import type {
   StatModifiers,
   StatName,
 } from '../content/types';
-import type { DerivedStats, GameState, LevelStatSnapshot } from './state';
+import type { ActionResult, DerivedStats, GameState, LevelStatSnapshot } from './state';
 import {
   STARTING_OFF_STAT,
   STARTING_PRIME_STAT,
   CAMPAIGN_MAX_LEVEL,
+  addOrRefreshBuff,
   appendLog,
   createEmptyResistances,
   getActiveCompanionWeight,
@@ -515,5 +516,57 @@ export function awardSubstats(
     grantedPerks,
     levelUpSummary,
     messages,
+  };
+}
+
+/**
+ * Casts an out-of-combat buff skill (e.g. Security's Mall Walker Pace or Goth's Blast Bad Muzak).
+ */
+export function castBuffSkill(
+  state: GameState,
+  skillId: string,
+  content: ContentRegistry,
+): ActionResult<{ buffId: string; remainingMinutes: number }> {
+  if (state.activeCombat) {
+    return {
+      ok: false,
+      error: 'You cannot cast non-combat buff skills mid-fight.',
+      messages: [],
+    };
+  }
+  const skill = content.skills[skillId];
+  if (!skill || skill.type !== 'buff' || !skill.buff) {
+    return {
+      ok: false,
+      error: 'That skill is not a castable buff.',
+      messages: [],
+    };
+  }
+  if (!state.learnedSkillIds.includes(skill.id)) {
+    return {
+      ok: false,
+      error: `You have not learned ${skill.name}.`,
+      messages: [],
+    };
+  }
+  if (state.mp < skill.mpCost) {
+    return {
+      ok: false,
+      error: `Not enough MP for ${skill.name} (need ${skill.mpCost}, have ${state.mp}).`,
+      messages: [],
+    };
+  }
+
+  state.mp -= skill.mpCost;
+  addOrRefreshBuff(state, skill.buff);
+  const active = state.buffs.find((b) => b.id === skill.buff!.id);
+  const remainingMinutes = active?.remainingMinutes ?? skill.buff.durationMinutes;
+  const msg = `Cast ${skill.name} (-${skill.mpCost} MP): gained ${skill.buff.name} (${remainingMinutes}m).`;
+  appendLog(state, msg, 'info');
+
+  return {
+    ok: true,
+    messages: [msg],
+    data: { buffId: skill.buff.id, remainingMinutes },
   };
 }

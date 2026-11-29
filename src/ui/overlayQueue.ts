@@ -173,7 +173,10 @@ export function decideModalKeydown(
 
 function getSkillTryItHint(skill: SkillDef): string {
   if (skill.type === 'combat') {
-    return 'Try it: Press [2] or [3] in your next combat encounter!';
+    return 'Try it: Use it in your next combat encounter!';
+  }
+  if (skill.type === 'buff') {
+    return 'Try it: Open the [Skills] tab between fights to cast this buff!';
   }
   if (skill.unlocksCraftTrack) {
     return 'Try it: Open the [Craft] tab to mix Tier 2 & Tier 3 specialty recipes!';

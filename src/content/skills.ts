@@ -74,6 +74,27 @@ export const SKILLS: Record<string, SkillDef> = {
       resistances: { grease: 2, ac: 2 },
     },
   },
+  mall_walker_pace: {
+    id: 'mall_walker_pace',
+    name: 'Mall Walker Pace',
+    playerClass: 'security',
+    unlockLevel: 8,
+    type: 'buff',
+    mpCost: 10,
+    description:
+      'Power-walk in squeaky white New Balance sneakers: +5% Non-Combat frequency and +25 Combat Initiative for 10 Minutes.',
+    buff: {
+      id: 'mall_walker_pace_buff',
+      name: 'Mall Walker Pace',
+      description:
+        'A brisk orthopedic-sneaker stride that slips past loiterers and gets the drop on retail hazards.',
+      durationMinutes: 10,
+      modifiers: {
+        nonCombatPct: 5,
+        initiative: 25,
+      },
+    },
+  },
 
   // =========================================================================
   // GOTH (Edge / Buzz)
@@ -145,6 +166,27 @@ export const SKILLS: Record<string, SkillDef> = {
     passiveModifiers: {
       maxMpPct: 25,
       resistances: { static: 2, cringe: 2 },
+    },
+  },
+  blast_bad_muzak: {
+    id: 'blast_bad_muzak',
+    name: 'Blast Bad Muzak',
+    playerClass: 'goth',
+    unlockLevel: 8,
+    type: 'buff',
+    mpCost: 10,
+    description:
+      'Crank pan-flute soft-rock covers over the concourse speakers: +5% Combat frequency and +20% Spell Damage for 10 Minutes.',
+    buff: {
+      id: 'blast_bad_muzak_buff',
+      name: 'Bad Muzak Aura',
+      description:
+        'Aggressive smooth-jazz reverb lures monsters into the aisle and amplifies every occult sigh.',
+      durationMinutes: 10,
+      modifiers: {
+        combatPct: 5,
+        spellDamagePct: 20,
+      },
     },
   },
 
@@ -221,10 +263,33 @@ export const SKILLS: Record<string, SkillDef> = {
       itemDropPct: 15,
     },
   },
+  flash_fake_badge: {
+    id: 'flash_fake_badge',
+    name: 'Flash a Fake Badge',
+    playerClass: 'hustler',
+    unlockLevel: 8,
+    type: 'combat',
+    mpCost: 6,
+    description:
+      'Dual-Use: Up to 3 free 0-Minute skips per day against normal monsters, or staggers a Boss (1-round Stun + Marked).',
+    combat: {
+      attackKind: 'debuff',
+      stat: 'hustle',
+      element: 'neutral',
+      guaranteedHit: true,
+      freeSkipOrStaggerBoss: true,
+      maxDailyFreeSkips: 3,
+      stunChance: 100,
+      stunTurns: 1,
+      appliesMarked: true,
+      flavorHit:
+        'You flip open a laminated "REGIONAL ASSISTANT MANAGER" badge with absolute 1997 confidence!',
+    },
+  },
 };
 
 /**
- * Permanent class-flavored Mall Perks awarded on levels that do not unlock a new skill (Levels 3 and 5).
+ * Permanent class-flavored Mall Perks awarded on levels that do not unlock a new skill (Levels 3, 5, 7, and 9).
  */
 export const MALL_PERKS: Record<string, MallPerkDef> = {
   mall_perk_security_l3: {
@@ -251,6 +316,31 @@ export const MALL_PERKS: Record<string, MallPerkDef> = {
       maxHp: 3,
     },
   },
+  mall_perk_security_l7: {
+    id: 'mall_perk_security_l7',
+    name: 'Walkie-Talkie Shoulder Mic',
+    playerClass: 'security',
+    unlockLevel: 7,
+    description:
+      'Clips to your collar with a coiled black cord that snags on pretzel carts and commands hallway clearance.',
+    modifiers: {
+      guts: 2,
+      maxHp: 4,
+    },
+  },
+  mall_perk_security_l9: {
+    id: 'mall_perk_security_l9',
+    name: 'Three-Wheeled Patrol Cart Keys',
+    playerClass: 'security',
+    unlockLevel: 9,
+    description:
+      'An electric yellow mall cart with a squeaky horn and a crooked SECURITY magnet on the bumper.',
+    modifiers: {
+      guts: 2,
+      maxHp: 5,
+      armor: 1,
+    },
+  },
   mall_perk_goth_l3: {
     id: 'mall_perk_goth_l3',
     name: 'Hot Topic Stamp Card',
@@ -273,6 +363,31 @@ export const MALL_PERKS: Record<string, MallPerkDef> = {
     modifiers: {
       edge: 1,
       maxMp: 3,
+    },
+  },
+  mall_perk_goth_l7: {
+    id: 'mall_perk_goth_l7',
+    name: 'Tower Records Listening Booth Pass',
+    playerClass: 'goth',
+    unlockLevel: 7,
+    description:
+      'You permanently own the scratchy foam headphones in Aisle 4. Nobody interrupts your brood.',
+    modifiers: {
+      edge: 2,
+      maxMp: 4,
+    },
+  },
+  mall_perk_goth_l9: {
+    id: 'mall_perk_goth_l9',
+    name: 'Velvet Choker of Perpetual Indifference',
+    playerClass: 'goth',
+    unlockLevel: 9,
+    description:
+      'Bought with exact change in quarters. Absorbs fluorescent glare and channels it straight into static.',
+    modifiers: {
+      edge: 2,
+      maxMp: 5,
+      spellDamage: 2,
     },
   },
   mall_perk_hustler_l3: {
@@ -298,6 +413,32 @@ export const MALL_PERKS: Record<string, MallPerkDef> = {
       hustle: 1,
       maxHp: 2,
       critChance: 2,
+    },
+  },
+  mall_perk_hustler_l7: {
+    id: 'mall_perk_hustler_l7',
+    name: 'Food-Court Tip Jar Intuition',
+    playerClass: 'hustler',
+    unlockLevel: 7,
+    description:
+      'You can spot an unguarded quarter from three storefronts away and hear a markdown sticker peel.',
+    modifiers: {
+      hustle: 2,
+      maxHp: 3,
+      critChance: 2,
+    },
+  },
+  mall_perk_hustler_l9: {
+    id: 'mall_perk_hustler_l9',
+    name: 'Back-Door Delivery Manifesto',
+    playerClass: 'hustler',
+    unlockLevel: 9,
+    description:
+      'Every stock clerk assumes you are the regional district manager. Nobody ever checks your clipboard.',
+    modifiers: {
+      hustle: 2,
+      maxHp: 4,
+      dodgeChance: 3,
     },
   },
 };
