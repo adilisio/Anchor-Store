@@ -211,6 +211,17 @@ describe('Part B3: Staged Reveal Scene & 3-Phase Final Boss', () => {
       expect(state.beatenUp).toBe(true);
       expect(state.log.some((l) => l.message.includes('Strategy Hint:'))).toBe(true);
     }
+
+    // Losing to the final boss triggers Marlene's emergency supply drop and Rattled retry debuff
+    expect(state.finalBossLosses).toBe(1);
+    expect(state.inventory.security_trauma_kit).toBeGreaterThanOrEqual(2);
+    expect(state.inventory.fluorescent_static_tube).toBeGreaterThanOrEqual(1);
+    state.beatenUp = false;
+    state.hp = 260;
+    const retry = startCombat(state, 'management_office', 'the_wisher_boss', CONTENT);
+    expect(retry.ok).toBe(true);
+    expect(state.activeCombat!.enemy.maxHp).toBeLessThan(CONTENT.monsters.the_wisher_boss.maxHp);
+    expect(retry.messages.some((m) => m.includes('Rattled'))).toBe(true);
   });
 
   it('never skips final boss phases or the Phase 3 Surge heal even under massive overkill hits', () => {

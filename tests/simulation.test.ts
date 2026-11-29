@@ -11,7 +11,6 @@ import {
   checkNonCombatChoiceRequirement,
   consumeItem,
   craftRecipe,
-  createDevOfficeDoorState,
   createNewCharacter,
   deserializeState,
   equipItem,
@@ -19,6 +18,7 @@ import {
   getItemCount,
   getOrganCaps,
   getPrimeStat,
+  getSkillMpCost,
   listRecipesWithStatus,
   performCombatAction,
   performRollover,
@@ -348,7 +348,7 @@ function doOptimalPrep(state: GameState, targetZone: string): void {
     targetZone === 'management_office' &&
     state.playerClass === 'goth' &&
     state.learnedSkillIds.includes('blast_bad_muzak') &&
-    !state.buffs.some((b) => b.id === 'buff_bad_muzak') &&
+    !state.buffs.some((b) => b.id === 'blast_bad_muzak_buff') &&
     state.mp >= CONTENT.skills.blast_bad_muzak.mpCost + 12
   ) {
     castBuffSkill(state, 'blast_bad_muzak', CONTENT);
@@ -445,84 +445,137 @@ function chooseNonCombat(state: GameState): void {
   }
 }
 
-function fightOptimal(state: GameState): 'victory' | 'defeat' {
+interface FightReport {
+  outcome: 'victory' | 'defeat';
+  rounds: number;
+  sawPhase2: boolean;
+  sawPhase3: boolean;
+}
+
+function fightOptimalDetailed(state: GameState): FightReport {
   let safetyRounds = 0;
   let lastOutcome: 'ongoing' | 'victory' | 'defeat' | 'ran' = 'ongoing';
+  let sawPhase2 = false;
+  let sawPhase3 = false;
+
+  const recordPhases = () => {
+    const e = state.activeCombat?.enemy;
+    if (e?.bossPhase === 2) sawPhase2 = true;
+    if (e?.bossPhase === 3 || e?.bossHealedOnce) sawPhase3 = true;
+  };
+
   while (state.activeCombat && safetyRounds < 45) {
     safetyRounds++;
     const enemy = state.activeCombat.enemy;
     const derived = getDerivedStats(state, CONTENT);
+    recordPhases();
 
-    if (state.hp <= Math.max(8, derived.maxHp * 0.38)) {
+    const healThresh = enemy.isFinalBoss
+      ? Math.max(12, derived.maxHp * (state.playerClass === 'goth' ? 0.42 : 0.36))
+      : Math.max(8, derived.maxHp * 0.38);
+    if (state.hp <= healThresh) {
       if (getItemCount(state, 'security_trauma_kit') > 0) {
         lastOutcome = performCombatAction(state, { type: 'item', itemId: 'security_trauma_kit' }, CONTENT).data!.outcome;
+        recordPhases();
         continue;
       }
       if (getItemCount(state, 'mall_nurse_bandage') > 0) {
         lastOutcome = performCombatAction(state, { type: 'item', itemId: 'mall_nurse_bandage' }, CONTENT).data!.outcome;
+        recordPhases();
         continue;
       }
     }
 
-    if (
-      (enemy.element === 'cringe' || enemy.element === 'ac') &&
-      enemy.isBoss &&
-      getItemCount(state, 'fluorescent_static_tube') > 0
-    ) {
-      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'fluorescent_static_tube' }, CONTENT).data!.outcome;
-      continue;
+    // For final boss, prioritize cancelling telegraphed MK II Combo with a guaranteed or high-value Stun
+    if (enemy.isFinalBoss && enemy.bossTelegraphing && enemy.stunTurns === 0) {
+      if (
+        state.playerClass === 'hustler' &&
+        state.learnedSkillIds.includes('flash_fake_badge') &&
+        state.mp >= getSkillMpCost(CONTENT.skills.flash_fake_badge, derived.maxMp)
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'flash_fake_badge' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (getItemCount(state, 'fluorescent_static_tube') > 0) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'fluorescent_static_tube' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (
+        state.playerClass === 'security' &&
+        state.learnedSkillIds.includes('maglite_bonk') &&
+        state.mp >= getSkillMpCost(CONTENT.skills.maglite_bonk, derived.maxMp)
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'maglite_bonk' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
     }
-    if (
-      (enemy.element === 'grease' || enemy.element === 'perfume') &&
-      enemy.isBoss &&
-      getItemCount(state, 'industrial_degreaser_can') > 0
-    ) {
-      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'industrial_degreaser_can' }, CONTENT).data!.outcome;
-      continue;
-    }
-    if (
-      (enemy.element === 'static' || enemy.element === 'ac') &&
-      (enemy.isBoss || enemy.hp >= 36) &&
-      getItemCount(state, 'grease_grenade') > 0
-    ) {
-      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'grease_grenade' }, CONTENT).data!.outcome;
-      continue;
-    }
-    if (
-      (enemy.element === 'cringe' || enemy.element === 'ac') &&
-      (enemy.isBoss || enemy.hp >= 36) &&
-      getItemCount(state, 'static_capacitor') > 0
-    ) {
-      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'static_capacitor' }, CONTENT).data!.outcome;
-      continue;
-    }
-    if (
-      (enemy.isBoss || enemy.element === 'perfume') &&
-      enemy.element !== 'ac' &&
-      getItemCount(state, 'icee_slush_bomb') > 0 &&
-      enemy.hp > 14
-    ) {
-      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'icee_slush_bomb' }, CONTENT).data!.outcome;
-      continue;
-    }
-    if (
-      enemy.element === 'grease' &&
-      getItemCount(state, 'cologne_bomb') > 0 &&
-      enemy.hp > 14
-    ) {
-      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'cologne_bomb' }, CONTENT).data!.outcome;
-      continue;
+
+    // Against non-final bosses & normal mobs, elemental bombs are great value; against the final boss,
+    // class debuffs & high-scaling skills take priority over weak Tier 1/2 bombs.
+    if (!enemy.isFinalBoss) {
+      if (
+        (enemy.element === 'cringe' || enemy.element === 'ac') &&
+        enemy.isBoss &&
+        getItemCount(state, 'fluorescent_static_tube') > 0
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'fluorescent_static_tube' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (
+        (enemy.element === 'grease' || enemy.element === 'perfume') &&
+        enemy.isBoss &&
+        getItemCount(state, 'industrial_degreaser_can') > 0
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'industrial_degreaser_can' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (
+        (enemy.element === 'static' || enemy.element === 'ac') &&
+        (enemy.isBoss || enemy.hp >= 36) &&
+        getItemCount(state, 'grease_grenade') > 0
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'grease_grenade' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (
+        (enemy.element === 'cringe' || enemy.element === 'ac') &&
+        (enemy.isBoss || enemy.hp >= 36) &&
+        getItemCount(state, 'static_capacitor') > 0
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'static_capacitor' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (
+        (enemy.isBoss || enemy.element === 'perfume') &&
+        enemy.element !== 'ac' &&
+        getItemCount(state, 'icee_slush_bomb') > 0 &&
+        enemy.hp > 14
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'icee_slush_bomb' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
+      if (
+        enemy.element === 'grease' &&
+        getItemCount(state, 'cologne_bomb') > 0 &&
+        enemy.hp > 14
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'item', itemId: 'cologne_bomb' }, CONTENT).data!.outcome;
+        recordPhases();
+        continue;
+      }
     }
 
     if (state.playerClass === 'security') {
+      const caCost = getSkillMpCost(CONTENT.skills.citizens_arrest, derived.maxMp);
       if (
-        enemy.isFinalBoss &&
-        enemy.bossTelegraphing &&
-        state.learnedSkillIds.includes('maglite_bonk') &&
-        state.mp >= CONTENT.skills.maglite_bonk.mpCost
-      ) {
-        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'maglite_bonk' }, CONTENT).data!.outcome;
-      } else if (
         !enemy.cited &&
         state.learnedSkillIds.includes('write_a_citation') &&
         state.mp >= CONTENT.skills.write_a_citation.mpCost &&
@@ -532,7 +585,7 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
       } else if (
         (enemy.cited || enemy.stunTurns > 0) &&
         state.learnedSkillIds.includes('citizens_arrest') &&
-        state.mp >= CONTENT.skills.citizens_arrest.mpCost &&
+        state.mp >= caCost &&
         (enemy.isBoss || enemy.hp >= 45)
       ) {
         lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'citizens_arrest' }, CONTENT).data!.outcome;
@@ -550,9 +603,16 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
         lastOutcome = performCombatAction(state, { type: 'attack' }, CONTENT).data!.outcome;
       }
     } else if (state.playerClass === 'goth') {
+      const bvCost = getSkillMpCost(CONTENT.skills.backroom_void, derived.maxMp);
+      const bvWeakTurn =
+        !enemy.isFinalBoss ||
+        enemy.element === 'cringe' ||
+        enemy.element === 'ac' ||
+        enemy.element === 'grease';
       if (
         state.learnedSkillIds.includes('backroom_void') &&
-        state.mp >= CONTENT.skills.backroom_void.mpCost &&
+        state.mp >= bvCost &&
+        bvWeakTurn &&
         (enemy.isBoss || enemy.hp >= 65)
       ) {
         lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'backroom_void' }, CONTENT).data!.outcome;
@@ -572,9 +632,18 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
         lastOutcome = performCombatAction(state, { type: 'attack' }, CONTENT).data!.outcome;
       }
     } else {
+      const lsCost = getSkillMpCost(CONTENT.skills.liquidation_sale, derived.maxMp);
       if (
+        enemy.isFinalBoss &&
+        enemy.defShredPct === 0 &&
+        state.learnedSkillIds.includes('spritz_and_swipe') &&
+        state.mp >= CONTENT.skills.spritz_and_swipe.mpCost
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'spritz_and_swipe' }, CONTENT).data!.outcome;
+      } else if (
         enemy.isBoss &&
-        (enemy.bossTelegraphing || !enemy.marked) &&
+        !enemy.isFinalBoss &&
+        !enemy.marked &&
         state.learnedSkillIds.includes('flash_fake_badge') &&
         state.mp >= CONTENT.skills.flash_fake_badge.mpCost &&
         enemy.stunTurns === 0
@@ -582,7 +651,7 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
         lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'flash_fake_badge' }, CONTENT).data!.outcome;
       } else if (
         state.learnedSkillIds.includes('liquidation_sale') &&
-        state.mp >= CONTENT.skills.liquidation_sale.mpCost &&
+        state.mp >= lsCost &&
         (enemy.isBoss || enemy.hp >= 65)
       ) {
         lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'liquidation_sale' }, CONTENT).data!.outcome;
@@ -602,12 +671,22 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
         lastOutcome = performCombatAction(state, { type: 'attack' }, CONTENT).data!.outcome;
       }
     }
+    recordPhases();
   }
   expect(
     safetyRounds,
     `Stalled fight: cls=${state.playerClass} lvl=${state.level} zone=${state.activeCombat?.zoneId} enemy=${state.activeCombat?.enemy.monsterId}(${state.activeCombat?.enemy.element}, hp=${state.activeCombat?.enemy.hp}) wep=${state.equipment.weapon} mp=${state.mp}`,
   ).toBeLessThan(45);
-  return lastOutcome === 'victory' ? 'victory' : 'defeat';
+  return {
+    outcome: lastOutcome === 'victory' ? 'victory' : 'defeat',
+    rounds: safetyRounds,
+    sawPhase2,
+    sawPhase3,
+  };
+}
+
+function fightOptimal(state: GameState): 'victory' | 'defeat' {
+  return fightOptimalDetailed(state).outcome;
 }
 
 /**
@@ -696,6 +775,7 @@ function simulateRun(
   zoneStats: ZoneStats,
   ncTelemetry?: RunNcTelemetry,
   stopQuestId: 'thaw_the_thermostat' | 'crack_contraband_ring' | 'climb_the_tower' | 'dethrone_the_wisher' = 'dethrone_the_wisher',
+  stopAtOfficeDoor = false,
 ): GameState {
   const state = createNewCharacter(
     { name: `${policy}-${playerClass}`, playerClass, seed },
@@ -762,6 +842,10 @@ function simulateRun(
       }
       performRollover(state, CONTENT);
       continue;
+    }
+
+    if (stopAtOfficeDoor && targetZone === 'management_office') {
+      break;
     }
 
     const zoneQuestId = CONTENT.zones[targetZone]?.questId;
@@ -1150,54 +1234,62 @@ describe('Headless Full-Campaign Simulation (Zones 1-10): Optimal (5-7d) vs Casu
     });
   }
 
-  it('final boss first-attempt win rate: Optimal (with prep) 60-90%, Casual < 50% (30 trials/class)', () => {
+  it('final boss (30 real full-campaign seeds/class): Optimal wins in 8-16 rounds with all 3 phases & 60-90% 1st-attempt rate; Casual < 50%', () => {
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
     const trials = 30;
 
-    const bossResults: Array<{ cls: PlayerClass; optRate: number; casRate: number }> = [];
-    for (const cls of classes) {
+    const bossResults: Array<{
+      cls: PlayerClass;
+      optRate: number;
+      casRate: number;
+      medRounds: number;
+      minRounds: number;
+      maxRounds: number;
+      allSawP2: boolean;
+      allSawP3: boolean;
+    }> = [];
+
+    for (let cIdx = 0; cIdx < classes.length; cIdx++) {
+      const cls = classes[cIdx];
       let optWins = 0;
       let casWins = 0;
+      const optWinRounds: number[] = [];
+      let optSawP2 = 0;
+      let optSawP3 = 0;
+      let printedSample = false;
 
       for (let i = 0; i < trials; i++) {
-        // Optimal: Level 10 with late-game shop gear, Trauma Kits, elemental items, L8/L10 skills
-        const opt = createDevOfficeDoorState(CONTENT, cls);
-        opt.rngState = 61000 + i * 31;
-        opt.revealSeen = true;
-        if (cls === 'goth') {
-          castBuffSkill(opt, 'blast_bad_muzak', CONTENT);
-        }
-        startCombat(opt, 'management_office', 'the_wisher_boss', CONTENT);
-        const optOut = opt.activeCombat ? fightOptimal(opt) : 'defeat';
-        if (optOut === 'victory') optWins++;
+        const optSeed = 61000 + cIdx * 1000 + i * 31;
+        const casSeed = 71000 + cIdx * 1000 + i * 31;
 
-        // Casual: drop-only gear, L9/L10 stats, no shop consumables, basic/L1 combat
-        const cas = createNewCharacter({ name: `CasBoss-${cls}`, playerClass: cls, seed: 71000 + i * 31 }, CONTENT);
-        const prime = getPrimeStat(cls);
-        awardSubstats(
-          cas,
-          {
-            guts: prime === 'guts' ? 760 : 420,
-            edge: prime === 'edge' ? 760 : 420,
-            hustle: prime === 'hustle' ? 760 : 420,
-          },
-          CONTENT,
-        );
-        // Modest dropped late-game loadout (weapon + shirt + pants, no shop Trauma Kits or elemental bombs)
-        const dropGear =
-          cls === 'goth'
-            ? ['incense_censer_chain', 'velvet_wizard_hoodie', 'ultra_wide_jnco_fortress']
-            : cls === 'hustler'
-              ? ['barcode_scanner_blaster', 'hi_vis_dock_jacket', 'steel_toe_work_slacks']
-              : ['lava_lamp_flail', 'hi_vis_dock_jacket', 'steel_toe_work_slacks'];
-        cas.inventory = { mall_nurse_bandage: 2 };
-        for (const id of dropGear) {
-          cas.inventory[id] = 1;
-          equipItem(cas, id, CONTENT);
+        // Real full-campaign Optimal bot state right at the Management Office door
+        const opt = simulateRun(cls, optSeed, 'optimal', createZoneStats(), undefined, 'dethrone_the_wisher', true);
+        expect(opt.level).toBe(10);
+        expect(opt.openedShutters).toHaveLength(5);
+        expect(opt.quests.dethrone_the_wisher?.status).toBe('active');
+        if (!printedSample) {
+          printedSample = true;
+          const dOpt = getDerivedStats(opt, CONTENT);
+          console.log(
+            `[REAL OPT OFFICE ${cls}] day=${opt.day} mins=${opt.totalMinutesSpent} q=${opt.quarters} substats=${JSON.stringify(opt.substats)} stats=${JSON.stringify(dOpt.effectiveStats)} hp=${opt.hp}/${dOpt.maxHp} mp=${opt.mp}/${dOpt.maxMp} armor=${dOpt.armor} res=${JSON.stringify(dOpt.resistances)} eq=${JSON.stringify(opt.equipment)} kits=${getItemCount(opt, 'security_trauma_kit')}`,
+          );
         }
-        const dCas = getDerivedStats(cas, CONTENT);
-        cas.hp = dCas.maxHp;
-        cas.mp = dCas.maxMp;
+        opt.revealSeen = true;
+        startCombat(opt, 'management_office', 'the_wisher_boss', CONTENT);
+        const optReport = opt.activeCombat
+          ? fightOptimalDetailed(opt)
+          : { outcome: 'defeat' as const, rounds: 0, sawPhase2: false, sawPhase3: false };
+        if (optReport.outcome === 'victory') {
+          optWins++;
+          optWinRounds.push(optReport.rounds);
+          if (optReport.sawPhase2) optSawP2++;
+          if (optReport.sawPhase3) optSawP3++;
+        }
+
+        // Real full-campaign Casual drop-only bot state right at the Management Office door
+        const cas = simulateRun(cls, casSeed, 'casual', createZoneStats(), undefined, 'dethrone_the_wisher', true);
+        expect(cas.openedShutters).toHaveLength(5);
+        expect(cas.quests.dethrone_the_wisher?.status).toBe('active');
         cas.revealSeen = true;
         startCombat(cas, 'management_office', 'the_wisher_boss', CONTENT);
         const casOut = cas.activeCombat ? fightCasual(cas) : 'defeat';
@@ -1206,17 +1298,35 @@ describe('Headless Full-Campaign Simulation (Zones 1-10): Optimal (5-7d) vs Casu
 
       const optRate = optWins / trials;
       const casRate = casWins / trials;
+      const sortedRounds = [...optWinRounds].sort((a, b) => a - b);
+      const medRounds = sortedRounds.length ? median(sortedRounds) : 0;
+      const minRounds = sortedRounds[0] ?? 0;
+      const maxRounds = sortedRounds[sortedRounds.length - 1] ?? 0;
       console.log(
-        `[Final Boss 1st Attempt ${cls}] optimal=${(optRate * 100).toFixed(1)}% (${optWins}/${trials}) | casual=${(casRate * 100).toFixed(1)}% (${casWins}/${trials})`,
+        `[Final Boss Real-Campaign ${cls}] optWin=${(optRate * 100).toFixed(1)}% (${optWins}/${trials}) | rounds min=${minRounds} med=${medRounds} max=${maxRounds} | sawP2=${optSawP2}/${optWins} sawP3=${optSawP3}/${optWins} | casWin=${(casRate * 100).toFixed(1)}% (${casWins}/${trials})`,
       );
-      bossResults.push({ cls, optRate, casRate });
+      bossResults.push({
+        cls,
+        optRate,
+        casRate,
+        medRounds,
+        minRounds,
+        maxRounds,
+        allSawP2: optWins > 0 && optSawP2 === optWins,
+        allSawP3: optWins > 0 && optSawP3 === optWins,
+      });
     }
-    for (const { cls, optRate, casRate } of bossResults) {
-      expect(optRate, `Optimal ${cls} final boss 1st-attempt ${(optRate * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.60);
-      expect(optRate, `Optimal ${cls} final boss 1st-attempt ${(optRate * 100).toFixed(1)}%`).toBeLessThanOrEqual(0.90);
-      expect(casRate, `Casual ${cls} final boss 1st-attempt ${(casRate * 100).toFixed(1)}%`).toBeLessThan(0.50);
+
+    for (const r of bossResults) {
+      expect(r.optRate, `Optimal ${r.cls} final boss 1st-attempt ${(r.optRate * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.60);
+      expect(r.optRate, `Optimal ${r.cls} final boss 1st-attempt ${(r.optRate * 100).toFixed(1)}%`).toBeLessThanOrEqual(0.90);
+      expect(r.casRate, `Casual ${r.cls} final boss 1st-attempt ${(r.casRate * 100).toFixed(1)}%`).toBeLessThan(0.50);
+      expect(r.medRounds, `Optimal ${r.cls} median boss rounds=${r.medRounds}`).toBeGreaterThanOrEqual(8);
+      expect(r.medRounds, `Optimal ${r.cls} median boss rounds=${r.medRounds}`).toBeLessThanOrEqual(16);
+      expect(r.allSawP2, `Optimal ${r.cls} must see Phase 2 in 100% of wins`).toBe(true);
+      expect(r.allSawP3, `Optimal ${r.cls} must see Phase 3 + Surge heal in 100% of wins`).toBe(true);
     }
-  });
+  }, 30000);
 
   it('non-combat pity & variety: casual bot (30 seeds x 3 classes = 90 runs) sees >=75% early-NC runs and 15%-35% NC share in every zone (Zones 1-9)', () => {
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];

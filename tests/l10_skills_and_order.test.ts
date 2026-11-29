@@ -5,6 +5,8 @@ import {
   createDevZone7State,
   createNewCharacter,
   describeSkillFormula,
+  getDerivedStats,
+  getSkillMpCost,
   performCombatAction,
   startCombat,
 } from '../src/engine/index';
@@ -49,13 +51,17 @@ describe("Level 10 Skills (Citizen's Arrest, Backroom Void, Liquidation Sale) & 
 
     startCombat(goth, 'wishing_fountain', 'feral_pigeon_mob', CONTENT);
     goth.activeCombat!.enemy.hp = 5;
+    const derived = getDerivedStats(goth, CONTENT);
+    const fullCost = getSkillMpCost(CONTENT.skills.backroom_void, derived.maxMp);
+    expect(fullCost).toBeGreaterThan(CONTENT.skills.backroom_void.mpCost);
     const mpBefore = goth.mp;
     const res = performCombatAction(goth, { type: 'skill', skillId: 'backroom_void' }, CONTENT);
     expect(res.ok, res.error).toBe(true);
     expect(res.data?.outcome).toBe('victory');
     expect(res.messages.join(' ')).toContain('Overkill!');
-    // Cost 12 MP, refunded 6 MP -> net cost 6 MP
-    expect(goth.mp).toBe(mpBefore - 6);
+    // Refunds 50% of the Max-MP-scaled cost on overkill
+    const expectedRefund = Math.floor((fullCost * 50) / 100);
+    expect(goth.mp).toBe(mpBefore - fullCost + expectedRefund);
   });
 
   it('Hustler L10 Liquidation Sale fires a 3-hit guaranteed-crit barrage scaling with Quarters without spending Quarters', () => {
@@ -75,17 +81,17 @@ describe("Level 10 Skills (Citizen's Arrest, Backroom Void, Liquidation Sale) & 
 
     const rich = createNewCharacter({ name: 'VinceB', playerClass: 'hustler', seed: 1003 }, CONTENT);
     awardSubstats(rich, { guts: 405, edge: 405, hustle: 810 }, CONTENT);
-    rich.quarters = 300;
+    rich.quarters = 400;
     startCombat(rich, 'novelty_wing', 'lava_lamp_hierophant', CONTENT);
     rich.activeCombat!.enemy.hp = 800;
     rich.activeCombat!.enemy.maxHp = 800;
     const richRes = performCombatAction(rich, { type: 'skill', skillId: 'liquidation_sale' }, CONTENT);
     const richDmg = 800 - rich.activeCombat!.enemy.hp;
 
-    expect(richRes.messages.join(' ')).toContain('+20Q BONUS/HIT');
-    expect(richDmg).toBeGreaterThan(poorDmg + 45);
+    expect(richRes.messages.join(' ')).toContain('+15Q BONUS/HIT');
+    expect(richDmg).toBeGreaterThan(poorDmg + 30);
     // Quarters are NOT consumed
-    expect(rich.quarters).toBe(300);
+    expect(rich.quarters).toBe(400);
   });
 
   it('Dev Jump (a) leaves Quest 7 offer unseen so Marlene offer always precedes first Novelty Wing encounter', () => {
