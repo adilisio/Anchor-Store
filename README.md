@@ -4,6 +4,8 @@ A comedic, daily-turn browser RPG set inside a cursed suburban shopping mall fro
 
 This build covers **Zones 1–6 through Level 6** from [docs/GDD.md](docs/GDD.md): 3 playable classes (**Security**, **Goth**, **Hustler**) with Levels 1, 2, 4, and 6 skills; 6 sequential Mall Directory wings (**The Wishing Fountain**, **The Food Court**, **Department Store Ground Floor**, **Video Rental & Electronics**, **The Arcade & Neon Carpet**, and **Anchor Store Clearance Basement**) with 4 bosses and elemental prep gates; the Level 5 Service Corridor Organ Upgrade; full 10/10/10 Stomach/Liver/Jitters turn economy with cap-only nightcap overdrink lockout; Tier 1, Tier 2, and Tier 3 crafting; 2 shops; live paper-doll SVG hero equipment layers; and bespoke hand-drawn wobbly-ink SVG doodles for all 22 monsters and 6 wings.
 
+**Play online:** https://adilisio.github.io/Anchor-Store/ (auto-deploys from `main` via GitHub Actions)
+
 ## Quick Start
 
 ```bash
