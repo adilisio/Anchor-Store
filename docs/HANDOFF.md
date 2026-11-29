@@ -78,9 +78,9 @@ Whether this is finished is recorded in the "Session end state" section below.
    - The browser pane often doesn't draw, so drive it with `javascript_tool`: click `[data-action]` buttons and `.modal-card` overlays, and read the localStorage state.
 5. Push, then `gh run watch --repo adilisio/Anchor-Store`, then load the live URL.
 
-## Open questions for the owner (never answered)
-1. The note "King Brad should be a must until the end reveal" was read as: **keep him a mystery**. Is that right?
-2. The story was invented: Marlene, the people you help, and how Marlene knows him (he was fired after 11 days and still owes $4.50 for a locker key). Does the owner want changes?
+## Owner decisions (confirmed 2026-11-29)
+1. "King Brad should be a must until the end reveal" means **keep him a mystery** until the reveal. Confirmed.
+2. The invented story is approved as written: Marlene, the people you help, and how Marlene knows him (he was fired after 11 days and still owes $4.50 for a locker key).
 
 ## Ideas after M9
 - Rewind Booth: ascension / New Game+ (teased in-game as "coming soon").
