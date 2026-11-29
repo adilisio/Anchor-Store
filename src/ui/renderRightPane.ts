@@ -80,17 +80,26 @@ export function renderRightPane(
           .join('')}</ul>`
       : `<div><small>No loot yet. Go shake down a pigeon.</small></div>`;
 
-  // Active Buffs section
+  // Active Buffs section (inline plain-text effects + tap popover for phone legibility)
   const buffsHtml =
     state.buffs.length > 0
       ? state.buffs
           .map((b) => {
             const mods = formatModifiersSummary(b.modifiers).join(', ');
+            const effectLine = mods || b.description;
             return `
-              <div class="buff-row" title="${escapeHtml(mods || b.description)}">
-                <span>${escapeHtml(b.name)}</span>
-                <span>${b.remainingMinutes}m</span>
-              </div>
+              <button
+                type="button"
+                class="buff-row buff-btn"
+                data-action="inspect-buff"
+                data-buff-id="${escapeHtml(b.id)}"
+                aria-label="Inspect buff ${escapeHtml(b.name)}"
+              >
+                <span class="buff-text">
+                  <strong>${escapeHtml(b.name)}:</strong> ${escapeHtml(effectLine)}
+                </span>
+                <span class="buff-duration">${b.remainingMinutes}m</span>
+              </button>
             `;
           })
           .join('')

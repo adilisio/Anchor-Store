@@ -9,6 +9,9 @@ import {
   canConsumeItem,
   canRestAtFountain,
   checkBossRequirement,
+  describeCombatItemOneLiner,
+  describeSkillFormula,
+  describeSkillOneLiner,
   getDerivedStats,
   getEffectiveMonsterAttack,
   getEffectiveMonsterDefense,
@@ -29,7 +32,13 @@ import {
   formatModifiersSummary,
 } from './helpers';
 
-export type MainTab = 'directory' | 'inventory' | 'craft' | 'infodesk' | 'shop';
+export type MainTab =
+  | 'directory'
+  | 'inventory'
+  | 'skills'
+  | 'craft'
+  | 'infodesk'
+  | 'shop';
 
 export interface ResolutionBanner {
   kind: CombatOutcome | 'noncombat';
@@ -65,6 +74,7 @@ function renderNavTabs(activeTab: MainTab, inEncounter: boolean): string {
   const tabs: Array<{ id: MainTab; label: string }> = [
     { id: 'directory', label: 'Directory' },
     { id: 'inventory', label: 'Inventory' },
+    { id: 'skills', label: 'Skills' },
     { id: 'craft', label: 'Craft' },
     { id: 'infodesk', label: 'Info Desk' },
     { id: 'shop', label: 'Kiosk Shop' },
@@ -122,13 +132,25 @@ function renderCombatView(props: CenterViewProps): string {
         ${
           combatItems.length > 0
             ? combatItems
-                .map(
-                  ({ item, qty }) => `
-              <button class="btn-small btn-yellow" data-action="combat-item" data-item-id="${item.id}">
-                ${escapeHtml(item.name)} (x${qty})
-              </button>
-            `,
-                )
+                .map(({ item, qty }) => {
+                  const summary = describeCombatItemOneLiner(item);
+                  return `
+                    <div class="combat-item-group">
+                      <button class="btn-small btn-yellow combat-item-use-btn" data-action="combat-item" data-item-id="${item.id}">
+                        <span><strong>${escapeHtml(item.name)}</strong> (x${qty})</span>
+                        ${summary ? `<small class="btn-subline">${escapeHtml(summary)}</small>` : ''}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-small info-icon-btn"
+                        data-action="inspect-item"
+                        data-item-id="${item.id}"
+                        aria-label="Inspect ${escapeHtml(item.name)}"
+                        title="Full item details"
+                      >&#9432;</button>
+                    </div>
+                  `;
+                })
                 .join('')
             : `<span><em>No combat items in your pockets.</em></span>`
         }
@@ -140,16 +162,27 @@ function renderCombatView(props: CenterViewProps): string {
     .map((skill, idx) => {
       const keyNum = idx + 2;
       const canAfford = state.mp >= skill.mpCost;
+      const oneLiner = describeSkillOneLiner(skill);
       return `
-        <button
-          class="btn-primary"
-          data-action="combat-skill"
-          data-skill-id="${skill.id}"
-          ${canAfford ? '' : 'disabled'}
-          title="${escapeHtml(skill.description)}"
-        >
-          <span class="kbd">${keyNum}</span> ${escapeHtml(skill.name)} (${skill.mpCost} MP)
-        </button>
+        <div class="combat-skill-group">
+          <button
+            class="btn-primary combat-skill-btn"
+            data-action="combat-skill"
+            data-skill-id="${skill.id}"
+            ${canAfford ? '' : 'disabled'}
+          >
+            <span><span class="kbd">${keyNum}</span> ${escapeHtml(skill.name)} (${skill.mpCost} MP)</span>
+            <small class="btn-subline">${escapeHtml(oneLiner)}</small>
+          </button>
+          <button
+            type="button"
+            class="info-icon-btn"
+            data-action="inspect-skill"
+            data-skill-id="${skill.id}"
+            aria-label="Inspect ${escapeHtml(skill.name)}"
+            title="Full skill formula &amp; description"
+          >&#9432;</button>
+        </div>
       `;
     })
     .join('');
@@ -719,13 +752,25 @@ function renderInventoryTab(props: CenterViewProps): string {
                 : c.track === 'liver'
                   ? 'Booze'
                   : 'Buzz';
+            const organName =
+              c.track === 'stomach'
+                ? 'Stomach'
+                : c.track === 'liver'
+                  ? 'Liver'
+                  : 'Jitters';
             const extras: string[] = [
-              `${c.minutesMin}–${c.minutesMax} Min`,
-              `Size ${c.size} ${trackLabel}`,
+              `+${c.minutesMin}–${c.minutesMax} Min`,
+              `Cost: ${c.size} ${organName}`,
             ];
             if (c.healHp) extras.push(`+${c.healHp} HP`);
             if (c.healMp) extras.push(`+${c.healMp} MP`);
-            if (c.buff) extras.push(`${c.buff.name} (${c.buff.durationMinutes}m)`);
+
+            const buffEffectsText = c.buff
+              ? formatModifiersSummary(c.buff.modifiers).join(', ') || c.buff.description
+              : '';
+            const buffBoxHtml = c.buff
+              ? `<div class="consumable-buff-box"><strong>Buff:</strong> ${escapeHtml(c.buff.name)} (${c.buff.durationMinutes} Min) &mdash; ${escapeHtml(buffEffectsText)}</div>`
+              : '';
 
             const isPendingOverdrink = pendingOverdrinkItemId === item.id;
 
@@ -738,6 +783,7 @@ function renderInventoryTab(props: CenterViewProps): string {
                   </div>
                   <p class="item-row-desc">${escapeHtml(item.description)}</p>
                   <div class="mod-pills">${extras.map((e) => `<span class="tag">${escapeHtml(e)}</span>`).join('')}</div>
+                  ${buffBoxHtml}
                 </div>
                 <button
                   class="${check.willOverdrink ? 'btn-danger' : 'btn-yellow'} btn-small"
@@ -770,8 +816,11 @@ function renderInventoryTab(props: CenterViewProps): string {
   const miscHtml =
     combatAndIng.length > 0
       ? combatAndIng
-          .map(
-            ({ item, qty }) => `
+          .map(({ item, qty }) => {
+            const combatLine = item.combatEffect
+              ? describeCombatItemOneLiner(item)
+              : '';
+            return `
             <div class="item-row">
               <div class="item-row-info">
                 <div class="item-row-name">
@@ -779,10 +828,15 @@ function renderInventoryTab(props: CenterViewProps): string {
                   <span class="tag">${item.category}</span>
                 </div>
                 <p class="item-row-desc">${escapeHtml(item.description)}</p>
+                ${
+                  combatLine
+                    ? `<div class="mod-pills"><span class="tag teal">${escapeHtml(combatLine)}</span></div>`
+                    : ''
+                }
               </div>
             </div>
-          `,
-          )
+          `;
+          })
           .join('')
       : `<p><em>No combat items or ingredients yet.</em></p>`;
 
@@ -798,6 +852,49 @@ function renderInventoryTab(props: CenterViewProps): string {
 
     <div class="section-subhead">Combat Items &amp; Crafting Ingredients</div>
     <div class="item-list">${miscHtml}</div>
+  `;
+}
+
+function renderSkillsTab(props: CenterViewProps): string {
+  const { state, content } = props;
+  const derived = getDerivedStats(state, content);
+  const classSkills = Object.values(content.skills)
+    .filter((sk) => sk.playerClass === state.playerClass)
+    .sort((a, b) => a.unlockLevel - b.unlockLevel);
+
+  const cardsHtml = classSkills
+    .map((sk) => {
+      const unlocked = state.learnedSkillIds.includes(sk.id);
+      const formulaText = describeSkillFormula(sk, derived);
+      const statusBadge = unlocked
+        ? '<span class="tag teal">LEARNED</span>'
+        : `<span class="tag">Unlocks at Level ${sk.unlockLevel}</span>`;
+      const costBadge =
+        sk.type === 'combat'
+          ? `<span class="tag el-grease">${sk.mpCost} MP</span>`
+          : '<span class="tag">PASSIVE</span>';
+
+      return `
+        <div class="skill-card ${unlocked ? '' : 'locked'}">
+          <div class="item-row-name">
+            ${escapeHtml(sk.name)}
+            <span class="tag">Lvl ${sk.unlockLevel}</span>
+            ${costBadge}
+            ${statusBadge}
+          </div>
+          <p class="skill-formula"><strong>Effect:</strong> ${escapeHtml(formulaText)}</p>
+          <p class="item-row-desc"><em>${escapeHtml(sk.description)}</em></p>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="section-subhead">${formatClassName(state.playerClass)} Skills &amp; Formulas</div>
+    <p style="margin-top:0; font-size:12.5px;">
+      Every skill for your class, generated directly from live combat &amp; stat rules. New skills unlock automatically as you level up.
+    </p>
+    <div class="item-list">${cardsHtml}</div>
   `;
 }
 
@@ -1156,18 +1253,25 @@ function renderShopTab(props: CenterViewProps): string {
             }
             pills.push(...formatModifiersSummary(item.equipment.modifiers));
           } else if (item.consumable) {
-            pills.push(`${item.consumable.minutesMin}–${item.consumable.minutesMax}m`);
-            pills.push(`Size ${item.consumable.size}`);
+            const organName =
+              item.consumable.track === 'stomach'
+                ? 'Stomach'
+                : item.consumable.track === 'liver'
+                  ? 'Liver'
+                  : 'Jitters';
+            pills.push(`+${item.consumable.minutesMin}–${item.consumable.minutesMax} Min`);
+            pills.push(`Cost: ${item.consumable.size} ${organName}`);
             if (item.consumable.healHp) pills.push(`+${item.consumable.healHp} HP`);
             if (item.consumable.healMp) pills.push(`+${item.consumable.healMp} MP`);
-          } else if (item.combatEffect) {
-            if (item.combatEffect.damage) {
+            if (item.consumable.buff) {
+              const bMods = formatModifiersSummary(item.consumable.buff.modifiers).join(', ');
               pills.push(
-                `${item.combatEffect.damage} ${formatElementLabel(item.combatEffect.damageElement ?? 'neutral')} Dmg`,
+                `Buff ${item.consumable.buff.name} (${item.consumable.buff.durationMinutes}m): ${bMods || item.consumable.buff.description}`,
               );
             }
-            if (item.combatEffect.healHp) pills.push(`+${item.combatEffect.healHp} HP`);
-            if (item.combatEffect.healMp) pills.push(`+${item.combatEffect.healMp} MP`);
+          } else if (item.combatEffect) {
+            const summary = describeCombatItemOneLiner(item);
+            if (summary) pills.push(summary);
           }
 
           return `
@@ -1222,6 +1326,8 @@ export function renderCenterViewport(props: CenterViewProps): string {
     bodyHtml = renderResolutionView(props);
   } else if (activeTab === 'inventory') {
     bodyHtml = renderInventoryTab(props);
+  } else if (activeTab === 'skills') {
+    bodyHtml = renderSkillsTab(props);
   } else if (activeTab === 'craft') {
     bodyHtml = renderCraftTab(props);
   } else if (activeTab === 'infodesk') {

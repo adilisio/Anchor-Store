@@ -1,6 +1,12 @@
 import { INFO_DESK_NPC } from '../content/index';
 import type { ContentRegistry, DialogueLine, SkillDef } from '../content/types';
-import { getDerivedStats, type GameState } from '../engine/index';
+import {
+  describeCombatItemOneLiner,
+  describeModifiersPlain,
+  describeSkillFormula,
+  getDerivedStats,
+  type GameState,
+} from '../engine/index';
 import { renderHeroSvg } from './art/heroSvg';
 import { renderInfoDeskClerkSvg, renderLevelUpBurstSvg } from './art/npcSvg';
 import { escapeHtml } from './helpers';
@@ -8,6 +14,11 @@ import {
   renderCampaignEndScreen,
   renderNewMonsterCardBody,
 } from './renderCenter';
+
+export type InfoPopover =
+  | { kind: 'buff'; buffId: string }
+  | { kind: 'skill'; skillId: string }
+  | { kind: 'item'; itemId: string };
 
 export interface LevelUpStatSnapshot {
   maxHp: number;
@@ -269,6 +280,7 @@ export function renderOverlayModal(
                     ${escapeHtml(sk.name)}
                     ${sk.mpCost > 0 ? `<span class="tag teal">${sk.mpCost} MP</span>` : '<span class="tag">PASSIVE</span>'}
                   </div>
+                  <p class="item-row-desc"><strong>Effect:</strong> ${escapeHtml(describeSkillFormula(sk, derived))}</p>
                   <p class="item-row-desc">${escapeHtml(sk.description)}</p>
                   <p class="item-row-desc" style="margin-top:4px;"><strong>${escapeHtml(getSkillTryItHint(sk))}</strong></p>
                 </div>
@@ -405,6 +417,97 @@ export function renderOverlayModal(
     <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Campaign Complete" data-action="dismiss-overlay">
       <div class="modal-card modal-card-wide" data-modal-content="true">
         ${renderCampaignEndScreen(state, content)}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Renders a lightweight tap-dismissable detail popover for Buffs, Combat Skills, and Combat Items.
+ */
+export function renderInfoPopover(
+  popover: InfoPopover,
+  state: GameState,
+  content: ContentRegistry,
+): string {
+  const derived = getDerivedStats(state, content);
+
+  if (popover.kind === 'buff') {
+    const buff = state.buffs.find((b) => b.id === popover.buffId);
+    if (!buff) return '';
+    const effects = describeModifiersPlain(buff.modifiers);
+    return `
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Buff Details" data-action="dismiss-popover">
+        <div class="modal-card popover-card" data-modal-content="true">
+          <div class="pane-heading" style="margin-bottom:8px;">
+            <span>ACTIVE BUFF DETAILS</span>
+            <span class="tag teal">${buff.remainingMinutes} Min left</span>
+          </div>
+          <h3 style="margin:4px 0 6px;">${escapeHtml(buff.name)}</h3>
+          <div class="case-file-card" style="margin-bottom:8px;">
+            <strong>Active Effects:</strong> ${escapeHtml(effects.join(', ') || buff.description)}
+          </div>
+          <p style="margin:0; font-size:13px;">${escapeHtml(buff.description)}</p>
+          <div class="modal-actions">
+            <button class="btn-primary" data-action="dismiss-popover">
+              Close (<span class="kbd">Space</span> / <span class="kbd">Esc</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (popover.kind === 'skill') {
+    const sk = content.skills[popover.skillId];
+    if (!sk) return '';
+    const learned = state.learnedSkillIds.includes(sk.id);
+    return `
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Skill Details" data-action="dismiss-popover">
+        <div class="modal-card popover-card" data-modal-content="true">
+          <div class="pane-heading" style="margin-bottom:8px;">
+            <span>SKILL REFERENCE</span>
+            <span class="tag ${sk.mpCost > 0 ? 'teal' : ''}">${sk.mpCost > 0 ? `${sk.mpCost} MP` : 'PASSIVE'}</span>
+          </div>
+          <h3 style="margin:4px 0 6px;">${escapeHtml(sk.name)} <span class="tag">Lvl ${sk.unlockLevel}</span></h3>
+          <div class="case-file-card" style="margin-bottom:8px;">
+            <strong>Formula:</strong> ${escapeHtml(describeSkillFormula(sk, derived))}
+          </div>
+          <p style="margin:0 0 6px; font-size:13px;">${escapeHtml(sk.description)}</p>
+          ${!learned ? `<p style="margin:0; font-size:12px;"><em>Unlocks automatically at Level ${sk.unlockLevel}.</em></p>` : ''}
+          <div class="modal-actions">
+            <button class="btn-primary" data-action="dismiss-popover">
+              Close (<span class="kbd">Space</span> / <span class="kbd">Esc</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const item = content.items[popover.itemId];
+  if (!item) return '';
+  const effectText = item.combatEffect
+    ? describeCombatItemOneLiner(item)
+    : item.description;
+  const qty = state.inventory[item.id] ?? 0;
+  return `
+    <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Combat Item Details" data-action="dismiss-popover">
+      <div class="modal-card popover-card" data-modal-content="true">
+        <div class="pane-heading" style="margin-bottom:8px;">
+          <span>COMBAT ITEM DETAILS</span>
+          <span class="tag">Owned: ${qty}</span>
+        </div>
+        <h3 style="margin:4px 0 6px;">${escapeHtml(item.name)}</h3>
+        <div class="case-file-card" style="margin-bottom:8px;">
+          <strong>Combat Effect:</strong> ${escapeHtml(effectText)}
+        </div>
+        <p style="margin:0; font-size:13px;">${escapeHtml(item.description)}</p>
+        <div class="modal-actions">
+          <button class="btn-primary" data-action="dismiss-popover">
+            Close (<span class="kbd">Space</span> / <span class="kbd">Esc</span>)
+          </button>
+        </div>
       </div>
     </div>
   `;

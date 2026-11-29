@@ -51,7 +51,9 @@ export function formatModifiersSummary(mod: StatModifiers): string[] {
   if (mod.hustlePct) parts.push(`+${mod.hustlePct}% Hustle`);
   if (mod.armor) parts.push(`+${mod.armor} Armor`);
   if (mod.maxHp) parts.push(`+${mod.maxHp} Max HP`);
+  if (mod.maxHpPct) parts.push(`+${mod.maxHpPct}% Max HP`);
   if (mod.maxMp) parts.push(`+${mod.maxMp} Max MP`);
+  if (mod.maxMpPct) parts.push(`+${mod.maxMpPct}% Max MP`);
   if (mod.initiative) parts.push(`+${mod.initiative} Init`);
   if (mod.critChance) parts.push(`+${mod.critChance}% Crit`);
   if (mod.dodgeChance) parts.push(`+${mod.dodgeChance}% Dodge`);
@@ -60,6 +62,8 @@ export function formatModifiersSummary(mod: StatModifiers): string[] {
   if (mod.spellDamagePct) parts.push(`+${mod.spellDamagePct}% Spell Dmg`);
   if (mod.quartersPct) parts.push(`+${mod.quartersPct}% Quarters`);
   if (mod.itemDropPct) parts.push(`+${mod.itemDropPct}% Drops`);
+  if (mod.nonCombatPct) parts.push(`+${mod.nonCombatPct}% Non-Combats`);
+  if (mod.combatPct) parts.push(`+${mod.combatPct}% Combats`);
   if (mod.resistances) {
     for (const [el, val] of Object.entries(mod.resistances)) {
       if (val) parts.push(`+${val} ${formatElementLabel(el as Element)} Res`);

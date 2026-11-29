@@ -1,11 +1,14 @@
 import type {
   ContentRegistry,
   Element,
+  ItemDef,
   MallElement,
   MonsterDef,
+  SkillDef,
+  StatModifiers,
 } from '../content/types';
 import { SeededRng } from './rng';
-import type { ActionResult, CombatEnemyState, GameState } from './state';
+import type { ActionResult, CombatEnemyState, DerivedStats, GameState } from './state';
 import {
   addItem,
   addOrRefreshBuff,
@@ -217,6 +220,223 @@ export function getMonsterPracticalHint(monster: MonsterDef): string {
         ? 'High defense — skills or weakness attacks cut right through.'
         : `Avoid attacking with ${elName}.`;
   return `Weak to ${weakNames} (2x dmg); resists ${elName} to 1. ${tactic}`;
+}
+
+function formatStatTitle(stat: 'guts' | 'edge' | 'hustle'): string {
+  return stat === 'guts' ? 'Guts' : stat === 'edge' ? 'Edge' : 'Hustle';
+}
+
+/**
+ * Formats StatModifiers into plain, human-readable strings from the same data the engine uses.
+ */
+export function describeModifiersPlain(mod: StatModifiers): string[] {
+  const parts: string[] = [];
+  if (mod.guts) parts.push(`${mod.guts > 0 ? '+' : ''}${mod.guts} Guts`);
+  if (mod.edge) parts.push(`${mod.edge > 0 ? '+' : ''}${mod.edge} Edge`);
+  if (mod.hustle) parts.push(`${mod.hustle > 0 ? '+' : ''}${mod.hustle} Hustle`);
+  if (mod.gutsPct) parts.push(`+${mod.gutsPct}% Guts`);
+  if (mod.edgePct) parts.push(`+${mod.edgePct}% Edge`);
+  if (mod.hustlePct) parts.push(`+${mod.hustlePct}% Hustle`);
+  if (mod.maxHp) parts.push(`+${mod.maxHp} Max HP`);
+  if (mod.maxHpPct) parts.push(`+${mod.maxHpPct}% Max HP`);
+  if (mod.maxMp) parts.push(`+${mod.maxMp} Max MP`);
+  if (mod.maxMpPct) parts.push(`+${mod.maxMpPct}% Max MP`);
+  if (mod.armor) parts.push(`+${mod.armor} Armor`);
+  if (mod.initiative) parts.push(`+${mod.initiative} Init`);
+  if (mod.critChance) parts.push(`+${mod.critChance}% Crit`);
+  if (mod.dodgeChance) parts.push(`+${mod.dodgeChance}% Dodge`);
+  if (mod.flatDamage) parts.push(`+${mod.flatDamage} Flat Dmg`);
+  if (mod.spellDamage) parts.push(`+${mod.spellDamage} Spell Dmg`);
+  if (mod.spellDamagePct) parts.push(`+${mod.spellDamagePct}% Spell Dmg`);
+  if (mod.quartersPct) parts.push(`+${mod.quartersPct}% Quarters`);
+  if (mod.itemDropPct) parts.push(`+${mod.itemDropPct}% Item Drops`);
+  if (mod.nonCombatPct) parts.push(`+${mod.nonCombatPct}% Non-Combats`);
+  if (mod.combatPct) parts.push(`+${mod.combatPct}% Combats`);
+  if (mod.resistances) {
+    for (const [el, val] of Object.entries(mod.resistances)) {
+      if (val) parts.push(`+${val} ${formatElementTitle(el as Element)} Res`);
+    }
+  }
+  return parts;
+}
+
+/**
+ * Generates a plain-number skill formula description directly from SkillDef fields
+ * (matching performCombatAction and getDerivedStats so descriptions can never go stale).
+ */
+export function describeSkillFormula(
+  skill: SkillDef,
+  derived?: DerivedStats,
+): string {
+  if (skill.type === 'passive') {
+    const parts: string[] = [];
+    if (skill.unlocksCraftTrack) {
+      const trackName =
+        skill.unlocksCraftTrack === 'stomach'
+          ? 'Food (Stomach)'
+          : skill.unlocksCraftTrack === 'liver'
+            ? 'Booze (Liver)'
+            : skill.unlocksCraftTrack === 'jitters'
+              ? 'Buzz (Jitters)'
+              : skill.unlocksCraftTrack;
+      const maxTier = skill.unlocksCraftMaxTier ?? 2;
+      parts.push(
+        maxTier >= 3
+          ? `Unlocks Tier 2 and Tier 3 ${trackName} crafting recipes.`
+          : `Unlocks Tier ${maxTier} ${trackName} crafting recipes.`,
+      );
+    }
+    if (skill.passiveModifiers) {
+      const mods = describeModifiersPlain(skill.passiveModifiers);
+      if (mods.length > 0) {
+        parts.push(`Always active: ${mods.join(', ')}.`);
+      }
+    }
+    return parts.join(' ') || skill.description;
+  }
+
+  const spec = skill.combat;
+  if (!spec) return skill.description;
+
+  const statName = formatStatTitle(spec.stat);
+  const elName = formatElementTitle(spec.element);
+  const clauses: string[] = [];
+
+  if (spec.attackKind === 'spell') {
+    const scale = spec.statScaling ?? 1.2;
+    const flat = spec.flatDamage ?? 0;
+    const mult = spec.damageMultiplier ?? 1;
+    const flatStr = flat > 0 ? ` + ${flat}` : '';
+    const multStr = mult !== 1 ? ` × ${mult}` : '';
+    let estStr = '';
+    if (derived) {
+      const raw =
+        (Math.max(1, derived.effectiveStats[spec.stat] * scale) +
+          flat +
+          derived.spellDamage) *
+        (1 + derived.spellDamagePct / 100) *
+        mult;
+      estStr = ` (~${Math.max(1, Math.round(raw))} dmg now)`;
+    }
+    const hitPrefix = spec.guaranteedHit !== false ? 'Guaranteed hit. ' : '';
+    clauses.push(
+      `${hitPrefix}Deals (${scale} × ${statName}${flatStr} + Spell Dmg)${multStr} ${elName} damage${estStr}.`,
+    );
+  } else if (spec.attackKind === 'melee' || spec.attackKind === 'ranged') {
+    const mult = spec.damageMultiplier ?? 1;
+    const flat = spec.flatDamage ?? 0;
+    const flatStr = flat > 0 ? ` + ${flat}` : '';
+    const multStr = mult !== 1 ? `${mult} × ` : '';
+    const hitPrefix = spec.guaranteedHit ? 'Guaranteed hit. ' : '';
+    const kindLabel = spec.attackKind === 'ranged' ? 'ranged' : 'melee';
+    clauses.push(
+      `${hitPrefix}Deals ${multStr}(${statName} − Def + Weapon${flatStr}) ${elName} ${kindLabel} damage.`,
+    );
+  } else if (spec.attackKind === 'debuff') {
+    clauses.push(spec.guaranteedHit !== false ? 'Guaranteed debuff.' : 'Debuff skill.');
+  }
+
+  if (spec.stunChance && spec.stunChance > 0) {
+    const turns = spec.stunTurns ?? 1;
+    clauses.push(`${spec.stunChance}% chance to Stun for ${turns} round${turns === 1 ? '' : 's'}.`);
+  }
+  if (spec.inflictsCited) {
+    clauses.push('Inflicts Cited (−25% enemy Attack & Defense for the rest of combat).');
+  }
+  if (spec.blindTurns && spec.blindTurns > 0) {
+    clauses.push(`Blinds enemy (−20% hit chance for ${spec.blindTurns} rounds).`);
+  }
+  if (spec.appliesMarked) {
+    clauses.push('Applies Marked (+50% damage on your next hit).');
+  }
+  if (spec.defShredPct && spec.defShredPct > 0) {
+    clauses.push(`Reduces enemy Defense by ${spec.defShredPct}% for the rest of combat.`);
+  }
+  if (spec.bleed) {
+    let dotNow = '';
+    if (derived) {
+      const dot = Math.max(
+        1,
+        Math.round(spec.bleed.baseDamage + derived.effectiveStats.edge * spec.bleed.edgeScaling),
+      );
+      dotNow = ` (~${dot}/round now)`;
+    }
+    clauses.push(
+      `Inflicts Bleed: ${spec.bleed.baseDamage} + ${spec.bleed.edgeScaling} × Edge dmg/round for ${spec.bleed.turns} rounds${dotNow}.`,
+    );
+  }
+  if (spec.stealsLoot) {
+    clauses.push('Steals bonus Quarters or an unrolled item drop (once per fight).');
+  }
+
+  return clauses.join(' ');
+}
+
+/**
+ * Compact one-line summary for combat skill buttons.
+ */
+export function describeSkillOneLiner(skill: SkillDef): string {
+  const spec = skill.combat;
+  if (!spec) {
+    return skill.passiveModifiers
+      ? describeModifiersPlain(skill.passiveModifiers).join(', ')
+      : skill.description;
+  }
+  const statName = formatStatTitle(spec.stat);
+  const elName = formatElementTitle(spec.element);
+  const bits: string[] = [];
+
+  if (spec.attackKind === 'spell') {
+    const scale = spec.statScaling ?? 1.2;
+    const flat = spec.flatDamage ? `+${spec.flatDamage}` : '';
+    bits.push(`${scale}×${statName}${flat} ${elName}`);
+  } else if (spec.attackKind === 'melee' || spec.attackKind === 'ranged') {
+    const mult = spec.damageMultiplier && spec.damageMultiplier !== 1 ? `${spec.damageMultiplier}×` : '';
+    const flat = spec.flatDamage ? `+${spec.flatDamage}` : '';
+    bits.push(`${mult}${statName}${flat} ${elName}`);
+  }
+  if (spec.stunChance) bits.push(`${spec.stunChance}% Stun`);
+  if (spec.inflictsCited) bits.push('Cited (-25% ATK/DEF)');
+  if (spec.blindTurns) bits.push(`Blind ${spec.blindTurns}t`);
+  if (spec.appliesMarked) bits.push('Mark +50%');
+  if (spec.defShredPct) bits.push(`-${spec.defShredPct}% DEF`);
+  if (spec.bleed) bits.push(`Bleed ${spec.bleed.turns}t`);
+  if (spec.stealsLoot) bits.push('Steal');
+
+  return bits.join(' • ');
+}
+
+/**
+ * Generates a plain-text combat item effect summary directly from item.combatEffect.
+ */
+export function describeCombatItemOneLiner(item: ItemDef): string {
+  const fx = item.combatEffect;
+  if (!fx) return '';
+  const bits: string[] = [];
+  if (fx.damage && fx.damage > 0) {
+    const el = fx.damageElement ?? 'neutral';
+    const elLabel = formatElementTitle(el);
+    if (el !== 'neutral') {
+      const strongVs = (Object.keys(ELEMENT_WEAKNESSES) as MallElement[])
+        .filter((def) => ELEMENT_WEAKNESSES[def].includes(el))
+        .map(formatElementTitle)
+        .join(' & ');
+      bits.push(`${fx.damage} ${elLabel} dmg (2x vs ${strongVs})`);
+    } else {
+      bits.push(`${fx.damage} Neutral dmg`);
+    }
+  }
+  if (fx.healHp) bits.push(`+${fx.healHp} HP`);
+  if (fx.healMp) bits.push(`+${fx.healMp} MP`);
+  if (fx.stunTurns) bits.push(`Stun ${fx.stunTurns}t`);
+  if (fx.blindTurns) bits.push(`Blind ${fx.blindTurns}t`);
+  if (fx.inflictsCited) bits.push('Cited (-25% ATK/DEF)');
+  if (fx.appliesMarked) bits.push('Mark (+50% next)');
+  if (fx.buff) {
+    const mods = describeModifiersPlain(fx.buff.modifiers).join(', ');
+    bits.push(`${fx.buff.name} (${fx.buff.durationMinutes}m): ${mods}`);
+  }
+  return bits.join(' • ');
 }
 
 function executeMonsterAttack(

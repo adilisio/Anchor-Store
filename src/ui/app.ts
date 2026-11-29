@@ -32,7 +32,9 @@ import {
 import {
   OverlayQueue,
   decideModalKeydown,
+  renderInfoPopover,
   renderOverlayModal,
+  type InfoPopover,
   type LevelUpStatSnapshot,
   type OverlayItem,
 } from './overlayQueue';
@@ -59,6 +61,7 @@ export class AnchorStoreApp {
   private showCampaignEndScreen = false;
   private campaignEndShownOnce = false;
   private overlayQueue = new OverlayQueue();
+  private activePopover: InfoPopover | null = null;
   private devMode = isDevUrlEnabled();
   private lastPlayedLevelUpKey: string | null = null;
 
@@ -131,18 +134,22 @@ export class AnchorStoreApp {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-    // Modal input capture: overlays & dialogs swallow all game shortcuts (Space/Enter never fires Adventure Again)
+    // Modal input capture: overlays, info popovers & dialogs swallow all game shortcuts
     const modalDecision = decideModalKeydown(
       e.key,
-      this.overlayQueue.isOpen(),
+      this.activePopover !== null || this.overlayQueue.isOpen(),
       this.pendingOverdrinkItemId !== null || this.confirmNewRun,
     );
     if (modalDecision.blockGameInput) {
       if (modalDecision.dismissOverlay) {
         e.preventDefault();
         e.stopPropagation();
-        this.overlayQueue.dismiss();
-        this.maybePlayOverlayAudio();
+        if (this.activePopover !== null) {
+          this.activePopover = null;
+        } else {
+          this.overlayQueue.dismiss();
+          this.maybePlayOverlayAudio();
+        }
         this.render();
       } else if (modalDecision.cancelDialog) {
         e.preventDefault();
@@ -262,6 +269,39 @@ export class AnchorStoreApp {
       this.overlayQueue.dismiss();
       this.maybePlayOverlayAudio();
       this.render();
+      return;
+    }
+
+    if (action === 'dismiss-popover') {
+      this.activePopover = null;
+      this.render();
+      return;
+    }
+
+    if (action === 'inspect-buff') {
+      const buffId = el.dataset.buffId;
+      if (buffId) {
+        this.activePopover = { kind: 'buff', buffId };
+        this.render();
+      }
+      return;
+    }
+
+    if (action === 'inspect-skill') {
+      const skillId = el.dataset.skillId;
+      if (skillId) {
+        this.activePopover = { kind: 'skill', skillId };
+        this.render();
+      }
+      return;
+    }
+
+    if (action === 'inspect-item') {
+      const itemId = el.dataset.itemId;
+      if (itemId) {
+        this.activePopover = { kind: 'item', itemId };
+        this.render();
+      }
       return;
     }
 
@@ -773,14 +813,16 @@ export class AnchorStoreApp {
     }
 
     const activeOverlay = this.overlayQueue.current();
-    const overlayHtml = activeOverlay
-      ? renderOverlayModal(
-          activeOverlay,
-          this.state,
-          CONTENT,
-          Math.max(0, this.overlayQueue.size() - 1),
-        )
-      : '';
+    const overlayHtml = this.activePopover
+      ? renderInfoPopover(this.activePopover, this.state, CONTENT)
+      : activeOverlay
+        ? renderOverlayModal(
+            activeOverlay,
+            this.state,
+            CONTENT,
+            Math.max(0, this.overlayQueue.size() - 1),
+          )
+        : '';
 
     this.root.innerHTML = `
       ${renderGlobalSvgDefs()}
