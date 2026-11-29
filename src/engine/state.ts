@@ -935,3 +935,154 @@ export function deserializeState(json: string): GameState {
   }
   return migrateState(parsed);
 }
+
+/**
+ * Dev-only helper (?dev=1): constructs a prepared Level 6 save with Zones 1-6 unlocked,
+ * Quests 1-5 completed (with 5 Case File clues), and The Lockbox Thermostat Warden
+ * guaranteed to spawn on the next Adventure in Clearance Basement.
+ */
+export function createDevLateGameState(
+  content: ContentRegistry,
+  playerClass: PlayerClass = 'security',
+): GameState {
+  const state = createNewCharacter(
+    {
+      name: 'DevTester',
+      playerClass,
+      seed: 199706,
+      autoAcceptQuests: false,
+    },
+    content,
+  );
+
+  const prime = getPrimeStat(playerClass);
+  awardSubstats(
+    state,
+    {
+      guts: prime === 'guts' ? 255 : 130,
+      edge: prime === 'edge' ? 255 : 130,
+      hustle: prime === 'hustle' ? 255 : 130,
+    },
+    content,
+  );
+
+  state.day = 3;
+  state.minutes = 30;
+  state.totalMinutesSpent = 215;
+  state.quarters = 180;
+  state.unlockedZoneIds = [
+    'wishing_fountain',
+    'food_court',
+    'dept_store',
+    'video_rental',
+    'the_arcade',
+    'clearance_basement',
+  ];
+
+  // Mark Level 5 Organ Upgrade taken
+  const upgradeTrack: OrganTrack =
+    playerClass === 'security'
+      ? 'stomach'
+      : playerClass === 'hustler'
+        ? 'liver'
+        : 'jitters';
+  applyOrganUpgrade(state, upgradeTrack, 3);
+  state.organUpgradeChosen = upgradeTrack;
+  state.completedNonCombatIds.push('propped_service_door');
+
+  // Unlock Feral Mall Pigeon at 10 lb
+  unlockCompanion(state, 'feral_mall_pigeon', content);
+  if (state.companions.feral_mall_pigeon) {
+    state.companions.feral_mall_pigeon.xp = 18;
+    state.companions.feral_mall_pigeon.weight = 10;
+  }
+
+  // Mark quests 1-5 completed and populate their Case File clues & clue items
+  const priorQuests = [
+    'clear_the_drain',
+    'break_sample_cartel',
+    'spritzer_gauntlet',
+    'rewind_cursed_tape',
+    'beat_the_high_score',
+  ];
+  for (const qId of priorQuests) {
+    const def = content.quests[qId];
+    if (!def) continue;
+    state.quests[qId] = {
+      questId: qId,
+      status: 'completed',
+      progress: def.targetProgress,
+      bossDefeated: Boolean(def.bossMonsterId),
+    };
+    if (def.clue) {
+      if (content.items[def.clue.itemId]) {
+        addItem(state, def.clue.itemId, 1);
+      }
+      state.caseFileEntries.push({
+        id: `clue_${def.id}`,
+        questId: def.id,
+        title: def.clue.title,
+        clue: def.clue.summary,
+        clueItemId: def.clue.itemId,
+        discoveredDay: 2,
+      });
+    }
+  }
+
+  // Set Thaw the Thermostat ready for The Lockbox Thermostat Warden spawn
+  const finalQuest = content.quests.thaw_the_thermostat;
+  if (finalQuest) {
+    state.quests.thaw_the_thermostat = {
+      questId: 'thaw_the_thermostat',
+      status: 'active',
+      progress: finalQuest.targetProgress,
+      bossDefeated: false,
+    };
+  }
+
+  // Mark regular monsters seen (leave thermostat_warden unseen so its NEW! card fires on spawn)
+  for (const m of Object.values(content.monsters)) {
+    if (m.id !== 'thermostat_warden') {
+      state.seenMonsterIds.push(m.id);
+      state.defeatedCounts[m.id] = m.isBoss ? 1 : 4;
+    }
+  }
+
+  // Equip Basement-ready loadout (+11 A/C Res) + boss keys + combat supplies
+  const classWeapon =
+    playerClass === 'goth'
+      ? 'crt_degaussing_wand'
+      : playerClass === 'hustler'
+        ? 'space_heater_cannon'
+        : 'fryer_skimmer_mace';
+  const gearToEquip = [
+    classWeapon,
+    'clearance_fleece_beanie',
+    'clearance_down_parka',
+    'basement_thermal_pants',
+    'crt_glass_buckler',
+    'master_basement_keyring',
+    'mega_bass_walkman',
+  ];
+  for (const itemId of gearToEquip) {
+    if (content.items[itemId]) {
+      addItem(state, itemId, 1);
+      equipItem(state, itemId, content);
+    }
+  }
+
+  addItem(state, 'thermostat_prybar', 3);
+  addItem(state, 'security_trauma_kit', 3);
+  addItem(state, 'grease_grenade', 2);
+  addItem(state, 'static_capacitor', 2);
+
+  const derived = getDerivedStats(state, content);
+  state.hp = derived.maxHp;
+  state.mp = derived.maxMp;
+  appendLog(
+    state,
+    '[DEV] Loaded Level 6 late-game state. Adventure in Clearance Basement to face The Lockbox Thermostat Warden!',
+    'quest',
+  );
+  return state;
+}

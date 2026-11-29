@@ -5,6 +5,7 @@ import { escapeHtml, formatElementLabel, formatModifiersSummary } from './helper
 export function renderRightPane(
   state: GameState,
   content: ContentRegistry,
+  devMode = false,
 ): string {
   // Active Quest section
   const activeQuestStates = Object.values(state.quests).filter(
@@ -143,6 +144,20 @@ export function renderRightPane(
         >
           [Dev: Next Day &gt;&gt;]
         </button>
+        ${
+          devMode
+            ? `
+          <button
+            class="btn-primary"
+            style="width:100%; margin-top:6px;"
+            data-action="dev-jump-late-game"
+            title="Dev-only (?dev=1): load a Level 6 save ready to spawn The Lockbox Thermostat Warden"
+          >
+            [Dev: Jump to L6 Warden]
+          </button>
+        `
+            : ''
+        }
       </div>
     </aside>
   `;

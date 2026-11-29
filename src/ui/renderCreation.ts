@@ -65,6 +65,7 @@ export function renderCreationScreen(
   draftName: string,
   selectedClass: PlayerClass,
   content: ContentRegistry,
+  devMode = false,
 ): string {
   const cardsHtml = CLASS_CARDS.map((card) => {
     const equip = { ...createEmptyEquipment(), ...card.previewEquip };
@@ -116,6 +117,11 @@ export function renderCreationScreen(
           <button type="submit" class="btn-primary">
             Clock In (Start Day 1) &rarr;
           </button>
+          ${
+            devMode
+              ? `<button type="button" class="btn-yellow" data-action="dev-jump-late-game">[Dev: Jump to L6 Warden]</button>`
+              : ''
+          }
         </div>
 
         <div class="class-grid">

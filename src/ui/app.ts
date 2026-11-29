@@ -6,6 +6,7 @@ import {
   canConsumeItem,
   consumeItem,
   craftRecipe,
+  createDevLateGameState,
   createNewCharacter,
   equipItem,
   isCriticallyLowHp,
@@ -27,7 +28,18 @@ import {
   type MainTab,
   type ResolutionBanner,
 } from './renderCenter';
+import {
+  OverlayQueue,
+  decideModalKeydown,
+  renderOverlayModal,
+  type OverlayItem,
+} from './overlayQueue';
 import { clearGameState, loadGameState, saveGameState } from './storage';
+
+export function isDevUrlEnabled(search?: string): boolean {
+  const qs = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+  return new URLSearchParams(qs).get('dev') === '1';
+}
 
 export class AnchorStoreApp {
   private root: HTMLElement;
@@ -43,6 +55,8 @@ export class AnchorStoreApp {
   private lastResolution: ResolutionBanner | null = null;
   private showCampaignEndScreen = false;
   private campaignEndShownOnce = false;
+  private overlayQueue = new OverlayQueue();
+  private devMode = isDevUrlEnabled();
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -67,8 +81,12 @@ export class AnchorStoreApp {
 
   private bindEvents(): void {
     this.root.addEventListener('click', (e) => {
-      const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
+      const clickedEl = e.target as HTMLElement;
+      const target = clickedEl.closest<HTMLElement>('[data-action]');
       if (!target) return;
+      if (target.classList.contains('modal-backdrop') && clickedEl !== target) {
+        return;
+      }
       const action = target.dataset.action;
       if (!action) return;
       this.handleAction(action, target);
@@ -108,6 +126,30 @@ export class AnchorStoreApp {
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    // Modal input capture: overlays & dialogs swallow all game shortcuts (Space/Enter never fires Adventure Again)
+    const modalDecision = decideModalKeydown(
+      e.key,
+      this.overlayQueue.isOpen(),
+      this.pendingOverdrinkItemId !== null || this.confirmNewRun,
+    );
+    if (modalDecision.blockGameInput) {
+      if (modalDecision.dismissOverlay) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.overlayQueue.dismiss();
+        this.render();
+      } else if (modalDecision.cancelDialog) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.pendingOverdrinkItemId = null;
+        this.confirmNewRun = false;
+        this.render();
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+      }
+      return;
+    }
 
     if (this.state.activeCombat) {
       if (e.key === '1') {
@@ -186,6 +228,33 @@ export class AnchorStoreApp {
       return;
     }
 
+    if (action === 'dev-jump-late-game' && this.devMode) {
+      const cls = this.state?.playerClass ?? this.draftClass;
+      this.state = createDevLateGameState(CONTENT, cls);
+      this.activeTab = 'directory';
+      this.lastZoneId = 'clearance_basement';
+      this.lastResolution = null;
+      this.combatItemTrayOpen = false;
+      this.pendingOverdrinkItemId = null;
+      this.confirmNewRun = false;
+      this.showCampaignEndScreen = false;
+      this.campaignEndShownOnce = false;
+      this.overlayQueue.clear();
+      this.setToast(
+        '[DEV] Jumped to Level 6! Adventure in Clearance Basement to spawn The Lockbox Thermostat Warden.',
+        'teal',
+      );
+      this.persist();
+      this.render();
+      return;
+    }
+
+    if (action === 'dismiss-overlay') {
+      this.overlayQueue.dismiss();
+      this.render();
+      return;
+    }
+
     if (!this.state) return;
 
     switch (action) {
@@ -203,6 +272,9 @@ export class AnchorStoreApp {
       }
       case 'dismiss-campaign-end':
         this.showCampaignEndScreen = false;
+        if (this.overlayQueue.current()?.kind === 'campaign_complete') {
+          this.overlayQueue.dismiss();
+        }
         this.lastResolution = null;
         this.activeTab = 'directory';
         this.render();
@@ -361,6 +433,7 @@ export class AnchorStoreApp {
         this.lastResolution = null;
         this.showCampaignEndScreen = false;
         this.campaignEndShownOnce = false;
+        this.overlayQueue.clear();
         this.toast = null;
         this.render();
         break;
@@ -410,6 +483,13 @@ export class AnchorStoreApp {
     this.combatItemTrayOpen = false;
     this.toast = null;
 
+    if (res.data?.kind === 'combat' && res.data.combat?.isNewMonster && res.data.combat.monsterId) {
+      this.overlayQueue.enqueue({
+        kind: 'new_monster',
+        monsterId: res.data.combat.monsterId,
+      });
+    }
+
     if (res.data?.kind === 'combat' && res.data.combat?.outcome === 'defeat') {
       this.lastResolution = {
         kind: 'defeat',
@@ -425,28 +505,83 @@ export class AnchorStoreApp {
     this.render();
   }
 
+  private captureProgressionSnapshot(): {
+    level: number;
+    learnedSkillIds: string[];
+    completedQuestIds: Set<string>;
+  } {
+    const s = this.state!;
+    return {
+      level: s.level,
+      learnedSkillIds: [...s.learnedSkillIds],
+      completedQuestIds: new Set(
+        Object.values(s.quests)
+          .filter((q) => q.status === 'completed')
+          .map((q) => q.questId),
+      ),
+    };
+  }
+
+  private enqueueProgressionOverlays(snap: {
+    level: number;
+    learnedSkillIds: string[];
+    completedQuestIds: Set<string>;
+  }): void {
+    const s = this.state!;
+    const batch: OverlayItem[] = [];
+
+    if (s.level > snap.level) {
+      const unlockedSkillIds = s.learnedSkillIds.filter(
+        (id) => !snap.learnedSkillIds.includes(id),
+      );
+      batch.push({
+        kind: 'level_up',
+        fromLevel: snap.level,
+        toLevel: s.level,
+        unlockedSkillIds,
+      });
+    }
+
+    const newlyCompleted = Object.values(s.quests)
+      .filter((q) => q.status === 'completed' && !snap.completedQuestIds.has(q.questId))
+      .map((q) => q.questId);
+
+    for (const questId of newlyCompleted) {
+      batch.push({ kind: 'quest_turn_in', questId });
+    }
+
+    if (
+      newlyCompleted.includes('thaw_the_thermostat') &&
+      !this.campaignEndShownOnce
+    ) {
+      this.campaignEndShownOnce = true;
+      batch.push({ kind: 'campaign_complete' });
+    }
+
+    if (batch.length > 0) {
+      this.overlayQueue.enqueueBatch(batch);
+    }
+  }
+
   private finishCombatStep(
     zoneId: string,
     outcome: 'ongoing' | 'victory' | 'defeat' | 'ran',
     messages: string[],
+    snap: {
+      level: number;
+      learnedSkillIds: string[];
+      completedQuestIds: Set<string>;
+    },
   ): void {
     this.combatItemTrayOpen = false;
     if (outcome === 'victory') {
-      if (
-        this.state?.quests.thaw_the_thermostat?.status === 'completed' &&
-        !this.campaignEndShownOnce
-      ) {
-        this.campaignEndShownOnce = true;
-        this.showCampaignEndScreen = true;
-        this.lastResolution = null;
-      } else {
-        this.lastResolution = {
-          kind: 'victory',
-          zoneId,
-          title: 'VICTORY!',
-          messages,
-        };
-      }
+      this.enqueueProgressionOverlays(snap);
+      this.lastResolution = {
+        kind: 'victory',
+        zoneId,
+        title: 'VICTORY!',
+        messages,
+      };
     } else if (outcome === 'defeat') {
       this.lastResolution = {
         kind: 'defeat',
@@ -469,6 +604,7 @@ export class AnchorStoreApp {
   private doCombatAttack(): void {
     if (!this.state?.activeCombat) return;
     const zoneId = this.state.activeCombat.zoneId;
+    const snap = this.captureProgressionSnapshot();
     const res = performCombatAction(this.state, { type: 'attack' }, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Attack failed.', 'error');
@@ -476,12 +612,13 @@ export class AnchorStoreApp {
       return;
     }
     this.toast = null;
-    this.finishCombatStep(zoneId, res.data!.outcome, res.messages);
+    this.finishCombatStep(zoneId, res.data!.outcome, res.messages, snap);
   }
 
   private doCombatSkill(skillId: string): void {
     if (!this.state?.activeCombat) return;
     const zoneId = this.state.activeCombat.zoneId;
+    const snap = this.captureProgressionSnapshot();
     const res = performCombatAction(
       this.state,
       { type: 'skill', skillId },
@@ -493,12 +630,13 @@ export class AnchorStoreApp {
       return;
     }
     this.toast = null;
-    this.finishCombatStep(zoneId, res.data!.outcome, res.messages);
+    this.finishCombatStep(zoneId, res.data!.outcome, res.messages, snap);
   }
 
   private doCombatItem(itemId: string): void {
     if (!this.state?.activeCombat) return;
     const zoneId = this.state.activeCombat.zoneId;
+    const snap = this.captureProgressionSnapshot();
     const res = performCombatAction(
       this.state,
       { type: 'item', itemId },
@@ -510,12 +648,13 @@ export class AnchorStoreApp {
       return;
     }
     this.toast = null;
-    this.finishCombatStep(zoneId, res.data!.outcome, res.messages);
+    this.finishCombatStep(zoneId, res.data!.outcome, res.messages, snap);
   }
 
   private doCombatRun(): void {
     if (!this.state?.activeCombat) return;
     const zoneId = this.state.activeCombat.zoneId;
+    const snap = this.captureProgressionSnapshot();
     const res = performCombatAction(this.state, { type: 'run' }, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Could not run.', 'error');
@@ -523,7 +662,7 @@ export class AnchorStoreApp {
       return;
     }
     this.toast = null;
-    this.finishCombatStep(zoneId, res.data!.outcome, res.messages);
+    this.finishCombatStep(zoneId, res.data!.outcome, res.messages, snap);
   }
 
   private doNonCombatChoice(choiceId: string): void {
@@ -532,6 +671,7 @@ export class AnchorStoreApp {
     const ncTitle =
       CONTENT.nonCombats[this.state.activeNonCombat.nonCombatId]?.title ??
       'Encounter';
+    const snap = this.captureProgressionSnapshot();
     const res = resolveNonCombatChoice(this.state, choiceId, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Choice unavailable.', 'error');
@@ -539,6 +679,7 @@ export class AnchorStoreApp {
       return;
     }
     this.toast = null;
+    this.enqueueProgressionOverlays(snap);
     this.lastResolution = {
       kind: 'noncombat',
       zoneId,
@@ -554,11 +695,21 @@ export class AnchorStoreApp {
       this.root.innerHTML = `
         ${renderGlobalSvgDefs()}
         <div class="app-shell">
-          ${renderCreationScreen(this.draftName, this.draftClass, CONTENT)}
+          ${renderCreationScreen(this.draftName, this.draftClass, CONTENT, this.devMode)}
         </div>
       `;
       return;
     }
+
+    const activeOverlay = this.overlayQueue.current();
+    const overlayHtml = activeOverlay
+      ? renderOverlayModal(
+          activeOverlay,
+          this.state,
+          CONTENT,
+          Math.max(0, this.overlayQueue.size() - 1),
+        )
+      : '';
 
     this.root.innerHTML = `
       ${renderGlobalSvgDefs()}
@@ -592,9 +743,10 @@ export class AnchorStoreApp {
             lastResolution: this.lastResolution,
             showCampaignEndScreen: this.showCampaignEndScreen,
           })}
-          ${renderRightPane(this.state, CONTENT)}
+          ${renderRightPane(this.state, CONTENT, this.devMode)}
         </div>
       </div>
+      ${overlayHtml}
     `;
 
     const combatLog = this.root.querySelector<HTMLElement>('#combat-log-box');
