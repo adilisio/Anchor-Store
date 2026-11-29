@@ -394,6 +394,15 @@ export interface ShopDef {
   items: ShopItemEntry[];
 }
 
+export interface MallPerkDef {
+  id: string;
+  name: string;
+  playerClass: PlayerClass;
+  unlockLevel: number;
+  description: string;
+  modifiers: StatModifiers;
+}
+
 export interface StarterKitDef {
   weaponId?: string;
   items?: { itemId: string; quantity: number }[];
@@ -406,6 +415,7 @@ export interface StarterKitDef {
 export interface ContentRegistry {
   items: Record<string, ItemDef>;
   skills: Record<string, SkillDef>;
+  mallPerks?: Record<string, MallPerkDef>;
   monsters: Record<string, MonsterDef>;
   nonCombats: Record<string, NonCombatDef>;
   zones: Record<string, ZoneDef>;

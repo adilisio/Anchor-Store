@@ -24,6 +24,10 @@ export function formatClassName(cls: PlayerClass): string {
   }
 }
 
+export function formatMinutesRange(min: number, max: number): string {
+  return min === max ? `+${min} Min` : `+${min}–${max} Min`;
+}
+
 export function formatElementLabel(el: Element): string {
   switch (el) {
     case 'neutral':

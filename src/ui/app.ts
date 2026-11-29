@@ -4,12 +4,14 @@ import {
   acceptQuest,
   buyShopItem,
   canConsumeItem,
+  captureLevelStatSnapshot,
   consumeItem,
   craftRecipe,
   createDevLateGameState,
   createNewCharacter,
   equipItem,
-  getDerivedStats,
+  estimateLevelStartStats,
+  getMallPerksForLevelRange,
   isCriticallyLowHp,
   performCombatAction,
   performRollover,
@@ -502,12 +504,14 @@ export class AnchorStoreApp {
 
   private executeConsume(itemId: string): void {
     if (!this.state) return;
+    const snap = this.captureProgressionSnapshot();
     const res = consumeItem(this.state, itemId, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Could not consume.', 'error');
     } else if (res.data?.overdrunk) {
       this.setToast(res.messages.join(' '), 'error');
     } else {
+      this.enqueueProgressionOverlays(snap);
       this.setToast(res.messages.join(' '), 'teal');
     }
     this.persist();
@@ -582,10 +586,12 @@ export class AnchorStoreApp {
     learnedSkillIds: string[];
     completedQuestIds: Set<string>;
     activeQuestIds: Set<string>;
-    stats: LevelUpStatSnapshot;
+    levelStartStats: LevelUpStatSnapshot;
   } {
     const s = this.state!;
-    const derived = getDerivedStats(s, CONTENT);
+    const levelStartStats = s.levelStartStats
+      ? { ...s.levelStartStats }
+      : estimateLevelStartStats(s, CONTENT);
     return {
       level: s.level,
       learnedSkillIds: [...s.learnedSkillIds],
@@ -599,13 +605,7 @@ export class AnchorStoreApp {
           .filter((q) => q.status === 'active')
           .map((q) => q.questId),
       ),
-      stats: {
-        maxHp: derived.maxHp,
-        maxMp: derived.maxMp,
-        guts: derived.effectiveStats.guts,
-        edge: derived.effectiveStats.edge,
-        hustle: derived.effectiveStats.hustle,
-      },
+      levelStartStats,
     };
   }
 
@@ -614,7 +614,7 @@ export class AnchorStoreApp {
     learnedSkillIds: string[];
     completedQuestIds: Set<string>;
     activeQuestIds: Set<string>;
-    stats: LevelUpStatSnapshot;
+    levelStartStats: LevelUpStatSnapshot;
   }): void {
     const s = this.state!;
     const batch: OverlayItem[] = [];
@@ -623,20 +623,22 @@ export class AnchorStoreApp {
       const unlockedSkillIds = s.learnedSkillIds.filter(
         (id) => !snap.learnedSkillIds.includes(id),
       );
-      const nextDerived = getDerivedStats(s, CONTENT);
+      const grantedPerks = getMallPerksForLevelRange(
+        s.playerClass,
+        snap.level,
+        s.level,
+        CONTENT,
+      );
+      const afterStats = captureLevelStatSnapshot(s, CONTENT);
       batch.push({
         kind: 'level_up',
         fromLevel: snap.level,
         toLevel: s.level,
         unlockedSkillIds,
-        beforeStats: snap.stats,
-        afterStats: {
-          maxHp: nextDerived.maxHp,
-          maxMp: nextDerived.maxMp,
-          guts: nextDerived.effectiveStats.guts,
-          edge: nextDerived.effectiveStats.edge,
-          hustle: nextDerived.effectiveStats.hustle,
-        },
+        grantedPerks,
+        restoredFullHpMp: true,
+        beforeStats: snap.levelStartStats,
+        afterStats,
       });
     }
 
@@ -681,7 +683,7 @@ export class AnchorStoreApp {
       learnedSkillIds: string[];
       completedQuestIds: Set<string>;
       activeQuestIds: Set<string>;
-      stats: LevelUpStatSnapshot;
+      levelStartStats: LevelUpStatSnapshot;
     },
   ): void {
     this.combatItemTrayOpen = false;

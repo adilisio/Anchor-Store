@@ -1,13 +1,18 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content/index';
+import type { PlayerClass } from '../src/content/types';
 import {
   awardSubstats,
   createNewCharacter,
+  distributeTotalSubstats,
   getDerivedStats,
   getLevelXpProgress,
+  getPrimeStat,
+  substatsRequiredForLevel,
 } from '../src/engine/index';
 import { playLevelUpJingle } from '../src/ui/audio';
+import { escapeHtml } from '../src/ui/helpers';
 import { renderOverlayModal } from '../src/ui/overlayQueue';
 import { renderLeftSidebar } from '../src/ui/renderSidebar';
 
@@ -100,5 +105,95 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
     state.muted = true;
     const sidebarMuted = renderLeftSidebar(state, CONTENT, false);
     expect(sidebarMuted).toContain('Sound: MUTED');
+  });
+
+  it('guarantees real whole-level stat gains, full HP/MP restore, and Level 3 & 5 Mall Perks for every class across Levels 2-6', () => {
+    const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
+
+    for (const playerClass of classes) {
+      const state = createNewCharacter(
+        { name: `Hero-${playerClass}`, playerClass, seed: 77 },
+        CONTENT,
+      );
+      const prime = getPrimeStat(playerClass);
+      const seenLevels: number[] = [];
+
+      // Simulate realistic small fight-by-fight substat drips (including crossing 39->41, 89->91, etc.)
+      while (state.level < 6) {
+        // Damage HP/MP before every fight so we verify level-up restores both to full
+        state.hp = 1;
+        state.mp = 0;
+
+        const prevLvl = state.level;
+        const nextReq = substatsRequiredForLevel(prevLvl + 1);
+        const remainingPrime = nextReq - state.substats[prime];
+        // Drip 1-2 prime substats at a time so the threshold tick crosses without hitting a perfect square
+        const dripTotal = remainingPrime > 2 ? 4 : Math.max(2, remainingPrime * 2);
+        const gains = distributeTotalSubstats(dripTotal, playerClass);
+        const res = awardSubstats(state, gains, CONTENT);
+
+        if (res.leveledUp) {
+          seenLevels.push(res.newLevel);
+          expect(res.levelUpSummary, `${playerClass} L${res.newLevel} missing summary`).toBeDefined();
+          const summary = res.levelUpSummary!;
+          expect(summary.fromLevel).toBe(prevLvl);
+          expect(summary.toLevel).toBe(prevLvl + 1);
+
+          // At least one stat (and specifically prime stat) strictly increased across the level
+          const statIncreased =
+            summary.afterStats.maxHp > summary.beforeStats.maxHp ||
+            summary.afterStats.maxMp > summary.beforeStats.maxMp ||
+            summary.afterStats.guts > summary.beforeStats.guts ||
+            summary.afterStats.edge > summary.beforeStats.edge ||
+            summary.afterStats.hustle > summary.beforeStats.hustle;
+          expect(
+            statIncreased,
+            `${playerClass} L${prevLvl}->${res.newLevel} had zero stat gains: ${JSON.stringify(summary)}`,
+          ).toBe(true);
+          expect(summary.afterStats[prime]).toBeGreaterThan(summary.beforeStats[prime]);
+
+          // Full HP & MP restore on every level-up
+          const derived = getDerivedStats(state, CONTENT);
+          expect(summary.restoredFullHpMp).toBe(true);
+          expect(state.hp).toBe(derived.maxHp);
+          expect(state.mp).toBe(derived.maxMp);
+
+          // Levels 3 & 5 grant a permanent Mall Perk; Levels 2, 4, 6 unlock a class skill
+          if (res.newLevel === 3 || res.newLevel === 5) {
+            expect(summary.unlockedSkillIds).toEqual([]);
+            expect(summary.grantedPerks.length).toBe(1);
+          } else {
+            expect(summary.unlockedSkillIds.length).toBeGreaterThanOrEqual(1);
+          }
+
+          // Rendered celebration modal includes Full HP & MP Restored, +gain tag, and perk or skill card
+          const modalHtml = renderOverlayModal(
+            {
+              kind: 'level_up',
+              fromLevel: summary.fromLevel,
+              toLevel: summary.toLevel,
+              unlockedSkillIds: summary.unlockedSkillIds,
+              grantedPerks: summary.grantedPerks,
+              restoredFullHpMp: summary.restoredFullHpMp,
+              beforeStats: summary.beforeStats,
+              afterStats: summary.afterStats,
+            },
+            state,
+            CONTENT,
+            0,
+          );
+          expect(modalHtml).toContain('Full HP &amp; MP Restored!');
+          expect(modalHtml).toContain('levelup-stat-row changed');
+          if (res.newLevel === 3 || res.newLevel === 5) {
+            expect(modalHtml).toContain('MALL PERK');
+            expect(modalHtml).toContain(escapeHtml(summary.grantedPerks[0].name));
+          } else {
+            expect(modalHtml).toContain('NEW SKILL');
+          }
+        }
+      }
+
+      expect(seenLevels).toEqual([2, 3, 4, 5, 6]);
+    }
   });
 });

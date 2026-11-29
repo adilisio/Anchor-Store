@@ -1,11 +1,12 @@
 import type {
   ContentRegistry,
   EquipmentSlot,
+  MallPerkDef,
   PlayerClass,
   StatModifiers,
   StatName,
 } from '../content/types';
-import type { DerivedStats, GameState } from './state';
+import type { DerivedStats, GameState, LevelStatSnapshot } from './state';
 import {
   STARTING_OFF_STAT,
   STARTING_PRIME_STAT,
@@ -125,9 +126,38 @@ export function calcBaseMaxMp(edge: number, playerClass: PlayerClass): number {
   return playerClass === 'goth' ? Math.floor(raw * 1.5) : raw;
 }
 
+export function getUnlockedMallPerks(
+  playerClass: PlayerClass,
+  level: number,
+  content: ContentRegistry,
+): MallPerkDef[] {
+  if (!content.mallPerks) return [];
+  return Object.values(content.mallPerks)
+    .filter((p) => p.playerClass === playerClass && p.unlockLevel <= level)
+    .sort((a, b) => a.unlockLevel - b.unlockLevel);
+}
+
+export function getMallPerksForLevelRange(
+  playerClass: PlayerClass,
+  fromLevel: number,
+  toLevel: number,
+  content: ContentRegistry,
+): MallPerkDef[] {
+  if (!content.mallPerks) return [];
+  return Object.values(content.mallPerks)
+    .filter(
+      (p) =>
+        p.playerClass === playerClass &&
+        p.unlockLevel > fromLevel &&
+        p.unlockLevel <= toLevel,
+    )
+    .sort((a, b) => a.unlockLevel - b.unlockLevel);
+}
+
 function collectModifiers(
   state: GameState,
   content: ContentRegistry,
+  includeBuffs = true,
 ): StatModifiers[] {
   const mods: StatModifiers[] = [];
 
@@ -147,8 +177,14 @@ function collectModifiers(
     }
   }
 
-  for (const buff of state.buffs) {
-    mods.push(buff.modifiers);
+  for (const perk of getUnlockedMallPerks(state.playerClass, state.level, content)) {
+    mods.push(perk.modifiers);
+  }
+
+  if (includeBuffs) {
+    for (const buff of state.buffs) {
+      mods.push(buff.modifiers);
+    }
   }
 
   return mods;
@@ -157,7 +193,9 @@ function collectModifiers(
 export function getDerivedStats(
   state: GameState,
   content: ContentRegistry,
+  options?: { includeBuffs?: boolean },
 ): DerivedStats {
+  const includeBuffs = options?.includeBuffs ?? true;
   const prime = getPrimeStat(state.playerClass);
   const baseStats: Record<StatName, number> = {
     guts: statFromSubstats(state.substats.guts, prime === 'guts'),
@@ -188,7 +226,7 @@ export function getDerivedStats(
   let combatPct = 0;
   const resistances = createEmptyResistances();
 
-  for (const mod of collectModifiers(state, content)) {
+  for (const mod of collectModifiers(state, content, includeBuffs)) {
     flatGuts += mod.guts ?? 0;
     flatEdge += mod.edge ?? 0;
     flatHustle += mod.hustle ?? 0;
@@ -304,12 +342,62 @@ export function unlockEligibleSkills(
   return unlockedNames;
 }
 
+export function captureLevelStatSnapshot(
+  state: GameState,
+  content: ContentRegistry,
+): LevelStatSnapshot {
+  const derived = getDerivedStats(state, content, { includeBuffs: false });
+  return {
+    maxHp: derived.maxHp,
+    maxMp: derived.maxMp,
+    guts: derived.effectiveStats.guts,
+    edge: derived.effectiveStats.edge,
+    hustle: derived.effectiveStats.hustle,
+  };
+}
+
+/**
+ * Fallback baseline for legacy/migrated saves that did not yet record levelStartStats:
+ * computes stats as of the start of the character's current level threshold.
+ */
+export function estimateLevelStartStats(
+  state: GameState,
+  content: ContentRegistry,
+): LevelStatSnapshot {
+  const prime = getPrimeStat(state.playerClass);
+  const primeFloor = substatsRequiredForLevel(state.level);
+  const offFloor = Math.floor(primeFloor / 2);
+  const synthetic: GameState = {
+    ...state,
+    substats: {
+      guts: Math.min(state.substats.guts, prime === 'guts' ? primeFloor : offFloor),
+      edge: Math.min(state.substats.edge, prime === 'edge' ? primeFloor : offFloor),
+      hustle: Math.min(state.substats.hustle, prime === 'hustle' ? primeFloor : offFloor),
+    },
+  };
+  return captureLevelStatSnapshot(synthetic, content);
+}
+
+export interface LevelUpSummary {
+  fromLevel: number;
+  toLevel: number;
+  beforeStats: LevelStatSnapshot;
+  afterStats: LevelStatSnapshot;
+  unlockedSkillIds: string[];
+  grantedPerks: MallPerkDef[];
+  restoredFullHpMp: boolean;
+  hpRestored: number;
+  mpRestored: number;
+}
+
 export interface SubstatAwardResult {
   gained: Record<StatName, number>;
   leveledUp: boolean;
   previousLevel: number;
   newLevel: number;
   unlockedSkillNames: string[];
+  grantedPerks: MallPerkDef[];
+  levelUpSummary?: LevelUpSummary;
   messages: string[];
 }
 
@@ -337,7 +425,11 @@ export function awardSubstats(
   content: ContentRegistry,
 ): SubstatAwardResult {
   const prevDerived = getDerivedStats(state, content);
+  const beforeLevelStats = state.levelStartStats
+    ? { ...state.levelStartStats }
+    : estimateLevelStartStats(state, content);
   const previousLevel = state.level;
+  const prevLearnedIds = new Set(state.learnedSkillIds);
   const gained: Record<StatName, number> = {
     guts: Math.max(0, Math.floor(gains.guts ?? 0)),
     edge: Math.max(0, Math.floor(gains.edge ?? 0)),
@@ -355,24 +447,63 @@ export function awardSubstats(
 
   const messages: string[] = [];
   const unlockedSkillNames = unlockEligibleSkills(state, content);
+  const unlockedSkillIds = state.learnedSkillIds.filter((id) => !prevLearnedIds.has(id));
+  const grantedPerks = leveledUp
+    ? getMallPerksForLevelRange(state.playerClass, previousLevel, newLevel, content)
+    : [];
 
   const nextDerived = getDerivedStats(state, content);
-  const hpDelta = Math.max(0, nextDerived.maxHp - prevDerived.maxHp);
-  const mpDelta = Math.max(0, nextDerived.maxMp - prevDerived.maxMp);
-  state.hp = Math.min(nextDerived.maxHp, state.hp + hpDelta);
-  state.mp = Math.min(nextDerived.maxMp, state.mp + mpDelta);
+  let levelUpSummary: LevelUpSummary | undefined;
 
   if (leveledUp) {
+    const hpBefore = state.hp;
+    const mpBefore = state.mp;
+    state.hp = nextDerived.maxHp;
+    state.mp = nextDerived.maxMp;
+    state.beatenUp = false;
+    const hpRestored = Math.max(0, state.hp - hpBefore);
+    const mpRestored = Math.max(0, state.mp - mpBefore);
+
+    const afterLevelStats = captureLevelStatSnapshot(state, content);
+    state.levelStartStats = { ...afterLevelStats };
+
+    levelUpSummary = {
+      fromLevel: previousLevel,
+      toLevel: newLevel,
+      beforeStats: beforeLevelStats,
+      afterStats: afterLevelStats,
+      unlockedSkillIds,
+      grantedPerks,
+      restoredFullHpMp: true,
+      hpRestored,
+      mpRestored,
+    };
+
     const lvlMsg = `LEVEL UP! You reached Level ${newLevel}!`;
     messages.push(lvlMsg);
     appendLog(state, lvlMsg, 'level');
+
+    const healMsg = `Full HP & MP restored (${state.hp}/${nextDerived.maxHp} HP, ${state.mp}/${nextDerived.maxMp} MP)!`;
+    messages.push(healMsg);
+    appendLog(state, healMsg, 'level');
+
     for (const skillName of unlockedSkillNames) {
       const skMsg = `Learned new skill: ${skillName}!`;
       messages.push(skMsg);
       appendLog(state, skMsg, 'level');
     }
+    for (const perk of grantedPerks) {
+      const perkMsg = `Mall Perk unlocked: ${perk.name}!`;
+      messages.push(perkMsg);
+      appendLog(state, perkMsg, 'level');
+    }
     const questMsgs = syncEligibleQuests(state, content);
     messages.push(...questMsgs);
+  } else {
+    const hpDelta = Math.max(0, nextDerived.maxHp - prevDerived.maxHp);
+    const mpDelta = Math.max(0, nextDerived.maxMp - prevDerived.maxMp);
+    state.hp = Math.min(nextDerived.maxHp, state.hp + hpDelta);
+    state.mp = Math.min(nextDerived.maxMp, state.mp + mpDelta);
   }
 
   return {
@@ -381,6 +512,8 @@ export function awardSubstats(
     previousLevel,
     newLevel,
     unlockedSkillNames,
+    grantedPerks,
+    levelUpSummary,
     messages,
   };
 }

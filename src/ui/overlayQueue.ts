@@ -1,11 +1,18 @@
 import { INFO_DESK_NPC } from '../content/index';
-import type { ContentRegistry, DialogueLine, SkillDef } from '../content/types';
+import type {
+  ContentRegistry,
+  DialogueLine,
+  MallPerkDef,
+  SkillDef,
+} from '../content/types';
 import {
   describeCombatItemOneLiner,
   describeModifiersPlain,
   describeSkillFormula,
   getDerivedStats,
+  getMallPerksForLevelRange,
   type GameState,
+  type LevelStatSnapshot,
 } from '../engine/index';
 import { renderHeroSvg } from './art/heroSvg';
 import { renderInfoDeskClerkSvg, renderLevelUpBurstSvg } from './art/npcSvg';
@@ -20,13 +27,7 @@ export type InfoPopover =
   | { kind: 'skill'; skillId: string }
   | { kind: 'item'; itemId: string };
 
-export interface LevelUpStatSnapshot {
-  maxHp: number;
-  maxMp: number;
-  guts: number;
-  edge: number;
-  hustle: number;
-}
+export type LevelUpStatSnapshot = LevelStatSnapshot;
 
 export type OverlayItem =
   | {
@@ -38,6 +39,8 @@ export type OverlayItem =
       fromLevel: number;
       toLevel: number;
       unlockedSkillIds: string[];
+      grantedPerks?: MallPerkDef[];
+      restoredFullHpMp?: boolean;
       beforeStats?: LevelUpStatSnapshot;
       afterStats?: LevelUpStatSnapshot;
     }
@@ -289,6 +292,45 @@ export function renderOverlayModal(
             .join('')
         : '';
 
+    const grantedPerks =
+      item.grantedPerks ??
+      getMallPerksForLevelRange(
+        state.playerClass,
+        item.fromLevel,
+        item.toLevel,
+        content,
+      );
+
+    const perksHtml =
+      grantedPerks.length > 0
+        ? grantedPerks
+            .map((perk) => {
+              const bonusText = describeModifiersPlain(perk.modifiers).join(', ');
+              return `
+                <div class="case-file-card" style="margin-top:10px;">
+                  <div class="item-row-name">
+                    <span class="tag el-grease">MALL PERK</span>
+                    ${escapeHtml(perk.name)}
+                    <span class="tag teal">PERMANENT</span>
+                  </div>
+                  <p class="item-row-desc"><strong>Permanent Bonus:</strong> ${escapeHtml(bonusText)}</p>
+                  <p class="item-row-desc">${escapeHtml(perk.description)}</p>
+                </div>
+              `;
+            })
+            .join('')
+        : '';
+
+    const restoreBannerHtml =
+      item.restoredFullHpMp !== false
+        ? `
+          <div class="levelup-restore-banner">
+            <strong>Full HP &amp; MP Restored!</strong>
+            <span>(${after.maxHp}/${after.maxHp} HP &bull; ${after.maxMp}/${after.maxMp} MP)</span>
+          </div>
+        `
+        : '';
+
     return `
       <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Up Celebration" data-action="dismiss-overlay">
         <div class="modal-card levelup-modal" data-modal-content="true">
@@ -308,11 +350,14 @@ export function renderOverlayModal(
               })}
             </div>
             <h2 style="margin:4px 0 0;">Level ${item.fromLevel} &rarr; Level ${item.toLevel}!</h2>
+            <small class="levelup-subtitle">Growth since start of Level ${item.fromLevel}</small>
           </div>
           <div class="levelup-stat-grid">
             ${statGridHtml}
           </div>
+          ${restoreBannerHtml}
           ${unlockedHtml}
+          ${perksHtml}
           <div class="modal-actions levelup-actions">
             <button class="btn-small" data-action="toggle-mute">
               ${state.muted ? 'Sound: MUTED' : 'Sound: ON'}
@@ -423,6 +468,20 @@ export function renderOverlayModal(
 }
 
 /**
+ * Returns true if a buff's description is purely a stat-modifier list (e.g. "+10 Initiative"
+ * or "+3 Guts, +1 Grease Resistance") that would repeat describeModifiersPlain(buff.modifiers).
+ */
+function isStatListDescription(description: string): boolean {
+  const trimmed = description.trim();
+  if (!trimmed) return true;
+  const clauses = trimmed
+    .split(/[,•;]/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  return clauses.length > 0 && clauses.every((c) => /^[+-]\d+%?\s+/.test(c));
+}
+
+/**
  * Renders a lightweight tap-dismissable detail popover for Buffs, Combat Skills, and Combat Items.
  */
 export function renderInfoPopover(
@@ -436,6 +495,14 @@ export function renderInfoPopover(
     const buff = state.buffs.find((b) => b.id === popover.buffId);
     if (!buff) return '';
     const effects = describeModifiersPlain(buff.modifiers);
+    const hasModifierText = effects.length > 0;
+    const primaryEffectsText = hasModifierText
+      ? effects.join(', ')
+      : buff.description;
+    const showFlavorNote =
+      hasModifierText &&
+      Boolean(buff.description.trim()) &&
+      !isStatListDescription(buff.description);
     return `
       <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Buff Details" data-action="dismiss-popover">
         <div class="modal-card popover-card" data-modal-content="true">
@@ -445,9 +512,9 @@ export function renderInfoPopover(
           </div>
           <h3 style="margin:4px 0 6px;">${escapeHtml(buff.name)}</h3>
           <div class="case-file-card" style="margin-bottom:8px;">
-            <strong>Active Effects:</strong> ${escapeHtml(effects.join(', ') || buff.description)}
+            <strong>Active Effects:</strong> ${escapeHtml(primaryEffectsText)}
           </div>
-          <p style="margin:0; font-size:13px;">${escapeHtml(buff.description)}</p>
+          ${showFlavorNote ? `<p style="margin:0; font-size:13px;">${escapeHtml(buff.description)}</p>` : ''}
           <div class="modal-actions">
             <button class="btn-primary" data-action="dismiss-popover">
               Close (<span class="kbd">Space</span> / <span class="kbd">Esc</span>)

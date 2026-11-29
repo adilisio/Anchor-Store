@@ -147,4 +147,53 @@ describe('Part 4: Inline Buffs, Skills Tab, Combat Skill/Item Legibility & Consu
     expect(invHtml).toContain('Surge Buzz (10 Min)');
     expect(invHtml).toContain('+25% Spell Dmg');
   });
+
+  it('formats equal min/max consumable Minutes as "+1 Min" instead of "+1–1 Min" in Inventory and Shop', () => {
+    const state = createNewCharacter({ name: 'Raven', playerClass: 'goth', seed: 60 }, CONTENT);
+    addItem(state, 'lukewarm_nugget_cup', 1);
+    addItem(state, 'kiosk_espresso_shot', 1);
+
+    const invHtml = renderCenterViewport({
+      state,
+      content: CONTENT,
+      activeTab: 'inventory',
+      lastZoneId: 'wishing_fountain',
+      toast: null,
+      combatItemTrayOpen: false,
+      pendingOverdrinkItemId: null,
+      lastResolution: null,
+      showCampaignEndScreen: false,
+    });
+    expect(invHtml).toContain('+1 Min');
+    expect(invHtml).not.toContain('+1–1 Min');
+
+    const shopHtml = renderCenterViewport({
+      state,
+      content: CONTENT,
+      activeTab: 'shop',
+      lastZoneId: 'wishing_fountain',
+      toast: null,
+      combatItemTrayOpen: false,
+      pendingOverdrinkItemId: null,
+      lastResolution: null,
+      showCampaignEndScreen: false,
+    });
+    expect(shopHtml).toContain('+1 Min');
+    expect(shopHtml).not.toContain('+1–1 Min');
+  });
+
+  it('does not repeat stat-list buff descriptions inside the buff detail popover', () => {
+    const state = createNewCharacter({ name: 'Raven', playerClass: 'goth', seed: 61 }, CONTENT);
+    const espressoBuff = CONTENT.items.kiosk_espresso_shot.consumable!.buff!;
+    addOrRefreshBuff(state, espressoBuff);
+
+    const popHtml = renderInfoPopover(
+      { kind: 'buff', buffId: espressoBuff.id },
+      state,
+      CONTENT,
+    );
+    expect(popHtml).toContain('Espresso Twitch');
+    expect(popHtml).toContain('+10 Init');
+    expect(popHtml).not.toContain('+10 Initiative');
+  });
 });

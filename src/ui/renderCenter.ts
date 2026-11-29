@@ -10,6 +10,7 @@ import {
   canRestAtFountain,
   checkBossRequirement,
   describeCombatItemOneLiner,
+  describeModifiersPlain,
   describeSkillFormula,
   describeSkillOneLiner,
   getDerivedStats,
@@ -29,6 +30,7 @@ import {
   escapeHtml,
   formatClassName,
   formatElementLabel,
+  formatMinutesRange,
   formatModifiersSummary,
 } from './helpers';
 
@@ -759,7 +761,7 @@ function renderInventoryTab(props: CenterViewProps): string {
                   ? 'Liver'
                   : 'Jitters';
             const extras: string[] = [
-              `+${c.minutesMin}–${c.minutesMax} Min`,
+              formatMinutesRange(c.minutesMin, c.minutesMax),
               `Cost: ${c.size} ${organName}`,
             ];
             if (c.healHp) extras.push(`+${c.healHp} HP`);
@@ -889,12 +891,48 @@ function renderSkillsTab(props: CenterViewProps): string {
     })
     .join('');
 
+  const classPerks = Object.values(content.mallPerks ?? {})
+    .filter((p) => p.playerClass === state.playerClass)
+    .sort((a, b) => a.unlockLevel - b.unlockLevel);
+
+  const perksHtml =
+    classPerks.length > 0
+      ? `
+        <div class="section-subhead" style="margin-top:16px;">Mall Perks (Levels 3 &amp; 5)</div>
+        <div class="item-list">
+          ${classPerks
+            .map((perk) => {
+              const unlocked = state.level >= perk.unlockLevel;
+              const bonusText = describeModifiersPlain(perk.modifiers).join(', ');
+              return `
+                <div class="skill-card ${unlocked ? '' : 'locked'}">
+                  <div class="item-row-name">
+                    ${escapeHtml(perk.name)}
+                    <span class="tag">Lvl ${perk.unlockLevel}</span>
+                    <span class="tag el-grease">MALL PERK</span>
+                    ${
+                      unlocked
+                        ? '<span class="tag teal">ACTIVE</span>'
+                        : `<span class="tag">Unlocks at Level ${perk.unlockLevel}</span>`
+                    }
+                  </div>
+                  <p class="skill-formula"><strong>Permanent Bonus:</strong> ${escapeHtml(bonusText)}</p>
+                  <p class="item-row-desc"><em>${escapeHtml(perk.description)}</em></p>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `
+      : '';
+
   return `
     <div class="section-subhead">${formatClassName(state.playerClass)} Skills &amp; Formulas</div>
     <p style="margin-top:0; font-size:12.5px;">
       Every skill for your class, generated directly from live combat &amp; stat rules. New skills unlock automatically as you level up.
     </p>
     <div class="item-list">${cardsHtml}</div>
+    ${perksHtml}
   `;
 }
 
@@ -1259,7 +1297,7 @@ function renderShopTab(props: CenterViewProps): string {
                 : item.consumable.track === 'liver'
                   ? 'Liver'
                   : 'Jitters';
-            pills.push(`+${item.consumable.minutesMin}–${item.consumable.minutesMax} Min`);
+            pills.push(formatMinutesRange(item.consumable.minutesMin, item.consumable.minutesMax));
             pills.push(`Cost: ${item.consumable.size} ${organName}`);
             if (item.consumable.healHp) pills.push(`+${item.consumable.healHp} HP`);
             if (item.consumable.healMp) pills.push(`+${item.consumable.healMp} MP`);

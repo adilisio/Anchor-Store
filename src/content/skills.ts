@@ -1,4 +1,4 @@
-import type { SkillDef } from './types';
+import type { MallPerkDef, SkillDef } from './types';
 
 /**
  * The 9 active Vertical Slice skills (Levels 1, 2, and 4 for Security, Goth, Hustler).
@@ -219,6 +219,85 @@ export const SKILLS: Record<string, SkillDef> = {
       dodgeChance: 15,
       quartersPct: 20,
       itemDropPct: 15,
+    },
+  },
+};
+
+/**
+ * Permanent class-flavored Mall Perks awarded on levels that do not unlock a new skill (Levels 3 and 5).
+ */
+export const MALL_PERKS: Record<string, MallPerkDef> = {
+  mall_perk_security_l3: {
+    id: 'mall_perk_security_l3',
+    name: 'Sbarro Loyalty Punch Card',
+    playerClass: 'security',
+    unlockLevel: 3,
+    description:
+      'Nine stamps buys a lukewarm breadstick and the quiet respect of the shift supervisor.',
+    modifiers: {
+      guts: 1,
+      maxHp: 2,
+    },
+  },
+  mall_perk_security_l5: {
+    id: 'mall_perk_security_l5',
+    name: 'Janitor-Ring Belt Clip',
+    playerClass: 'security',
+    unlockLevel: 5,
+    description:
+      'Forty-two brass keys on a retractable reel. Half open supply closets; all of them project authority.',
+    modifiers: {
+      guts: 1,
+      maxHp: 3,
+    },
+  },
+  mall_perk_goth_l3: {
+    id: 'mall_perk_goth_l3',
+    name: 'Hot Topic Stamp Card',
+    playerClass: 'goth',
+    unlockLevel: 3,
+    description:
+      'Buy nine studded wristbands, earn the tenth with a complimentary sigh from the cashier.',
+    modifiers: {
+      edge: 1,
+      maxMp: 2,
+    },
+  },
+  mall_perk_goth_l5: {
+    id: 'mall_perk_goth_l5',
+    name: 'Permanent Back-Booth Claim',
+    playerClass: 'goth',
+    unlockLevel: 5,
+    description:
+      'Nobody dares sit in your corner vinyl booth by the pretzel vent anymore. Peak brood acoustics.',
+    modifiers: {
+      edge: 1,
+      maxMp: 3,
+    },
+  },
+  mall_perk_hustler_l3: {
+    id: 'mall_perk_hustler_l3',
+    name: "Kiosk Regulars' Nod",
+    playerClass: 'hustler',
+    unlockLevel: 3,
+    description:
+      'The sunglass-cart crew tips their chins when you pass. You always know which escalator is jammed.',
+    modifiers: {
+      hustle: 1,
+      maxHp: 2,
+    },
+  },
+  mall_perk_hustler_l5: {
+    id: 'mall_perk_hustler_l5',
+    name: 'Laminated Two-for-One Sample Pass',
+    playerClass: 'hustler',
+    unlockLevel: 5,
+    description:
+      "A glossy coupon you definitely printed at Kinko's. Somehow works at every toothpicked tray in the concourse.",
+    modifiers: {
+      hustle: 1,
+      maxHp: 2,
+      critChance: 2,
     },
   },
 };

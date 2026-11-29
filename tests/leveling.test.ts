@@ -10,6 +10,7 @@ import {
   deserializeState,
   getDerivedStats,
   getPrimeStat,
+  getUnlockedMallPerks,
   levelFromMainSubstats,
   serializeState,
   substatsRequiredForLevel,
@@ -108,8 +109,12 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     awardSubstats(sec, { guts: 1 }, CONTENT); // Hits L6 (250)
     expect(sec.learnedSkillIds).toContain('polyester_uniform');
     const secAfter = getDerivedStats(sec, CONTENT);
+    const secPerkFlatHp = getUnlockedMallPerks('security', 6, CONTENT).reduce(
+      (sum, p) => sum + (p.modifiers.maxHp ?? 0),
+      0,
+    );
     const expectedBaseHp = calcBaseMaxHp(secAfter.effectiveStats.guts, 'security');
-    expect(secAfter.maxHp).toBe(Math.floor(expectedBaseHp * 1.25));
+    expect(secAfter.maxHp).toBe(Math.floor(expectedBaseHp * 1.25) + secPerkFlatHp);
     expect(secAfter.maxHp).toBeGreaterThan(secBefore.maxHp);
     expect(secAfter.resistances.grease).toBe(secBefore.resistances.grease + 2);
     expect(secAfter.resistances.ac).toBe(secBefore.resistances.ac + 2);
@@ -121,8 +126,12 @@ describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () 
     awardSubstats(goth, { edge: 1 }, CONTENT);
     expect(goth.learnedSkillIds).toContain('dead_inside');
     const gothAfter = getDerivedStats(goth, CONTENT);
+    const gothPerkFlatMp = getUnlockedMallPerks('goth', 6, CONTENT).reduce(
+      (sum, p) => sum + (p.modifiers.maxMp ?? 0),
+      0,
+    );
     const expectedBaseMp = calcBaseMaxMp(gothAfter.effectiveStats.edge, 'goth');
-    expect(gothAfter.maxMp).toBe(Math.floor(expectedBaseMp * 1.25));
+    expect(gothAfter.maxMp).toBe(Math.floor(expectedBaseMp * 1.25) + gothPerkFlatMp);
     expect(gothAfter.maxMp).toBeGreaterThan(gothBefore.maxMp);
     expect(gothAfter.resistances.static).toBe(gothBefore.resistances.static + 2);
     expect(gothAfter.resistances.cringe).toBe(gothBefore.resistances.cringe + 2);

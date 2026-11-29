@@ -12,7 +12,9 @@ import type {
 import { hashSeed } from './rng';
 import {
   awardSubstats,
+  captureLevelStatSnapshot,
   distributeTotalSubstats,
+  estimateLevelStartStats,
   getDerivedStats,
   getPrimeStat,
   levelFromMainSubstats,
@@ -122,6 +124,14 @@ export interface CaseFileEntry {
   turnInLines?: string[];
 }
 
+export interface LevelStatSnapshot {
+  maxHp: number;
+  maxMp: number;
+  guts: number;
+  edge: number;
+  hustle: number;
+}
+
 export type EquipmentLoadout = Record<EquipmentSlot, string | null>;
 
 export interface GameState {
@@ -170,6 +180,8 @@ export interface GameState {
   caseFileEntries: CaseFileEntry[];
   /** Saved audio mute preference for WebAudio effects. */
   muted: boolean;
+  /** Unbuffed stat snapshot captured at character creation / last level-up for whole-level growth display. */
+  levelStartStats: LevelStatSnapshot | null;
 }
 
 export interface DerivedStats {
@@ -311,6 +323,7 @@ export function createNewCharacter(
     lastNonCombatByZone: {},
     caseFileEntries: [],
     muted: false,
+    levelStartStats: null,
   };
 
   // Apply class starter kit (weapon equipped + starter consumables)
@@ -332,6 +345,7 @@ export function createNewCharacter(
   const derived = getDerivedStats(state, content);
   state.hp = derived.maxHp;
   state.mp = derived.maxMp;
+  state.levelStartStats = captureLevelStatSnapshot(state, content);
   appendLog(
     state,
     `Welcome to Anchor Store. It is Friday, October 17, 1997, forever.`,
@@ -899,6 +913,14 @@ export function migrateState(raw: GameState): GameState {
   if (typeof migrated.muted !== 'boolean') {
     migrated.muted = false;
   }
+  if (
+    !migrated.levelStartStats ||
+    typeof migrated.levelStartStats !== 'object'
+  ) {
+    migrated.levelStartStats = null;
+  } else {
+    migrated.levelStartStats = { ...migrated.levelStartStats };
+  }
 
   // When loading mid-combat (e.g., from a v2 save), mark the active enemy as already seen
   const activeEnemyId = migrated.activeCombat?.enemy?.monsterId;
@@ -924,6 +946,9 @@ export function syncMigratedState(
   unlockEligibleSkills(state, content);
   syncEligibleQuests(state, content);
   syncVitalsToMax(state, content);
+  if (!state.levelStartStats) {
+    state.levelStartStats = estimateLevelStartStats(state, content);
+  }
 }
 
 export function serializeState(state: GameState): string {
@@ -1083,6 +1108,7 @@ export function createDevLateGameState(
   const derived = getDerivedStats(state, content);
   state.hp = derived.maxHp;
   state.mp = derived.maxMp;
+  state.levelStartStats = captureLevelStatSnapshot(state, content);
   appendLog(
     state,
     '[DEV] Loaded Level 6 late-game state. Adventure in Clearance Basement to face The Lockbox Thermostat Warden!',
