@@ -211,15 +211,15 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     expect(completedQuests.has('banish_lava_lamp_cult')).toBe(true);
     expect(completedQuests.has('crack_contraband_ring')).toBe(true);
 
-    // All 15 skills (Levels 1, 2, 4, 6, 8 per class; L10 arrives in Pass B)
+    // All 18 GDD skills (Levels 1, 2, 4, 6, 8, 10 per class)
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
-    expect(Object.keys(CONTENT.skills)).toHaveLength(15);
+    expect(Object.keys(CONTENT.skills)).toHaveLength(18);
     for (const cls of classes) {
       const levels = Object.values(CONTENT.skills)
         .filter((s) => s.playerClass === cls)
         .map((s) => s.unlockLevel)
         .sort((a, b) => a - b);
-      expect(levels).toEqual([1, 2, 4, 6, 8]);
+      expect(levels).toEqual([1, 2, 4, 6, 8, 10]);
     }
 
     // 5+ equipment items per visible slot (original 3 + 2+ new) + 9 accessories

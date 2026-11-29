@@ -182,6 +182,12 @@ export interface GameState {
   muted: boolean;
   /** Unbuffed stat snapshot captured at character creation / last level-up for whole-level growth display. */
   levelStartStats: LevelStatSnapshot | null;
+  /** Quest IDs whose Marlene offer scene has already been shown (prevents missing or late offers). */
+  seenQuestOfferIds: string[];
+  /** Escalator Tower elemental security shutters opened (5 total: grease, ac, static, perfume, cringe). */
+  openedShutters: MallElement[];
+  /** True once the staged Management Office villain reveal scene has played. */
+  revealSeen: boolean;
 }
 
 export interface DerivedStats {
@@ -324,6 +330,9 @@ export function createNewCharacter(
     caseFileEntries: [],
     muted: false,
     levelStartStats: null,
+    seenQuestOfferIds: [],
+    openedShutters: [],
+    revealSeen: false,
   };
 
   // Apply class starter kit (weapon equipped + starter consumables)
@@ -934,6 +943,19 @@ export function migrateState(raw: GameState): GameState {
   } else {
     migrated.levelStartStats = { ...migrated.levelStartStats };
   }
+  if (!Array.isArray(migrated.seenQuestOfferIds)) {
+    migrated.seenQuestOfferIds = [];
+  } else {
+    migrated.seenQuestOfferIds = [...migrated.seenQuestOfferIds];
+  }
+  if (!Array.isArray(migrated.openedShutters)) {
+    migrated.openedShutters = [];
+  } else {
+    migrated.openedShutters = [...migrated.openedShutters];
+  }
+  if (typeof migrated.revealSeen !== 'boolean') {
+    migrated.revealSeen = false;
+  }
 
   // When loading mid-combat (e.g., from a v2 save), mark the active enemy as already seen
   const activeEnemyId = migrated.activeCombat?.enemy?.monsterId;
@@ -1071,16 +1093,14 @@ export function createDevLateGameState(
     }
   }
 
-  // Set Thaw the Thermostat ready for The Lockbox Thermostat Warden spawn
   const finalQuest = content.quests.thaw_the_thermostat;
-  if (finalQuest) {
-    state.quests.thaw_the_thermostat = {
-      questId: 'thaw_the_thermostat',
-      status: 'active',
-      progress: finalQuest.targetProgress,
-      bossDefeated: false,
-    };
-  }
+  state.quests.thaw_the_thermostat = {
+    questId: 'thaw_the_thermostat',
+    status: 'active',
+    progress: finalQuest ? finalQuest.targetProgress : 20,
+    bossDefeated: false,
+  };
+  state.seenQuestOfferIds = [...priorQuests, 'thaw_the_thermostat'];
 
   // Mark regular monsters seen (leave thermostat_warden unseen so its NEW! card fires on spawn)
   for (const m of Object.values(content.monsters)) {

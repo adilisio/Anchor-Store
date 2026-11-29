@@ -95,6 +95,27 @@ export const SKILLS: Record<string, SkillDef> = {
       },
     },
   },
+  citizens_arrest: {
+    id: 'citizens_arrest',
+    name: "Citizen's Arrest",
+    playerClass: 'security',
+    unlockLevel: 10,
+    type: 'combat',
+    mpCost: 9,
+    description:
+      'Massive Guts melee finisher; deals 2x damage against Stunned or Cited enemies.',
+    combat: {
+      attackKind: 'melee',
+      stat: 'guts',
+      element: 'neutral',
+      damageMultiplier: 1.6,
+      flatDamage: 12,
+      guaranteedHit: true,
+      bonusMultiplierIfStunnedOrCited: 2,
+      flavorHit:
+        'You snap heavy zip-tie cuffs and execute a textbook mall-security takedown',
+    },
+  },
 
   // =========================================================================
   // GOTH (Edge / Buzz)
@@ -187,6 +208,28 @@ export const SKILLS: Record<string, SkillDef> = {
         combatPct: 5,
         spellDamagePct: 20,
       },
+    },
+  },
+  backroom_void: {
+    id: 'backroom_void',
+    name: 'Backroom Void',
+    playerClass: 'goth',
+    unlockLevel: 10,
+    type: 'combat',
+    mpCost: 12,
+    description:
+      'High-damage Static + Perfume elemental nuke; refunds 50% of its MP cost on overkill.',
+    combat: {
+      attackKind: 'spell',
+      stat: 'edge',
+      element: 'static',
+      secondaryElement: 'perfume',
+      statScaling: 1.85,
+      flatDamage: 14,
+      guaranteedHit: true,
+      refundMpPctOnOverkill: 50,
+      flavorHit:
+        'You tear open the fluorescent void behind the stockroom curtains in a blast of CRT Static and Drakkar fog',
     },
   },
 
@@ -284,6 +327,30 @@ export const SKILLS: Record<string, SkillDef> = {
       appliesMarked: true,
       flavorHit:
         'You flip open a laminated "REGIONAL ASSISTANT MANAGER" badge with absolute 1997 confidence!',
+    },
+  },
+  liquidation_sale: {
+    id: 'liquidation_sale',
+    name: 'Liquidation Sale',
+    playerClass: 'hustler',
+    unlockLevel: 10,
+    type: 'combat',
+    mpCost: 10,
+    description:
+      '3-hit guaranteed-crit Hustle barrage that gains flat bonus damage scaling with current Quarters held (Quarters are not consumed).',
+    combat: {
+      attackKind: 'ranged',
+      stat: 'hustle',
+      element: 'neutral',
+      damageMultiplier: 0.65,
+      flatDamage: 3,
+      guaranteedHit: true,
+      guaranteedCrit: true,
+      multiHitCount: 3,
+      quartersDamageDivisor: 15,
+      quartersDamageCap: 20,
+      flavorHit:
+        'You unleash a three-round rapid-fire clearance barrage backed by the sheer jingle of your Quarter stash',
     },
   },
 };

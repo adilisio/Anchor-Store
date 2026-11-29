@@ -167,6 +167,19 @@ export interface SkillCombatSpec {
   /** Dual-use: free 0-Minute skip vs normal monsters (up to maxDailyFreeSkips/day), or staggers a Boss (Stun + Marked). */
   freeSkipOrStaggerBoss?: boolean;
   maxDailyFreeSkips?: number;
+  /** Security L10: extra damage multiplier when enemy is Stunned or Cited (e.g. 2). */
+  bonusMultiplierIfStunnedOrCited?: number;
+  /** Goth L10: secondary element for split dual-element nukes (e.g. Static + Perfume). */
+  secondaryElement?: Element;
+  /** Goth L10: refund this % of MP cost on overkill (e.g. 50). */
+  refundMpPctOnOverkill?: number;
+  /** Hustler L10: multi-hit barrage count (e.g. 3). */
+  multiHitCount?: number;
+  /** Hustler L10: all hits are guaranteed critical strikes. */
+  guaranteedCrit?: boolean;
+  /** Hustler L10: flat bonus dmg per hit = min(cap, floor(quarters / divisor)) without spending Quarters. */
+  quartersDamageDivisor?: number;
+  quartersDamageCap?: number;
   flavorHit?: string;
   flavorMiss?: string;
 }

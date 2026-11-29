@@ -310,7 +310,9 @@ export function describeSkillFormula(
   }
 
   const statName = formatStatTitle(spec.stat);
-  const elName = formatElementTitle(spec.element);
+  const elName = spec.secondaryElement
+    ? `${formatElementTitle(spec.element)} + ${formatElementTitle(spec.secondaryElement)}`
+    : formatElementTitle(spec.element);
   const clauses: string[] = [];
 
   if (spec.attackKind === 'spell') {
@@ -340,11 +342,31 @@ export function describeSkillFormula(
     const multStr = mult !== 1 ? `${mult} × ` : '';
     const hitPrefix = spec.guaranteedHit ? 'Guaranteed hit. ' : '';
     const kindLabel = spec.attackKind === 'ranged' ? 'ranged' : 'melee';
-    clauses.push(
-      `${hitPrefix}Deals ${multStr}(${statName} − Def + Weapon${flatStr}) ${elName} ${kindLabel} damage.`,
-    );
+    if (spec.multiHitCount && spec.multiHitCount > 1) {
+      const critLabel = spec.guaranteedCrit ? 'guaranteed-crit ' : '';
+      clauses.push(
+        `${hitPrefix}${spec.multiHitCount}-hit ${critLabel}${kindLabel} barrage (${multStr}(${statName} − Def + Weapon${flatStr}) per hit).`,
+      );
+    } else {
+      clauses.push(
+        `${hitPrefix}Deals ${multStr}(${statName} − Def + Weapon${flatStr}) ${elName} ${kindLabel} damage.`,
+      );
+    }
   } else if (spec.attackKind === 'debuff') {
     clauses.push(spec.guaranteedHit !== false ? 'Guaranteed debuff.' : 'Debuff skill.');
+  }
+
+  if (spec.bonusMultiplierIfStunnedOrCited && spec.bonusMultiplierIfStunnedOrCited > 1) {
+    clauses.push(`Deals ${spec.bonusMultiplierIfStunnedOrCited}× damage vs Stunned or Cited enemies.`);
+  }
+  if (spec.refundMpPctOnOverkill && spec.refundMpPctOnOverkill > 0) {
+    clauses.push(`Refunds ${spec.refundMpPctOnOverkill}% of MP cost on overkill.`);
+  }
+  if (spec.quartersDamageDivisor && spec.quartersDamageDivisor > 0) {
+    const cap = spec.quartersDamageCap ?? 20;
+    clauses.push(
+      `Gains +min(${cap}, floor(Quarters / ${spec.quartersDamageDivisor})) bonus dmg per hit (Quarters are NOT spent).`,
+    );
   }
 
   if (spec.stunChance && spec.stunChance > 0) {
@@ -402,7 +424,9 @@ export function describeSkillOneLiner(skill: SkillDef): string {
     return `Free Skip (${maxSkips}/d) or Boss Stun + Mark`;
   }
   const statName = formatStatTitle(spec.stat);
-  const elName = formatElementTitle(spec.element);
+  const elName = spec.secondaryElement
+    ? `${formatElementTitle(spec.element)}+${formatElementTitle(spec.secondaryElement)}`
+    : formatElementTitle(spec.element);
   const bits: string[] = [];
 
   if (spec.attackKind === 'spell') {
@@ -410,9 +434,22 @@ export function describeSkillOneLiner(skill: SkillDef): string {
     const flat = spec.flatDamage ? `+${spec.flatDamage}` : '';
     bits.push(`${scale}×${statName}${flat} ${elName}`);
   } else if (spec.attackKind === 'melee' || spec.attackKind === 'ranged') {
-    const mult = spec.damageMultiplier && spec.damageMultiplier !== 1 ? `${spec.damageMultiplier}×` : '';
-    const flat = spec.flatDamage ? `+${spec.flatDamage}` : '';
-    bits.push(`${mult}${statName}${flat} ${elName}`);
+    if (spec.multiHitCount && spec.multiHitCount > 1) {
+      bits.push(`${spec.multiHitCount}× ${spec.guaranteedCrit ? 'Crit ' : ''}${statName}`);
+    } else {
+      const mult = spec.damageMultiplier && spec.damageMultiplier !== 1 ? `${spec.damageMultiplier}×` : '';
+      const flat = spec.flatDamage ? `+${spec.flatDamage}` : '';
+      bits.push(`${mult}${statName}${flat} ${elName}`);
+    }
+  }
+  if (spec.bonusMultiplierIfStunnedOrCited && spec.bonusMultiplierIfStunnedOrCited > 1) {
+    bits.push(`${spec.bonusMultiplierIfStunnedOrCited}× vs Stun/Cited`);
+  }
+  if (spec.refundMpPctOnOverkill) {
+    bits.push(`${spec.refundMpPctOnOverkill}% MP Overkill`);
+  }
+  if (spec.quartersDamageDivisor) {
+    bits.push('+Quarters Dmg');
   }
   if (spec.stunChance) bits.push(`${spec.stunChance}% Stun`);
   if (spec.inflictsCited) bits.push('Cited (-25% ATK/DEF)');
@@ -877,7 +914,7 @@ export function performCombatAction(
     let isCrit = false;
 
     if (spec.attackKind === 'melee' || spec.attackKind === 'ranged') {
-      isCrit = rng.chance(derived.critChance);
+      isCrit = spec.guaranteedCrit === true || rng.chance(derived.critChance);
       const guaranteed = spec.guaranteedHit === true;
       const hitChance = calcPhysicalHitChance(statValue, effDef);
       landed = isCrit || guaranteed || rng.chance(hitChance);
@@ -895,52 +932,120 @@ export function performCombatAction(
     } else {
       // Damage phase (if not pure debuff)
       if (spec.attackKind !== 'debuff') {
-        let rawDmg = 0;
-        if (spec.attackKind === 'spell') {
-          rawDmg =
-            (Math.max(1, statValue * (spec.statScaling ?? 1.2)) +
-              (spec.flatDamage ?? 0) +
-              derived.spellDamage) *
-            (1 + derived.spellDamagePct / 100) *
-            (spec.damageMultiplier ?? 1);
-        } else {
-          const roll = rng.float(0.15, 0.25);
-          rawDmg =
-            calcPhysicalBaseDamage(
-              statValue,
-              effDef,
-              derived.weaponPower,
-              roll,
-              derived.flatDamage + (spec.flatDamage ?? 0),
-            ) * (spec.damageMultiplier ?? 1);
-          if (isCrit) rawDmg *= 2;
-        }
+        const enemyHpBefore = enemy.hp;
+        const hits = Math.max(1, spec.multiHitCount ?? 1);
+        const quartersBonus =
+          spec.quartersDamageDivisor && spec.quartersDamageDivisor > 0
+            ? Math.min(
+                spec.quartersDamageCap ?? 20,
+                Math.floor(state.quarters / spec.quartersDamageDivisor),
+              )
+            : 0;
 
+        let totalDamage = 0;
+        const hitDamages: number[] = [];
         let consumedMark = false;
-        if (enemy.marked) {
-          rawDmg *= 1.5;
-          enemy.marked = false;
-          consumedMark = true;
+        let triggeredStunCitedBonus = false;
+        let hadWeakness = false;
+        let hadResisted = false;
+
+        for (let h = 0; h < hits; h++) {
+          let rawDmg = 0;
+          if (spec.attackKind === 'spell') {
+            rawDmg =
+              (Math.max(1, statValue * (spec.statScaling ?? 1.2)) +
+                (spec.flatDamage ?? 0) +
+                derived.spellDamage) *
+              (1 + derived.spellDamagePct / 100) *
+              (spec.damageMultiplier ?? 1);
+          } else {
+            const roll = rng.float(0.15, 0.25);
+            rawDmg =
+              calcPhysicalBaseDamage(
+                statValue,
+                effDef,
+                derived.weaponPower,
+                roll,
+                derived.flatDamage + (spec.flatDamage ?? 0) + quartersBonus,
+              ) * (spec.damageMultiplier ?? 1);
+            if (isCrit) rawDmg *= 2;
+          }
+
+          if (
+            spec.bonusMultiplierIfStunnedOrCited &&
+            spec.bonusMultiplierIfStunnedOrCited > 1 &&
+            (enemy.stunTurns > 0 || enemy.cited)
+          ) {
+            rawDmg *= spec.bonusMultiplierIfStunnedOrCited;
+            triggeredStunCitedBonus = true;
+          }
+
+          if (enemy.marked) {
+            rawDmg *= 1.5;
+            enemy.marked = false;
+            consumedMark = true;
+          }
+
+          let hitDmg = 0;
+          if (spec.secondaryElement) {
+            const halfA = applyElementalDamage(rawDmg * 0.5, spec.element, enemy.element);
+            const halfB = applyElementalDamage(
+              rawDmg * 0.5,
+              spec.secondaryElement,
+              enemy.element,
+            );
+            hitDmg = halfA.damage + halfB.damage;
+            if (halfA.relation === 'weak' || halfB.relation === 'weak') hadWeakness = true;
+            if (halfA.relation === 'same' && halfB.relation === 'same') hadResisted = true;
+          } else {
+            const res = applyElementalDamage(rawDmg, spec.element, enemy.element);
+            hitDmg = res.damage;
+            if (res.relation === 'weak') hadWeakness = true;
+            if (res.relation === 'same') hadResisted = true;
+          }
+          totalDamage += hitDmg;
+          hitDamages.push(hitDmg);
         }
 
-        const { damage, relation } = applyElementalDamage(
-          rawDmg,
-          spec.element,
-          enemy.element,
-        );
-        enemy.hp = Math.max(0, enemy.hp - damage);
+        enemy.hp = Math.max(0, enemy.hp - totalDamage);
 
         const tags: string[] = [];
+        if (hits > 1) tags.push(`${hits} HITS: ${hitDamages.join('+')}`);
         if (isCrit) tags.push('CRIT!');
+        if (triggeredStunCitedBonus) {
+          tags.push(`${spec.bonusMultiplierIfStunnedOrCited}x STUN/CITED FINISHER!`);
+        }
+        if (quartersBonus > 0) tags.push(`+${quartersBonus}Q BONUS/HIT`);
         if (consumedMark) tags.push('MARKED +50%');
-        if (relation === 'weak') tags.push('2x WEAKNESS!');
-        if (relation === 'same') tags.push('RESISTED TO 1');
+        if (hadWeakness) tags.push('2x WEAKNESS!');
+        if (hadResisted) tags.push('RESISTED TO 1');
         const tagStr = tags.length > 0 ? ` [${tags.join(', ')}]` : '';
-        const elemStr = spec.element !== 'neutral' ? ` ${spec.element}` : '';
+        const elemStr = spec.secondaryElement
+          ? ` ${spec.element}+${spec.secondaryElement}`
+          : spec.element !== 'neutral'
+            ? ` ${spec.element}`
+            : '';
         const hitLine = spec.flavorHit
-          ? `${spec.flavorHit} (${damage}${elemStr} dmg!)${tagStr}`
-          : `You use ${skill.name} on ${enemy.name} for ${damage}${elemStr} damage!${tagStr}`;
+          ? `${spec.flavorHit} (${totalDamage}${elemStr} dmg!)${tagStr}`
+          : `You use ${skill.name} on ${enemy.name} for ${totalDamage}${elemStr} damage!${tagStr}`;
         messages.push(hitLine);
+
+        // Goth L10: Overkill MP refund
+        if (
+          spec.refundMpPctOnOverkill &&
+          spec.refundMpPctOnOverkill > 0 &&
+          enemy.hp <= 0 &&
+          totalDamage > enemyHpBefore
+        ) {
+          const refund = Math.max(
+            1,
+            Math.floor((skill.mpCost * spec.refundMpPctOnOverkill) / 100),
+          );
+          const beforeMp = state.mp;
+          state.mp = Math.min(derived.maxMp, state.mp + refund);
+          const gainedMp = state.mp - beforeMp;
+          messages.push(`Overkill! ${skill.name} refunds ${gainedMp} MP!`);
+        }
       } else {
         messages.push(
           spec.flavorHit ?? `You use ${skill.name} on ${enemy.name}!`,

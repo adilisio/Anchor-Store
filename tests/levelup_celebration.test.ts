@@ -158,7 +158,7 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
           expect(state.hp).toBe(derived.maxHp);
           expect(state.mp).toBe(derived.maxMp);
 
-          // Levels 3, 5, 7, 9 grant a permanent Mall Perk; Levels 2, 4, 6, 8 unlock a class skill
+          // Levels 3, 5, 7, 9 grant a permanent Mall Perk; Levels 2, 4, 6, 8, 10 unlock a class skill
           if (
             res.newLevel === 3 ||
             res.newLevel === 5 ||
@@ -167,7 +167,7 @@ describe('Part 3: Level-Up Celebration, Old->New Stats, Audio Mute, Reduced Moti
           ) {
             expect(summary.unlockedSkillIds).toEqual([]);
             expect(summary.grantedPerks.length).toBe(1);
-          } else if (res.newLevel === 2 || res.newLevel === 4 || res.newLevel === 6 || res.newLevel === 8) {
+          } else {
             expect(summary.unlockedSkillIds.length).toBeGreaterThanOrEqual(1);
           }
 

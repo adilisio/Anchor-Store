@@ -74,6 +74,18 @@ export class AnchorStoreApp {
     this.state = loadGameState();
     if (this.state) {
       syncMigratedState(this.state, CONTENT);
+      // If migration unlocked a new zone quest whose Marlene offer hasn't been seen yet, show it right away
+      for (const qs of Object.values(this.state.quests)) {
+        if (
+          qs.status === 'active' &&
+          qs.progress === 0 &&
+          CONTENT.quests[qs.questId]?.story &&
+          !this.state.seenQuestOfferIds.includes(qs.questId)
+        ) {
+          this.state.seenQuestOfferIds.push(qs.questId);
+          this.overlayQueue.enqueue({ kind: 'quest_offer', questId: qs.questId });
+        }
+      }
       saveGameState(this.state);
     }
     this.bindEvents();
@@ -229,6 +241,9 @@ export class AnchorStoreApp {
     this.confirmNewRun = false;
     this.overlayQueue.clear();
     if (this.state.quests.clear_the_drain?.status === 'active') {
+      if (!this.state.seenQuestOfferIds.includes('clear_the_drain')) {
+        this.state.seenQuestOfferIds.push('clear_the_drain');
+      }
       this.overlayQueue.enqueue({ kind: 'quest_offer', questId: 'clear_the_drain' });
     }
     this.setToast(
@@ -261,6 +276,9 @@ export class AnchorStoreApp {
       this.showCampaignEndScreen = false;
       this.campaignEndShownOnce = false;
       this.overlayQueue.clear();
+      if (!this.state.seenQuestOfferIds.includes('banish_lava_lamp_cult')) {
+        this.state.seenQuestOfferIds.push('banish_lava_lamp_cult');
+      }
       this.overlayQueue.enqueue({ kind: 'quest_offer', questId: 'banish_lava_lamp_cult' });
       this.setToast(
         '[DEV] Jump (a): Level 6 at the start of Zone 7 (The Back-Corner Novelty Wing)!',
@@ -487,6 +505,9 @@ export class AnchorStoreApp {
         if (!questId) break;
         const res = acceptQuest(this.state, questId, CONTENT);
         if (res.ok && CONTENT.quests[questId]?.story) {
+          if (!this.state.seenQuestOfferIds.includes(questId)) {
+            this.state.seenQuestOfferIds.push(questId);
+          }
           this.overlayQueue.enqueue({ kind: 'quest_offer', questId });
         }
         this.setToast(res.ok ? res.messages.join(' ') : (res.error ?? 'Cannot accept quest'), res.ok ? 'teal' : 'error');
@@ -554,6 +575,27 @@ export class AnchorStoreApp {
 
   private doStartAdventure(zoneId: string, allowLowHp = false): void {
     if (!this.state) return;
+    // Never start an adventure behind an active overlay (e.g. Marlene's quest offer)
+    if (this.overlayQueue.isOpen() || this.activePopover !== null) {
+      return;
+    }
+    // Guarantee Marlene's quest offer ALWAYS precedes the first encounter / NEW monster card in that zone
+    const targetZone = CONTENT.zones[zoneId];
+    if (targetZone?.questId) {
+      const qState = this.state.quests[targetZone.questId];
+      const qDef = CONTENT.quests[targetZone.questId];
+      if (
+        qState?.status === 'active' &&
+        qDef?.story &&
+        !this.state.seenQuestOfferIds.includes(qDef.id)
+      ) {
+        this.state.seenQuestOfferIds.push(qDef.id);
+        this.overlayQueue.enqueue({ kind: 'quest_offer', questId: qDef.id });
+        this.persist();
+        this.render();
+        return;
+      }
+    }
     if (this.state.beatenUp || this.state.hp <= 1) {
       this.setToast(
         'You are Beaten Up (1 HP)! Sit on the Fountain Rim (1m), eat Food, or click Next Day to recover first.',
@@ -690,6 +732,9 @@ export class AnchorStoreApp {
 
     for (const questId of newlyActivated) {
       if (CONTENT.quests[questId]?.story) {
+        if (!s.seenQuestOfferIds.includes(questId)) {
+          s.seenQuestOfferIds.push(questId);
+        }
         batch.push({ kind: 'quest_offer', questId });
       }
     }
