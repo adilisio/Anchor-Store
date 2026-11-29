@@ -9,6 +9,7 @@ import {
   consumeItem,
   craftRecipe,
   createDevLateGameState,
+  createDevZone7State,
   createNewCharacter,
   equipItem,
   estimateLevelStartStats,
@@ -245,6 +246,28 @@ export class AnchorStoreApp {
         this.draftClass = cls;
         this.render();
       }
+      return;
+    }
+
+    if (action === 'dev-jump-zone-7' && this.devMode) {
+      const cls = this.state?.playerClass ?? this.draftClass;
+      this.state = createDevZone7State(CONTENT, cls);
+      this.activeTab = 'directory';
+      this.lastZoneId = 'novelty_wing';
+      this.lastResolution = null;
+      this.combatItemTrayOpen = false;
+      this.pendingOverdrinkItemId = null;
+      this.confirmNewRun = false;
+      this.showCampaignEndScreen = false;
+      this.campaignEndShownOnce = false;
+      this.overlayQueue.clear();
+      this.overlayQueue.enqueue({ kind: 'quest_offer', questId: 'banish_lava_lamp_cult' });
+      this.setToast(
+        '[DEV] Jump (a): Level 6 at the start of Zone 7 (The Back-Corner Novelty Wing)!',
+        'teal',
+      );
+      this.persist();
+      this.render();
       return;
     }
 

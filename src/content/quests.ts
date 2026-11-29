@@ -350,10 +350,10 @@ export const QUESTS: Record<string, QuestDef> = {
     unlockLevel: 6,
     prerequisiteQuestId: 'thaw_the_thermostat',
     description:
-      'A glowing blacklight cult has barricaded the Back-Corner Novelty Wing behind beaded curtains. Clear 18 Novelty Wing hazards (non-combat shortcuts grant +3), pull 3 Cult Lava-Lamp Fuses, and pack +4 Cringe Res to unplug The Waxen Lava-Lamp Hierophant.',
+      'A glowing blacklight cult has barricaded the Back-Corner Novelty Wing behind beaded curtains. Clear 22 Novelty Wing hazards (non-combat shortcuts grant +3), pull 3 Cult Lava-Lamp Fuses, and pack +4 Cringe Res to unplug The Waxen Lava-Lamp Hierophant.',
     completionText:
       'The ultraviolet tubes flick off with a dramatic pop! Behind the blacklight poster wall, the heavy steel door to the Service Corridors & Loading Dock swings ajar.',
-    targetProgress: 18,
+    targetProgress: 22,
     bossMonsterId: 'lava_lamp_hierophant',
     bossRequirement: {
       requiredItemId: 'lava_lamp_fuse',
@@ -408,10 +408,10 @@ export const QUESTS: Record<string, QuestDef> = {
     unlockLevel: 8,
     prerequisiteQuestId: 'banish_lava_lamp_cult',
     description:
-      'Rogue forklifts and bootleg cologne smugglers are running midnight Surge pallets up the freight shaft to Management. Clear 18 Service Corridor hazards (non-combat shortcuts grant +3), gather 3 Stamped Bills of Lading, and brace with +4 Grease Res to dethrone The Loading-Dock Pallet King.',
+      'Rogue forklifts and bootleg cologne smugglers are running midnight Surge pallets up the freight shaft to Management. Clear 22 Service Corridor hazards (non-combat shortcuts grant +3), gather 3 Stamped Bills of Lading, and brace with +4 Grease Res to dethrone The Loading-Dock Pallet King.',
     completionText:
       'The contraband ring collapses in a landslide of cardboard! Beyond Bay 3, the heavy iron shutter at the base of the Escalator Tower rattles—To be continued at the Escalator Tower...',
-    targetProgress: 18,
+    targetProgress: 22,
     bossMonsterId: 'dockmaster_pallet_king',
     bossRequirement: {
       requiredItemId: 'freight_bill_lading',

@@ -1449,14 +1449,14 @@ export const ITEMS: Record<string, ItemDef> = {
     name: 'Molten Lava-Lamp Flail',
     category: 'equipment',
     description:
-      'A glowing magenta wax-cylinder lamp swung by its frayed 1997 power cord. Heavy, blistering Grease impact with hypnotic momentum.',
+      'A glowing magenta wax-cylinder lamp swung by its frayed 1997 power cord. Heavy, blistering glass-and-brass impact with hypnotic momentum.',
     buyPrice: 96,
     sellPrice: 36,
     equipment: {
       slot: 'weapon',
       weaponKind: 'melee',
       weaponPower: 38,
-      weaponElement: 'grease',
+      weaponElement: 'neutral',
       visualKey: 'lava_flail',
       modifiers: {
         guts: 5,

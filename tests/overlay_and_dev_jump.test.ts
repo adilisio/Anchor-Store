@@ -3,6 +3,7 @@ import { CONTENT } from '../src/content/index';
 import {
   checkBossRequirement,
   createDevLateGameState,
+  createDevZone7State,
   performCombatAction,
   startAdventure,
 } from '../src/engine/index';
@@ -137,10 +138,28 @@ describe('Overlay Queue, Modal Input Capture & ?dev=1 Late-Game Jump', () => {
     expect(state.quests.thaw_the_thermostat.status).toBe('completed');
     expect(state.caseFileEntries.length).toBe(6);
 
-    // Dev button is hidden by default and only rendered when devMode=true
+    // Dev buttons are hidden by default and only rendered when devMode=true
+    expect(renderCreationScreen('', 'security', CONTENT, false)).not.toContain('dev-jump-zone-7');
+    expect(renderCreationScreen('', 'security', CONTENT, true)).toContain('dev-jump-zone-7');
     expect(renderCreationScreen('', 'security', CONTENT, false)).not.toContain('dev-jump-late-game');
     expect(renderCreationScreen('', 'security', CONTENT, true)).toContain('dev-jump-late-game');
+    expect(renderRightPane(state, CONTENT, false)).not.toContain('dev-jump-zone-7');
+    expect(renderRightPane(state, CONTENT, true)).toContain('dev-jump-zone-7');
     expect(renderRightPane(state, CONTENT, false)).not.toContain('dev-jump-late-game');
     expect(renderRightPane(state, CONTENT, true)).toContain('dev-jump-late-game');
+  });
+
+  it('?dev=1 Jump (a) loads Level 6 at the start of Zone 7 with Zones 1-6 cleared and Quest 7 active', () => {
+    const z7 = createDevZone7State(CONTENT, 'goth');
+    expect(z7.level).toBe(6);
+    expect(z7.quests.thaw_the_thermostat?.status).toBe('completed');
+    expect(z7.caseFileEntries.length).toBe(6);
+    expect(z7.unlockedZoneIds).toContain('novelty_wing');
+    expect(z7.quests.banish_lava_lamp_cult?.status).toBe('active');
+    expect(z7.quests.banish_lava_lamp_cult?.progress).toBe(0);
+    // Zone 7 monsters are unseen so their NEW! cards fire on encounter
+    expect(z7.seenMonsterIds).not.toContain('sentient_jnco_jeans');
+    const adv = startAdventure(z7, 'novelty_wing', CONTENT);
+    expect(adv.ok, adv.error).toBe(true);
   });
 });

@@ -159,6 +159,14 @@ export function renderRightPane(
           <button
             class="btn-primary"
             style="width:100%; margin-top:6px;"
+            data-action="dev-jump-zone-7"
+            title="Dev-only (?dev=1 Jump a): load Level 6 at the start of Zone 7 (Novelty Wing)"
+          >
+            [Dev: Jump to Zone 7 (L6)]
+          </button>
+          <button
+            class="btn-small"
+            style="width:100%; margin-top:6px;"
             data-action="dev-jump-late-game"
             title="Dev-only (?dev=1): load a Level 6 save ready to spawn The Lockbox Thermostat Warden"
           >

@@ -34,6 +34,8 @@ const ZONE_ORDER = [
   'video_rental',
   'the_arcade',
   'clearance_basement',
+  'novelty_wing',
+  'service_corridors',
 ] as const;
 
 type ZoneStats = Record<string, { wins: number; fights: number }>;
@@ -76,6 +78,14 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'electronics_counter', itemId: 'clearance_down_parka' },
     { shopId: 'electronics_counter', itemId: 'basement_thermal_pants' },
     { shopId: 'electronics_counter', itemId: 'clearance_fleece_beanie' },
+    { shopId: 'novelty_surplus', itemId: 'lava_lamp_flail' },
+    { shopId: 'novelty_surplus', itemId: 'ultra_wide_jnco_fortress' },
+    { shopId: 'novelty_surplus', itemId: 'beaded_curtain_shawl' },
+    { shopId: 'novelty_surplus', itemId: 'loading_dock_hardhat' },
+    { shopId: 'novelty_surplus', itemId: 'pallet_jack_shield' },
+    { shopId: 'novelty_surplus', itemId: 'hi_vis_dock_jacket' },
+    { shopId: 'novelty_surplus', itemId: 'steel_toe_work_slacks' },
+    { shopId: 'novelty_surplus', itemId: 'freight_dock_lanyard' },
   ],
   goth: [
     { shopId: 'concourse_kiosk', itemId: 'spiked_wallet_chain' },
@@ -91,6 +101,13 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'electronics_counter', itemId: 'basement_thermal_pants' },
     { shopId: 'electronics_counter', itemId: 'clearance_fleece_beanie' },
     { shopId: 'electronics_counter', itemId: 'clearance_down_parka' },
+    { shopId: 'novelty_surplus', itemId: 'incense_censer_chain' },
+    { shopId: 'novelty_surplus', itemId: 'blacklight_beanie' },
+    { shopId: 'novelty_surplus', itemId: 'beaded_curtain_shawl' },
+    { shopId: 'novelty_surplus', itemId: 'velvet_wizard_hoodie' },
+    { shopId: 'novelty_surplus', itemId: 'ultra_wide_jnco_fortress' },
+    { shopId: 'novelty_surplus', itemId: 'mood_ring_signet' },
+    { shopId: 'novelty_surplus', itemId: 'hi_vis_dock_jacket' },
   ],
   hustler: [
     { shopId: 'concourse_kiosk', itemId: 'keychain_laser_pointer' },
@@ -108,6 +125,13 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'electronics_counter', itemId: 'space_heater_cannon' },
     { shopId: 'electronics_counter', itemId: 'clearance_fleece_beanie' },
     { shopId: 'electronics_counter', itemId: 'clearance_down_parka' },
+    { shopId: 'novelty_surplus', itemId: 'barcode_scanner_blaster' },
+    { shopId: 'novelty_surplus', itemId: 'blacklight_beanie' },
+    { shopId: 'novelty_surplus', itemId: 'beaded_curtain_shawl' },
+    { shopId: 'novelty_surplus', itemId: 'hi_vis_dock_jacket' },
+    { shopId: 'novelty_surplus', itemId: 'steel_toe_work_slacks' },
+    { shopId: 'novelty_surplus', itemId: 'mood_ring_signet' },
+    { shopId: 'novelty_surplus', itemId: 'freight_dock_lanyard' },
   ],
 };
 
@@ -118,6 +142,11 @@ function equipBestOwnedGear(
 ): void {
   const prime = getPrimeStat(state.playerClass);
   const targetElement = CONTENT.zones[targetZone]?.dominantElement ?? 'neutral';
+  const zoneMonsterElements = new Set(
+    (CONTENT.zones[targetZone]?.monsterIds ?? [])
+      .map((id) => CONTENT.monsters[id]?.element)
+      .filter((el): el is NonNullable<typeof el> => Boolean(el) && el !== 'neutral'),
+  );
   const zoneQuestId = CONTENT.zones[targetZone]?.questId;
   const bossReq = zoneQuestId ? CONTENT.quests[zoneQuestId]?.bossRequirement : undefined;
   const needsBossRes = Boolean(
@@ -160,11 +189,16 @@ function equipBestOwnedGear(
       if (state.playerClass === 'hustler' && eq.weaponKind === 'ranged') score += 20;
       if (state.playerClass === 'security' && eq.weaponKind === 'melee') score += 10;
       if (state.playerClass === 'goth' && eq.weaponKind === 'occult') score += 20;
-      if (!naive && eq.weaponElement && eq.weaponElement !== 'neutral') {
-        if (eq.weaponElement === targetElement) score -= 40;
-        if (targetElement === 'static' && (eq.weaponElement === 'grease' || eq.weaponElement === 'cringe')) score += 25;
-        if (targetElement === 'cringe' && (eq.weaponElement === 'static' || eq.weaponElement === 'perfume')) score += 20;
-        if (targetElement === 'ac' && (eq.weaponElement === 'grease' || eq.weaponElement === 'static')) score += 25;
+      if (eq.weaponElement && eq.weaponElement !== 'neutral') {
+        if (eq.weaponElement === targetElement || zoneMonsterElements.has(eq.weaponElement)) {
+          score -= 200;
+        }
+        if (!naive) {
+          if (targetElement === 'static' && (eq.weaponElement === 'grease' || eq.weaponElement === 'cringe')) score += 25;
+          if (targetElement === 'cringe' && (eq.weaponElement === 'static' || eq.weaponElement === 'perfume')) score += 20;
+          if (targetElement === 'ac' && (eq.weaponElement === 'grease' || eq.weaponElement === 'static')) score += 25;
+          if (targetElement === 'grease' && (eq.weaponElement === 'ac' || eq.weaponElement === 'perfume')) score += 25;
+        }
       }
     }
     return score;
@@ -215,7 +249,18 @@ function doOptimalPrep(state: GameState, targetZone: string): void {
   }
 
   const elecOpen = state.unlockedZoneIds.includes('video_rental');
-  if (elecOpen) {
+  const novOpen = state.unlockedZoneIds.includes('novelty_wing');
+  if (novOpen) {
+    if (getItemCount(state, 'security_trauma_kit') < 2 && state.quarters >= 20) {
+      buyShopItem(state, 'electronics_counter', 'security_trauma_kit', 1, CONTENT);
+    }
+    if (getItemCount(state, 'fluorescent_static_tube') < 2 && state.quarters >= 28) {
+      buyShopItem(state, 'novelty_surplus', 'fluorescent_static_tube', 1, CONTENT);
+    }
+    if (getItemCount(state, 'industrial_degreaser_can') < 2 && state.quarters >= 28) {
+      buyShopItem(state, 'novelty_surplus', 'industrial_degreaser_can', 1, CONTENT);
+    }
+  } else if (elecOpen) {
     if (getItemCount(state, 'security_trauma_kit') < 2 && state.quarters >= 20) {
       buyShopItem(state, 'electronics_counter', 'security_trauma_kit', 1, CONTENT);
     }
@@ -353,6 +398,22 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
     }
 
     if (
+      (enemy.element === 'cringe' || enemy.element === 'ac') &&
+      enemy.isBoss &&
+      getItemCount(state, 'fluorescent_static_tube') > 0
+    ) {
+      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'fluorescent_static_tube' }, CONTENT).data!.outcome;
+      continue;
+    }
+    if (
+      (enemy.element === 'grease' || enemy.element === 'perfume') &&
+      enemy.isBoss &&
+      getItemCount(state, 'industrial_degreaser_can') > 0
+    ) {
+      lastOutcome = performCombatAction(state, { type: 'item', itemId: 'industrial_degreaser_can' }, CONTENT).data!.outcome;
+      continue;
+    }
+    if (
       (enemy.element === 'static' || enemy.element === 'ac') &&
       (enemy.isBoss || enemy.hp >= 36) &&
       getItemCount(state, 'grease_grenade') > 0
@@ -441,7 +502,10 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
       }
     }
   }
-  expect(safetyRounds).toBeLessThan(45);
+  expect(
+    safetyRounds,
+    `Stalled fight: cls=${state.playerClass} lvl=${state.level} zone=${state.activeCombat?.zoneId} enemy=${state.activeCombat?.enemy.monsterId}(${state.activeCombat?.enemy.element}, hp=${state.activeCombat?.enemy.hp}) wep=${state.equipment.weapon} mp=${state.mp}`,
+  ).toBeLessThan(45);
   return lastOutcome === 'victory' ? 'victory' : 'defeat';
 }
 
@@ -491,17 +555,24 @@ function fightCasual(state: GameState): 'victory' | 'defeat' {
       }
     }
   }
-  expect(safetyRounds).toBeLessThan(45);
+  expect(
+    safetyRounds,
+    `Stalled fight: cls=${state.playerClass} lvl=${state.level} zone=${state.activeCombat?.zoneId} enemy=${state.activeCombat?.enemy.monsterId}(${state.activeCombat?.enemy.element}, hp=${state.activeCombat?.enemy.hp}) wep=${state.equipment.weapon} mp=${state.mp}`,
+  ).toBeLessThan(45);
   return lastOutcome === 'victory' ? 'victory' : 'defeat';
 }
 
 function chooseTargetZone(state: GameState): string {
+  if (state.quests.crack_contraband_ring?.status === 'active') return 'service_corridors';
+  if (state.quests.banish_lava_lamp_cult?.status === 'active') return 'novelty_wing';
   if (state.quests.thaw_the_thermostat?.status === 'active') return 'clearance_basement';
   if (state.quests.beat_the_high_score?.status === 'active') return 'the_arcade';
   if (state.quests.rewind_cursed_tape?.status === 'active') return 'video_rental';
   if (state.quests.spritzer_gauntlet?.status === 'active') return 'dept_store';
   if (state.quests.break_sample_cartel?.status === 'active') return 'food_court';
 
+  if (state.quests.banish_lava_lamp_cult?.status === 'completed' && state.level < 8) return 'novelty_wing';
+  if (state.quests.thaw_the_thermostat?.status === 'completed' && state.level < 7) return 'clearance_basement';
   if (state.quests.beat_the_high_score?.status === 'completed' && state.level < 6) return 'the_arcade';
   if (state.quests.rewind_cursed_tape?.status === 'completed' && state.level < 5) return 'video_rental';
   if (state.quests.spritzer_gauntlet?.status === 'completed' && state.level < 4) return 'dept_store';
@@ -515,6 +586,7 @@ function simulateRun(
   policy: 'optimal' | 'casual',
   zoneStats: ZoneStats,
   ncTelemetry?: RunNcTelemetry,
+  stopQuestId: 'thaw_the_thermostat' | 'crack_contraband_ring' = 'crack_contraband_ring',
 ): GameState {
   const state = createNewCharacter(
     { name: `${policy}-${playerClass}`, playerClass, seed },
@@ -528,9 +600,9 @@ function simulateRun(
   const maxDays = policy === 'optimal' ? 10 : 12;
 
   while (
-    state.quests.thaw_the_thermostat?.status !== 'completed' &&
+    state.quests[stopQuestId]?.status !== 'completed' &&
     state.day <= maxDays &&
-    totalSteps < 1400
+    totalSteps < 2200
   ) {
     totalSteps++;
     const targetZone = chooseTargetZone(state);
@@ -826,27 +898,30 @@ describe('Zones 4-6 Difficulty Curve & Elemental Impact (No Difficulty Cliff)', 
   });
 });
 
-describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=10d)', () => {
-  const cases: Array<{ playerClass: PlayerClass; seeds: number[]; l6Skill: string }> = [
+describe('Headless Zones 1-8 Simulation: Optimal (3-6d) vs Casual Drop-Only (<=10d)', () => {
+  const cases: Array<{ playerClass: PlayerClass; seeds: number[]; l6Skill: string; l8Skill: string }> = [
     {
       playerClass: 'security',
       seeds: [199701, 199711, 199721, 199731, 199741],
       l6Skill: 'polyester_uniform',
+      l8Skill: 'mall_walker_pace',
     },
     {
       playerClass: 'goth',
       seeds: [199702, 199712, 199722, 199732, 199742],
       l6Skill: 'dead_inside',
+      l8Skill: 'blast_bad_muzak',
     },
     {
       playerClass: 'hustler',
       seeds: [199703, 199713, 199723, 199733, 199743],
       l6Skill: 'smooth_talker',
+      l8Skill: 'flash_fake_badge',
     },
   ];
 
-  for (const { playerClass, seeds, l6Skill } of cases) {
-    it(`optimal ${playerClass} finishes Zones 1-6 in 3-5 days (5 seeds)`, () => {
+  for (const { playerClass, seeds, l6Skill, l8Skill } of cases) {
+    it(`optimal ${playerClass} finishes Zones 1-8 in 3-6 days (5 seeds)`, () => {
       const daysPerRun: number[] = [];
       const minsPerRun: number[] = [];
       const zoneStats = createZoneStats();
@@ -858,15 +933,16 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
       }
 
       console.log(
-        `[Optimal ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
+        `[Optimal Z1-8 ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
       );
 
       for (const seed of seeds) {
         const finalState = simulateRun(playerClass, seed, 'optimal', createZoneStats());
         expect(finalState.day, `Optimal ${playerClass} seed=${seed} days=${finalState.day} mins=${finalState.totalMinutesSpent}`).toBeGreaterThanOrEqual(3);
-        expect(finalState.day, `Optimal ${playerClass} seed=${seed} days=${finalState.day} mins=${finalState.totalMinutesSpent}`).toBeLessThanOrEqual(5);
-        expect(finalState.level).toBe(6);
+        expect(finalState.day, `Optimal ${playerClass} seed=${seed} days=${finalState.day} mins=${finalState.totalMinutesSpent}`).toBeLessThanOrEqual(6);
+        expect(finalState.level).toBeGreaterThanOrEqual(8);
         expect(finalState.learnedSkillIds).toContain(l6Skill);
+        expect(finalState.learnedSkillIds).toContain(l8Skill);
         expect(finalState.organUpgradeChosen).not.toBeNull();
         expect(finalState.quests.clear_the_drain?.status).toBe('completed');
         expect(finalState.quests.break_sample_cartel?.status).toBe('completed');
@@ -874,14 +950,18 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
         expect(finalState.quests.rewind_cursed_tape?.status).toBe('completed');
         expect(finalState.quests.beat_the_high_score?.status).toBe('completed');
         expect(finalState.quests.thaw_the_thermostat?.status).toBe('completed');
-        expect(finalState.quests.thaw_the_thermostat?.bossDefeated).toBe(true);
+        expect(finalState.quests.banish_lava_lamp_cult?.status).toBe('completed');
+        expect(finalState.quests.banish_lava_lamp_cult?.bossDefeated).toBe(true);
+        expect(finalState.quests.crack_contraband_ring?.status).toBe('completed');
+        expect(finalState.quests.crack_contraband_ring?.bossDefeated).toBe(true);
+        expect(finalState.caseFileEntries.length).toBe(8);
 
         const roundTripped = deserializeState(serializeState(finalState));
         expect(roundTripped).toEqual(finalState);
       }
     });
 
-    it(`casual drop-only ${playerClass} finishes all 6 quests within 10 days (5 seeds)`, () => {
+    it(`casual drop-only ${playerClass} finishes all 8 quests within 10 days (5 seeds)`, () => {
       const daysPerRun: number[] = [];
       const minsPerRun: number[] = [];
       const zoneStats = createZoneStats();
@@ -895,7 +975,7 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
       }
 
       console.log(
-        `[Casual  ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
+        `[Casual  Z1-8 ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
       );
 
       for (let i = 0; i < seeds.length; i++) {
@@ -903,7 +983,7 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
         const derived = getDerivedStats(finalState, CONTENT);
         const debugMsg = `Casual ${playerClass} seed=${seeds[i]} day=${finalState.day} lvl=${finalState.level} mins=${finalState.totalMinutesSpent} quests=${JSON.stringify(Object.fromEntries(Object.entries(finalState.quests).map(([k, v]) => [k, `${v.status}:${v.progress}`])))} eq=${JSON.stringify(finalState.equipment)} res=${JSON.stringify(derived.resistances)}`;
         expect(finalState.day, debugMsg).toBeLessThanOrEqual(10);
-        expect(finalState.level, debugMsg).toBe(6);
+        expect(finalState.level, debugMsg).toBeGreaterThanOrEqual(8);
         expect(finalState.organUpgradeChosen, debugMsg).not.toBeNull();
         expect(finalState.quests.clear_the_drain?.status, debugMsg).toBe('completed');
         expect(finalState.quests.break_sample_cartel?.status, debugMsg).toBe('completed');
@@ -911,11 +991,13 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
         expect(finalState.quests.rewind_cursed_tape?.status, debugMsg).toBe('completed');
         expect(finalState.quests.beat_the_high_score?.status, debugMsg).toBe('completed');
         expect(finalState.quests.thaw_the_thermostat?.status, debugMsg).toBe('completed');
+        expect(finalState.quests.banish_lava_lamp_cult?.status, debugMsg).toBe('completed');
+        expect(finalState.quests.crack_contraband_ring?.status, debugMsg).toBe('completed');
       }
     });
   }
 
-  it('non-combat pity & variety: casual bot (30 seeds x 3 classes = 90 runs) sees >=75% early-NC runs and 15%-35% NC share in every zone', () => {
+  it('non-combat pity & variety: casual bot (30 seeds x 3 classes = 90 runs) sees >=75% early-NC runs and 15%-35% NC share in every zone (Zones 1-8)', () => {
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
     const seedsPerClass = 30;
     const totals: Record<string, { runs: number; earlyRuns: number; adventures: number; nonCombats: number }> = {};
@@ -929,7 +1011,7 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
         const seed = 31000 + cIdx * 1000 + i * 17;
         const telemetry = createRunNcTelemetry();
         const finalState = simulateRun(cls, seed, 'casual', createZoneStats(), telemetry);
-        expect(finalState.quests.thaw_the_thermostat?.status).toBe('completed');
+        expect(finalState.quests.crack_contraband_ring?.status).toBe('completed');
         for (const z of ZONE_ORDER) {
           totals[z].runs++;
           if (telemetry[z].sawEarlyNc) totals[z].earlyRuns++;

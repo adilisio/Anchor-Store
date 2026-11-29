@@ -1129,3 +1129,81 @@ export function createDevLateGameState(
   );
   return state;
 }
+
+/**
+ * Dev-only helper (?dev=1 Jump (a)): Level 6 at the start of Zone 7 (The Back-Corner Novelty Wing),
+ * with Zones 1-6 cleared, 6 Case File clues collected, and Quest 7 ("Banish the Lava Lamp Cult") active.
+ */
+export function createDevZone7State(
+  content: ContentRegistry,
+  playerClass: PlayerClass = 'security',
+): GameState {
+  const state = createDevLateGameState(content, playerClass);
+
+  // Mark Thaw the Thermostat completed and record Clue #6
+  const q6 = content.quests.thaw_the_thermostat;
+  if (q6) {
+    state.quests.thaw_the_thermostat = {
+      questId: q6.id,
+      status: 'completed',
+      progress: q6.targetProgress,
+      bossDefeated: true,
+    };
+    if (q6.clue) {
+      if (content.items[q6.clue.itemId]) {
+        addItem(state, q6.clue.itemId, 1);
+      }
+      if (!state.caseFileEntries.some((e) => e.questId === q6.id)) {
+        state.caseFileEntries.push({
+          id: `clue_${q6.id}`,
+          questId: q6.id,
+          title: q6.clue.title,
+          clue: q6.clue.summary,
+          clueItemId: q6.clue.itemId,
+          discoveredDay: state.day,
+          offerLines: q6.story?.offerLines.map((l) => `${l.speaker}: ${l.text}`),
+          turnInLines: q6.story?.turnInLines.map((l) => `${l.speaker}: ${l.text}`),
+        });
+      }
+    }
+  }
+
+  // Mark thermostat_warden seen/defeated; leave Zone 7-8 monsters unseen so NEW! cards trigger
+  if (!state.seenMonsterIds.includes('thermostat_warden')) {
+    state.seenMonsterIds.push('thermostat_warden');
+  }
+  state.defeatedCounts.thermostat_warden = 1;
+  const z78MonsterIds = new Set([
+    ...(content.zones.novelty_wing?.monsterIds ?? []),
+    content.zones.novelty_wing?.bossMonsterId ?? '',
+    ...(content.zones.service_corridors?.monsterIds ?? []),
+    content.zones.service_corridors?.bossMonsterId ?? '',
+  ]);
+  state.seenMonsterIds = state.seenMonsterIds.filter((id) => !z78MonsterIds.has(id));
+  for (const id of z78MonsterIds) {
+    delete state.defeatedCounts[id];
+  }
+
+  // Unlock Zone 7 and activate Quest 7
+  if (!state.unlockedZoneIds.includes('novelty_wing')) {
+    state.unlockedZoneIds.push('novelty_wing');
+  }
+  if (content.quests.banish_lava_lamp_cult) {
+    state.quests.banish_lava_lamp_cult = {
+      questId: 'banish_lava_lamp_cult',
+      status: 'active',
+      progress: 0,
+      bossDefeated: false,
+    };
+  }
+
+  state.quarters = 240;
+  state.minutes = 40;
+  state.levelStartStats = captureLevelStatSnapshot(state, content);
+  appendLog(
+    state,
+    '[DEV] Jump (a): Level 6 at the start of Zone 7 (The Back-Corner Novelty Wing).',
+    'quest',
+  );
+  return state;
+}

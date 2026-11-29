@@ -130,7 +130,8 @@ export function renderCreationScreen(
           </button>
           ${
             devMode
-              ? `<button type="button" class="btn-yellow" data-action="dev-jump-late-game">[Dev: Jump to L6 Warden]</button>`
+              ? `<button type="button" class="btn-yellow" data-action="dev-jump-zone-7">[Dev: Jump to Zone 7 (L6)]</button>
+                 <button type="button" class="btn-small" data-action="dev-jump-late-game">[Dev: Jump to L6 Warden]</button>`
               : ''
           }
         </div>
