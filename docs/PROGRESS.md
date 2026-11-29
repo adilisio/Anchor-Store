@@ -102,7 +102,23 @@
   - Added single ordered `OverlayQueue` (`new_monster` at fight start; post-win: `level_up` → `quest_turn_in` → `campaign_complete`, shown one at a time).
   - Modal input capture blocks all combat (`1`–`5`) and `Space` Adventure Again shortcuts while any overlay or confirmation dialog is open; `Space`/`Enter`/`Escape` closes only the active overlay.
   - Added hidden `?dev=1` late-game jump (`createDevLateGameState`) loading Level 6 with Zones 1–6 unlocked, 5 clues filed, and The Lockbox Thermostat Warden ready to spawn on the next Basement adventure.
-- **Verification:** `npm test` (**13 test files, 68/68 tests passing**), `npm run build` (`tsc --noEmit && vite build`), and engine DOM-independence check all pass cleanly. Pass B (NPC clerk/story, level-up celebration/jingle/XP bar, buff/skill/consumable legibility) follows next.
+- **Verification:** `npm test` (**13 test files, 68/68 tests passing**), `npm run build` (`tsc --noEmit && vite build`), and engine DOM-independence check all pass cleanly.
+
+### Milestone 8 (Pass B): Story & Desk NPC, Level-Up Celebration & Buff/Skill/Consumable Legibility
+- **Part 1 — Info Desk NPC, Quest Story Scenes & Case File Journal (`src/content/quests.ts`, `src/ui/art/npcSvg.ts`, `src/ui/overlayQueue.ts`, `src/ui/renderCenter.ts`, `src/ui/renderCreation.ts`, `tests/story_and_casefile.test.ts`):**
+  - Introduced **Marlene Novak** (`MARLENE — INFO DESK (EST. 1991)`, catchphrase *"Forms first, panic later."*) with a bespoke hand-drawn `#wobbly-ink` SVG portrait (`renderInfoDeskClerkSvg`).
+  - Gave all 6 quests a specific named mall person with a concrete 1997 problem (**Toby Alvarez**, **Denise Kowalski**, **Arthur Pendelton**, **Devon Morales**, **Keiko Tanaka**, **Carlotta Reyes**), a multi-line **offer scene** routed through `OverlayQueue` (`quest_offer`), and a **turn-in payoff scene** (`quest_turn_in`) that logs both scenes and the mystery clue into the re-readable **Case File** journal in the Info Desk tab.
+  - Added the trapped-inside throughline and Marlene's portrait card to the character creation screen; automatically queues the opening **Clear the Drain** desk offer scene on Day 1.
+- **Part 3 — Level-Up Celebration, WebAudio Jingle & Sidebar XP Bar (`src/engine/leveling.ts`, `src/ui/audio.ts`, `src/ui/overlayQueue.ts`, `src/ui/renderSidebar.ts`, `src/ui/styles.css`, `tests/levelup_celebration.test.ts`):**
+  - Built a full-screen level-up celebration modal with a hand-drawn **LEVEL UP!** SVG burst stamp, animated receipt/quarter/ticket confetti, bouncing hero paper-doll SVG, side-by-side **Old → New** stats (`Max HP`, `Max MP`, `Guts`, `Edge`, `Hustle`), unlocked skill formulas + *"Try it:"* hints, and a calm `@media (prefers-reduced-motion: reduce)` fallback.
+  - Added a pure-code WebAudio arpeggio/cash-register jingle (`playLevelUpJingle`) with a persisted **Sound: ON / MUTED** toggle in both the sidebar and level-up modal.
+  - Added `getLevelXpProgress` and a clear **XP to Next Level** bar in the sidebar (plus compact XP pill in the mobile status strip).
+- **Part 4 — Buff, Skill & Consumable Legibility (`src/engine/combat.ts`, `src/ui/renderCenter.ts`, `src/ui/renderRightPane.ts`, `src/ui/overlayQueue.ts`, `src/ui/app.ts`, `tests/legibility_ui.test.ts`):**
+  - **Buffs:** Every active buff in the right pane now displays its plain-text stat modifiers inline (not hidden in `title`) and opens a tap-dismissable detail popover (`inspect-buff`) capturing modal keyboard input.
+  - **Skills Tab:** Added a dedicated **[Skills]** tab listing all skills for the player's class (locked skills greyed out and labelled `"Unlocks at Level N"`), MP cost, flavor line, and live plain-number formulas generated directly from engine data (`describeSkillFormula`).
+  - **Combat Skills & Items:** Combat skill buttons display MP cost + a one-line effect (`describeSkillOneLiner`) alongside an **`ⓘ`** button (`inspect-skill`) for full formula popovers; combat items in `[4] Item` display their one-line effect (`describeCombatItemOneLiner`) plus an **`ⓘ`** button (`inspect-item`).
+  - **Consumables:** Inventory (and Kiosk Shop) consumables clearly display Minutes range, organ cost (`Cost: N Stomach/Liver/Jitters`), HP/MP heal, and a dedicated callout box showing the exact buff name, duration, and stat modifiers granted.
+- **Verification:** `npm test` (**16 test files, 79/79 tests passing**), `npm run build` (`tsc --noEmit && vite build`), villain name-leak test, and engine DOM-independence check all pass cleanly.
 
 ## How to Play
 
