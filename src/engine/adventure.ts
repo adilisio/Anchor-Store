@@ -7,6 +7,7 @@ import {
   addOrRefreshBuff,
   advanceQuestProgress,
   appendLog,
+  syncEligibleQuests,
   tickBuffs,
   unlockCompanion,
 } from './state';
@@ -17,6 +18,88 @@ import { clamp, startCombat, type CombatStepResult } from './combat';
 export interface AdventureCheck {
   allowed: boolean;
   reason?: string;
+}
+
+/**
+ * Returns true when the player is Beaten Up or at critically low HP (<= 20% max HP or <= 2 HP).
+ * Used to prevent accidental "Space -> Adventure Again" suicide loops at 1 HP.
+ */
+export function isCriticallyLowHp(
+  state: GameState,
+  content: ContentRegistry,
+): boolean {
+  const derived = getDerivedStats(state, content);
+  return state.beatenUp || state.hp <= Math.max(2, Math.floor(derived.maxHp * 0.2));
+}
+
+export interface RestResultData {
+  hpRestored: number;
+  mpRestored: number;
+}
+
+export function canRestAtFountain(
+  state: GameState,
+  content: ContentRegistry,
+): AdventureCheck {
+  if (state.activeCombat) {
+    return { allowed: false, reason: 'Finish your current fight first.' };
+  }
+  if (state.activeNonCombat) {
+    return { allowed: false, reason: 'Resolve your current encounter first.' };
+  }
+  if (state.passedOut) {
+    return {
+      allowed: false,
+      reason: "You're already 86'd in the Ball Pit. Wait for rollover.",
+    };
+  }
+  if (state.minutes < 1) {
+    return { allowed: false, reason: 'You need at least 1 Minute to rest.' };
+  }
+  const derived = getDerivedStats(state, content);
+  if (!state.beatenUp && state.hp >= derived.maxHp && state.mp >= derived.maxMp) {
+    return { allowed: false, reason: 'You are already at full HP and MP.' };
+  }
+  return { allowed: true };
+}
+
+/**
+ * Daytime recovery: Sit on the Wishing Fountain rim for 1 Minute to restore
+ * 50% Max HP (min 12) and 50% Max MP (min 8) and clear Beaten Up without rollover.
+ */
+export function restAtFountain(
+  state: GameState,
+  content: ContentRegistry,
+): ActionResult<RestResultData> {
+  const check = canRestAtFountain(state, content);
+  if (!check.allowed) {
+    return { ok: false, error: check.reason, messages: [] };
+  }
+  const derived = getDerivedStats(state, content);
+  state.minutes -= 1;
+  state.totalMinutesSpent += 1;
+  state.beatenUp = false;
+
+  const hpGain = Math.max(12, Math.ceil(derived.maxHp * 0.5));
+  const mpGain = Math.max(8, Math.ceil(derived.maxMp * 0.5));
+  const prevHp = state.hp;
+  const prevMp = state.mp;
+  state.hp = Math.min(derived.maxHp, state.hp + hpGain);
+  state.mp = Math.min(derived.maxMp, state.mp + mpGain);
+  const hpRestored = state.hp - prevHp;
+  const mpRestored = state.mp - prevMp;
+
+  const expired = tickBuffs(state, 1);
+  const msg = `You sit on the cool Wishing Fountain rim listening to smooth-jazz covers of Seal for 1 Minute (+${hpRestored} HP, +${mpRestored} MP).`;
+  const messages = [msg];
+  appendLog(state, msg, 'info');
+  for (const b of expired) {
+    const expMsg = `Buff expired: ${b}.`;
+    messages.push(expMsg);
+    appendLog(state, expMsg, 'info');
+  }
+
+  return { ok: true, messages, data: { hpRestored, mpRestored } };
 }
 
 export function canAdventure(
@@ -82,6 +165,9 @@ export function startAdventure(
   if (!check.allowed) {
     return { ok: false, error: check.reason, messages: [] };
   }
+
+  // Ensure any eligible Info Desk quest for unlocked zones is active so progress is never wasted
+  syncEligibleQuests(state, content);
 
   const zone = content.zones[zoneId];
   state.minutes -= 1;

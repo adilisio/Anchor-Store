@@ -125,6 +125,19 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
         expect(entry.price).toBeGreaterThan(0);
       }
     }
+
+    // Starter kits -> every class has a valid starter weapon + items
+    expect(CONTENT.starterKits).toBeDefined();
+    for (const cls of ['security', 'goth', 'hustler'] as const) {
+      const kit = CONTENT.starterKits![cls];
+      expect(kit.weaponId).toBeDefined();
+      expect(CONTENT.items[kit.weaponId!]?.equipment?.slot).toBe('weapon');
+      expect(kit.items && kit.items.length).toBeGreaterThanOrEqual(2);
+      for (const entry of kit.items ?? []) {
+        expect(CONTENT.items[entry.itemId]).toBeDefined();
+        expect(entry.quantity).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('meets all Vertical Slice scope requirements from GDD & Brief', () => {

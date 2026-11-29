@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content/index';
 import type { PlayerClass } from '../src/content/types';
 import {
-  acceptQuest,
   buyShopItem,
   canAdventure,
   canConsumeItem,
+  canRestAtFountain,
   consumeItem,
   craftRecipe,
   createNewCharacter,
@@ -18,8 +18,10 @@ import {
   performCombatAction,
   performRollover,
   resolveNonCombatChoice,
+  restAtFountain,
   serializeState,
   startAdventure,
+  startCombat,
   type GameState,
 } from '../src/engine/index';
 
@@ -291,26 +293,7 @@ function fightToCompletion(state: GameState): void {
 }
 
 function chooseTargetZone(state: GameState): string {
-  // Accept quests in sequential order whenever unlocked
-  if (!state.quests.clear_the_drain) {
-    acceptQuest(state, 'clear_the_drain', CONTENT);
-  }
-  if (
-    state.quests.clear_the_drain?.status === 'completed' &&
-    !state.quests.break_sample_cartel &&
-    state.level >= 2
-  ) {
-    acceptQuest(state, 'break_sample_cartel', CONTENT);
-  }
-  if (
-    state.quests.break_sample_cartel?.status === 'completed' &&
-    !state.quests.spritzer_gauntlet &&
-    state.level >= 3
-  ) {
-    acceptQuest(state, 'spritzer_gauntlet', CONTENT);
-  }
-
-  // Farm highest safe unlocked zone matching level/quest
+  // Quests auto-activate as prerequisites & levels are met
   if (state.quests.spritzer_gauntlet?.status === 'active') {
     return 'dept_store';
   }
@@ -338,6 +321,11 @@ function simulateClassRun(playerClass: PlayerClass, seed: number): GameState {
     CONTENT,
   );
 
+  // Verify class starter kit & auto-accepted starter quest
+  expect(state.equipment.weapon).toBe(CONTENT.starterKits![playerClass].weaponId);
+  expect(getItemCount(state, 'mall_nurse_bandage')).toBeGreaterThanOrEqual(2);
+  expect(state.quests.clear_the_drain?.status).toBe('active');
+
   let totalSteps = 0;
   const maxDays = 8;
 
@@ -353,21 +341,23 @@ function simulateClassRun(playerClass: PlayerClass, seed: number): GameState {
     const targetZone = chooseTargetZone(state);
     const derived = getDerivedStats(state, CONTENT);
 
-    // End day naturally with rollover when out of Minutes, beaten up / low HP without heals,
-    // or at the natural zone transition after finishing Day 1's Fountain/Food Court push
-    const needsRecovery =
+    // Use daytime Fountain Rim rest when low on HP/MP and Minutes remain
+    if (
+      (state.beatenUp || state.hp < derived.maxHp * 0.5) &&
+      state.minutes >= 2 &&
+      canRestAtFountain(state, CONTENT).allowed
+    ) {
+      restAtFountain(state, CONTENT);
+      continue;
+    }
+
+    // Rollover when out of Minutes, passed out, or after finishing Food Court on Day 1
+    const needsRollover =
       state.minutes < 1 ||
       state.passedOut ||
-      (state.hp < derived.maxHp * 0.45 && getItemCount(state, 'mall_nurse_bandage') === 0) ||
-      (state.playerClass === 'goth' && state.mp < 6 && state.organs.jitters >= 9);
+      (state.day === 1 && state.quests.break_sample_cartel?.status === 'completed');
 
-    // Also intentionally pace across days (rollover after completing Break the Sample Cartel on Day 1)
-    const readyForNightcapRollover =
-      state.day === 1 &&
-      state.quests.break_sample_cartel?.status === 'completed';
-
-    if (needsRecovery || readyForNightcapRollover) {
-      // Try drinking a nightcap booze if we have one before rolling over
+    if (needsRollover) {
       const boozeId = Object.keys(state.inventory).find(
         (id) =>
           (state.inventory[id] ?? 0) > 0 &&
@@ -404,6 +394,53 @@ function simulateClassRun(playerClass: PlayerClass, seed: number): GameState {
 
   return state;
 }
+
+describe('Fresh Level 1 Wishing Fountain Win Rate (>= 70% per class)', () => {
+  const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
+  const fountainMonsters = CONTENT.zones.wishing_fountain.monsterIds;
+
+  for (const playerClass of classes) {
+    it(`fresh Level 1 ${playerClass} wins at least 70% of Wishing Fountain fights with starter kit only`, () => {
+      const trials = 30;
+      let wins = 0;
+
+      for (let i = 0; i < trials; i++) {
+        const state = createNewCharacter(
+          { name: `Fresh-${playerClass}`, playerClass, seed: 5000 + i * 17 },
+          CONTENT,
+        );
+        const monsterId = fountainMonsters[i % fountainMonsters.length];
+        const startRes = startCombat(state, 'wishing_fountain', monsterId, CONTENT);
+
+        let outcome = startRes.data?.outcome ?? 'ongoing';
+        let guard = 0;
+        while (state.activeCombat && guard < 25) {
+          guard++;
+          const enemy = state.activeCombat.enemy;
+          let step;
+          if (playerClass === 'security' && state.mp >= CONTENT.skills.maglite_bonk.mpCost) {
+            step = performCombatAction(state, { type: 'skill', skillId: 'maglite_bonk' }, CONTENT);
+          } else if (playerClass === 'goth' && state.mp >= CONTENT.skills.sarcastic_sigh.mpCost) {
+            step = performCombatAction(state, { type: 'skill', skillId: 'sarcastic_sigh' }, CONTENT);
+          } else if (
+            playerClass === 'hustler' &&
+            !enemy.marked &&
+            state.mp >= CONTENT.skills.laser_pointer.mpCost
+          ) {
+            step = performCombatAction(state, { type: 'skill', skillId: 'laser_pointer' }, CONTENT);
+          } else {
+            step = performCombatAction(state, { type: 'attack' }, CONTENT);
+          }
+          outcome = step.data?.outcome ?? outcome;
+        }
+        if (outcome === 'victory') wins++;
+      }
+
+      const winRate = wins / trials;
+      expect(winRate, `${playerClass} L1 win rate was ${(winRate * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.7);
+    });
+  }
+});
 
 describe('Headless Multi-Day Vertical Slice Simulation (All 3 Classes)', () => {
   const cases: Array<{ playerClass: PlayerClass; seeds: number[] }> = [

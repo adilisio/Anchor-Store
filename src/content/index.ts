@@ -1,4 +1,4 @@
-import type { ContentRegistry } from './types';
+import type { ContentRegistry, PlayerClass, StarterKitDef } from './types';
 import { ITEMS } from './items';
 import { SKILLS } from './skills';
 import { MONSTERS } from './monsters';
@@ -20,6 +20,30 @@ export { COMPANIONS } from './companions';
 export { QUESTS } from './quests';
 export { SHOPS } from './shops';
 
+export const STARTER_KITS: Record<PlayerClass, StarterKitDef> = {
+  security: {
+    weaponId: 'plastic_flashlight',
+    items: [
+      { itemId: 'mall_nurse_bandage', quantity: 2 },
+      { itemId: 'lukewarm_nugget_cup', quantity: 1 },
+    ],
+  },
+  goth: {
+    weaponId: 'cheap_wallet_chain',
+    items: [
+      { itemId: 'mall_nurse_bandage', quantity: 2 },
+      { itemId: 'kiosk_espresso_shot', quantity: 1 },
+    ],
+  },
+  hustler: {
+    weaponId: 'bargain_laser_pen',
+    items: [
+      { itemId: 'mall_nurse_bandage', quantity: 2 },
+      { itemId: 'parking_lot_cooler', quantity: 1 },
+    ],
+  },
+};
+
 /**
  * Single authoritative ContentRegistry for the Anchor Store Vertical Slice.
  */
@@ -33,4 +57,5 @@ export const CONTENT: ContentRegistry = {
   companions: COMPANIONS,
   quests: QUESTS,
   shops: SHOPS,
+  starterKits: STARTER_KITS,
 };

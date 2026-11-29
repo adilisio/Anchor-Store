@@ -334,6 +334,11 @@ export interface ShopDef {
   items: ShopItemEntry[];
 }
 
+export interface StarterKitDef {
+  weaponId?: string;
+  items?: { itemId: string; quantity: number }[];
+}
+
 /**
  * Full content registry bundle passed into pure engine functions.
  * Keeping registries injected keeps the engine decoupled and trivially testable.
@@ -348,4 +353,5 @@ export interface ContentRegistry {
   companions: Record<string, CompanionDef>;
   quests: Record<string, QuestDef>;
   shops: Record<string, ShopDef>;
+  starterKits?: Record<PlayerClass, StarterKitDef>;
 }

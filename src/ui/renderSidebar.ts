@@ -15,6 +15,37 @@ function pct(current: number, max: number): number {
   return Math.max(0, Math.min(100, Math.round((current / max) * 100)));
 }
 
+/**
+ * Compact sticky status strip rendered above the viewport on phone/tablet widths
+ * so HP, MP, Minutes, Quarters, and Organs stay visible without scrolling down.
+ */
+export function renderMobileStatusStrip(
+  state: GameState,
+  content: ContentRegistry,
+): string {
+  const derived = getDerivedStats(state, content);
+  const caps = getOrganCaps(state);
+  const hpLow = state.beatenUp || state.hp <= Math.max(2, Math.floor(derived.maxHp * 0.25));
+
+  return `
+    <div class="mobile-status-strip" role="status" aria-label="Quick Character Status">
+      <div class="mobile-status-group">
+        <strong>${escapeHtml(state.name)}</strong>
+        <span class="mobile-pill">L${state.level} ${formatClassName(state.playerClass)}</span>
+        <span class="mobile-pill ${hpLow ? 'hp-low' : ''}">HP ${state.hp}/${derived.maxHp}</span>
+        <span class="mobile-pill teal">MP ${state.mp}/${derived.maxMp}</span>
+      </div>
+      <div class="mobile-status-group">
+        <span class="mobile-pill ${state.minutes <= 5 ? 'hp-low' : ''}">Min ${state.minutes}</span>
+        <span class="mobile-pill quarters">${state.quarters}Q</span>
+        <span class="mobile-pill">F ${state.organs.stomach}/${caps.stomach}</span>
+        <span class="mobile-pill ${state.passedOut ? 'hp-low' : ''}">L ${state.organs.liver}/${caps.liver}${state.passedOut ? " 86'd" : ''}</span>
+        <span class="mobile-pill">J ${state.organs.jitters}/${caps.jitters}</span>
+      </div>
+    </div>
+  `;
+}
+
 export function renderLeftSidebar(
   state: GameState,
   content: ContentRegistry,

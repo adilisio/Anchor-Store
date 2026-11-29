@@ -8,16 +8,18 @@ import {
   craftRecipe,
   createNewCharacter,
   equipItem,
+  isCriticallyLowHp,
   performCombatAction,
   performRollover,
   resolveNonCombatChoice,
+  restAtFountain,
   startAdventure,
   unequipItem,
   type GameState,
 } from '../engine/index';
 import { renderGlobalSvgDefs } from './art/svgDefs';
 import { renderCreationScreen } from './renderCreation';
-import { renderLeftSidebar } from './renderSidebar';
+import { renderLeftSidebar, renderMobileStatusStrip } from './renderSidebar';
 import { renderRightPane } from './renderRightPane';
 import {
   renderCenterViewport,
@@ -130,6 +132,14 @@ export class AnchorStoreApp {
       (this.lastResolution || this.activeTab === 'directory')
     ) {
       e.preventDefault();
+      if (isCriticallyLowHp(this.state, CONTENT)) {
+        this.setToast(
+          'Heal up first! Sit on the Fountain Rim (1m), eat Food, or click Next Day before adventuring again.',
+          'error',
+        );
+        this.render();
+        return;
+      }
       this.doStartAdventure(this.lastResolution?.zoneId ?? this.lastZoneId);
     }
   }
@@ -152,7 +162,7 @@ export class AnchorStoreApp {
     this.pendingOverdrinkItemId = null;
     this.confirmNewRun = false;
     this.setToast(
-      `Welcome, ${this.state.name}! Check [Info Desk] for "Clear the Drain" and [Kiosk Shop] for starter gear.`,
+      `Welcome, ${this.state.name}! "Clear the Drain" is active and your starter weapon & Band-Aids are ready.`,
       'teal',
     );
     this.persist();
@@ -185,7 +195,25 @@ export class AnchorStoreApp {
       }
       case 'adventure-zone': {
         const zoneId = el.dataset.zoneId;
-        if (zoneId) this.doStartAdventure(zoneId);
+        if (zoneId) this.doStartAdventure(zoneId, false);
+        break;
+      }
+      case 'adventure-zone-force': {
+        const zoneId = el.dataset.zoneId;
+        if (zoneId) this.doStartAdventure(zoneId, true);
+        break;
+      }
+      case 'rest-fountain': {
+        const res = restAtFountain(this.state, CONTENT);
+        if (!res.ok) {
+          this.setToast(res.error ?? 'Cannot rest right now.', 'error');
+        } else {
+          this.lastResolution = null;
+          this.activeTab = 'directory';
+          this.setToast(res.messages.join(' '), 'teal');
+        }
+        this.persist();
+        this.render();
         break;
       }
       case 'clear-resolution': {
@@ -337,8 +365,24 @@ export class AnchorStoreApp {
     this.render();
   }
 
-  private doStartAdventure(zoneId: string): void {
+  private doStartAdventure(zoneId: string, allowLowHp = false): void {
     if (!this.state) return;
+    if (this.state.beatenUp || this.state.hp <= 1) {
+      this.setToast(
+        'You are Beaten Up (1 HP)! Sit on the Fountain Rim (1m), eat Food, or click Next Day to recover first.',
+        'error',
+      );
+      this.render();
+      return;
+    }
+    if (!allowLowHp && isCriticallyLowHp(this.state, CONTENT)) {
+      this.setToast(
+        'Critically low HP! Sit on the Fountain Rim (1m) or eat Food first (or click "Venture Anyway").',
+        'error',
+      );
+      this.render();
+      return;
+    }
     const res = startAdventure(this.state, zoneId, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Cannot adventure here.', 'error');
@@ -507,6 +551,8 @@ export class AnchorStoreApp {
             <span>Keys: <span class="kbd">1</span>-<span class="kbd">5</span> Combat, <span class="kbd">Space</span> Again</span>
           </div>
         </header>
+
+        ${renderMobileStatusStrip(this.state, CONTENT)}
 
         <div class="three-pane">
           ${renderLeftSidebar(this.state, CONTENT, this.confirmNewRun)}

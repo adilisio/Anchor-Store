@@ -54,7 +54,8 @@ describe('Adventures, Non-Combats, Quests, Crafting, Equipment, Shops & Rollover
 
   it('resolves non-combat choices, stat checks, companion unlocks, organ costs, and buff ticks', () => {
     const state = createNewCharacter({ name: 'Vince', playerClass: 'hustler', seed: 1 }, content);
-    acceptQuest(state, 'clear_the_drain', content);
+    // Clear the Drain is auto-accepted at character creation
+    expect(state.quests.clear_the_drain?.status).toBe('active');
 
     // Put a 2-minute buff on the player
     addOrRefreshBuff(state, {
@@ -112,7 +113,10 @@ describe('Adventures, Non-Combats, Quests, Crafting, Equipment, Shops & Rollover
   });
 
   it('unlocks Food Court via quest and spawns Sample Cartel Don boss at target progress', () => {
-    const state = createNewCharacter({ name: 'Paul', playerClass: 'security', seed: 10 }, content);
+    const state = createNewCharacter(
+      { name: 'Paul', playerClass: 'security', seed: 10, autoAcceptQuests: false },
+      content,
+    );
     // Food Court starts locked
     expect(startAdventure(state, 'food_court', content).ok).toBe(false);
 
@@ -128,9 +132,8 @@ describe('Adventures, Non-Combats, Quests, Crafting, Equipment, Shops & Rollover
     }
     expect(state.quests.clear_the_drain.status).toBe('completed');
     expect(state.unlockedZoneIds).toContain('food_court');
-
-    // Accept Break the Sample Cartel
-    expect(acceptQuest(state, 'break_sample_cartel', content).ok).toBe(true);
+    // Completing Clear the Drain at Level 2 auto-activates Break the Sample Cartel
+    expect(state.quests.break_sample_cartel?.status).toBe('active');
     state.quests.break_sample_cartel.progress = 2; // Reach boss threshold
 
     // Next adventure in Food Court MUST spawn the Sample Cartel Don

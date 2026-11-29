@@ -177,6 +177,8 @@ export interface CreateCharacterOptions {
   seed?: number | string;
   maxLevel?: number;
   startingQuarters?: number;
+  /** Automatically accept eligible Info Desk quests on creation (default true). */
+  autoAcceptQuests?: boolean;
 }
 
 export function createEmptyEquipment(): EquipmentLoadout {
@@ -274,6 +276,21 @@ export function createNewCharacter(
     log: [],
   };
 
+  // Apply class starter kit (weapon equipped + starter consumables)
+  const kit = content.starterKits?.[options.playerClass];
+  if (kit) {
+    if (kit.weaponId && content.items[kit.weaponId]?.equipment?.slot === 'weapon') {
+      state.equipment.weapon = kit.weaponId;
+    }
+    if (kit.items) {
+      for (const entry of kit.items) {
+        if (content.items[entry.itemId] && entry.quantity > 0) {
+          addItem(state, entry.itemId, entry.quantity);
+        }
+      }
+    }
+  }
+
   unlockEligibleSkills(state, content);
   const derived = getDerivedStats(state, content);
   state.hp = derived.maxHp;
@@ -283,6 +300,10 @@ export function createNewCharacter(
     `Welcome to Anchor Store. It is Friday, October 17, 1997, forever.`,
     'info',
   );
+
+  if (options.autoAcceptQuests !== false) {
+    syncEligibleQuests(state, content);
+  }
   return state;
 }
 
@@ -577,6 +598,29 @@ export function acceptQuest(
   return { ok: true, messages: [msg] };
 }
 
+export function syncEligibleQuests(
+  state: GameState,
+  content: ContentRegistry,
+): string[] {
+  const messages: string[] = [];
+  for (const def of Object.values(content.quests)) {
+    if (state.quests[def.id]) continue;
+    if (state.level < def.unlockLevel) continue;
+    if (
+      def.prerequisiteQuestId &&
+      state.quests[def.prerequisiteQuestId]?.status !== 'completed'
+    ) {
+      continue;
+    }
+    if (!state.unlockedZoneIds.includes(def.zoneId)) continue;
+    const res = acceptQuest(state, def.id, content);
+    if (res.ok) {
+      messages.push(...res.messages);
+    }
+  }
+  return messages;
+}
+
 export function completeQuest(
   state: GameState,
   questId: string,
@@ -622,6 +666,11 @@ export function completeQuest(
   for (const m of messages) {
     appendLog(state, m, 'quest');
   }
+
+  // Auto-activate the next sequential Info Desk quest if level & zone are ready
+  const nextMsgs = syncEligibleQuests(state, content);
+  messages.push(...nextMsgs);
+
   return messages;
 }
 

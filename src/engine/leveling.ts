@@ -14,6 +14,7 @@ import {
   createEmptyResistances,
   getActiveCompanionWeight,
   mergeResistances,
+  syncEligibleQuests,
 } from './state';
 
 const EQUIPMENT_SLOTS: readonly EquipmentSlot[] = [
@@ -328,6 +329,8 @@ export function awardSubstats(
       messages.push(skMsg);
       appendLog(state, skMsg, 'level');
     }
+    const questMsgs = syncEligibleQuests(state, content);
+    messages.push(...questMsgs);
   }
 
   return {

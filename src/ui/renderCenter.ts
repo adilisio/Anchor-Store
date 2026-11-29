@@ -6,8 +6,11 @@ import type {
 import {
   canAdventure,
   canConsumeItem,
+  canRestAtFountain,
+  getDerivedStats,
   getEffectiveMonsterAttack,
   getEffectiveMonsterDefense,
+  isCriticallyLowHp,
   listRecipesWithStatus,
   type CombatOutcome,
   type GameState,
@@ -245,12 +248,49 @@ function renderResolutionView(props: CenterViewProps): string {
   const res = lastResolution!;
   const zone = content.zones[res.zoneId];
   const canAgain = canAdventure(state, res.zoneId, content);
+  const lowHp = isCriticallyLowHp(state, content);
+  const canRest = canRestAtFountain(state, content);
+  const derived = getDerivedStats(state, content);
   const panelClass =
     res.kind === 'defeat'
       ? 'defeat'
       : res.kind === 'victory'
         ? 'victory'
         : '';
+
+  let actionButtons = '';
+  if (state.passedOut) {
+    actionButtons = `<button class="btn-yellow" data-action="rollover">Simulate Rollover (Next Day &gt;&gt;)</button>`;
+  } else if (lowHp) {
+    actionButtons = `
+      <button class="btn-primary" data-action="rest-fountain" ${canRest.allowed ? '' : 'disabled'} title="${escapeHtml(canRest.reason ?? '')}">
+        Sit on Fountain Rim (1m &mdash; Heal HP/MP)
+      </button>
+      <button class="btn-yellow" data-action="switch-tab" data-tab="inventory">
+        Open Inventory (Heal)
+      </button>
+      <button disabled title="Heal up first before adventuring again">
+        Adventure Again (Heal up first &mdash; HP ${state.hp}/${derived.maxHp})
+      </button>
+      ${
+        !state.beatenUp && state.hp > 1 && canAgain.allowed
+          ? `<button class="btn-danger btn-small" data-action="adventure-zone-force" data-zone-id="${res.zoneId}">Venture Anyway (Low HP)</button>`
+          : ''
+      }
+    `;
+  } else {
+    actionButtons = `
+      <button
+        class="btn-primary"
+        data-action="adventure-zone"
+        data-zone-id="${res.zoneId}"
+        ${canAgain.allowed ? '' : 'disabled'}
+        title="${escapeHtml(canAgain.reason ?? '')}"
+      >
+        <span class="kbd">Space</span> Adventure Again in ${escapeHtml(zone?.name ?? 'Zone')}
+      </button>
+    `;
+  }
 
   return `
     <div class="encounter-panel ${panelClass}">
@@ -264,22 +304,12 @@ function renderResolutionView(props: CenterViewProps): string {
       ${
         state.passedOut
           ? `<div class="passed-out-badge">You are 86'd / Passed Out in the Ball Pit! Click [Dev: Next Day &gt;&gt;] to sleep it off.</div>`
-          : ''
+          : lowHp
+            ? `<div class="toast-banner error">Low HP (${state.hp}/${derived.maxHp})! Sit on the Fountain Rim (1 Min), eat Food, or click Next Day before diving back into combat.</div>`
+            : ''
       }
       <div class="combat-actions">
-        ${
-          state.passedOut
-            ? `<button class="btn-yellow" data-action="rollover">Simulate Rollover (Next Day &gt;&gt;)</button>`
-            : `<button
-                 class="btn-primary"
-                 data-action="adventure-zone"
-                 data-zone-id="${res.zoneId}"
-                 ${canAgain.allowed ? '' : 'disabled'}
-                 title="${escapeHtml(canAgain.reason ?? '')}"
-               >
-                 <span class="kbd">Space</span> Adventure Again in ${escapeHtml(zone?.name ?? 'Zone')}
-               </button>`
-        }
+        ${actionButtons}
         <button data-action="clear-resolution">Back to Directory</button>
       </div>
     </div>
@@ -289,17 +319,42 @@ function renderResolutionView(props: CenterViewProps): string {
 function renderDirectoryTab(props: CenterViewProps): string {
   const { state, content } = props;
   const zones = Object.values(content.zones);
+  const derived = getDerivedStats(state, content);
+  const lowHp = isCriticallyLowHp(state, content);
+  const restCheck = canRestAtFountain(state, content);
 
   const lockedBanner = state.passedOut
     ? `<div class="passed-out-badge">86'd / PASSED OUT IN THE BALL PIT! Adventuring is locked until Rollover. <button class="btn-yellow btn-small" style="margin-left:8px;" data-action="rollover">Next Day &gt;&gt;</button></div>`
     : state.minutes < 1
       ? `<div class="toast-banner error">Out of Minutes! Eat Food, drink Booze/Buzz in [Inventory], or click [Dev: Next Day &gt;&gt;].</div>`
-      : '';
+      : lowHp
+        ? `<div class="toast-banner error">You are Beaten Up / critically low on HP (${state.hp}/${derived.maxHp})! Rest on the Fountain Rim (1m) or eat Food before entering combat.</div>`
+        : '';
+
+  const restBar = !state.passedOut
+    ? `
+      <div class="fountain-rest-bar">
+        <div>
+          <strong>Fountain Rim Bench</strong> &mdash;
+          <small>Catch your breath to smooth jazz for 1 Minute (restores 50% HP &amp; MP, clears Beaten Up).</small>
+        </div>
+        <button
+          class="btn-yellow btn-small"
+          data-action="rest-fountain"
+          ${restCheck.allowed ? '' : 'disabled'}
+          title="${escapeHtml(restCheck.reason ?? 'Restore HP and MP for 1 Minute')}"
+        >
+          Sit on Fountain Rim (1m)
+        </button>
+      </div>
+    `
+    : '';
 
   const zoneCards = zones
     .map((zone) => {
       const unlocked = state.unlockedZoneIds.includes(zone.id);
       const check = canAdventure(state, zone.id, content);
+      const blockedByBeatenUp = state.beatenUp || state.hp <= 1;
       const quest = zone.questId ? content.quests[zone.questId] : undefined;
       const qState = zone.questId ? state.quests[zone.questId] : undefined;
 
@@ -336,10 +391,10 @@ function renderDirectoryTab(props: CenterViewProps): string {
               class="${unlocked ? 'btn-primary' : ''}"
               data-action="adventure-zone"
               data-zone-id="${zone.id}"
-              ${check.allowed ? '' : 'disabled'}
-              title="${escapeHtml(check.reason ?? 'Spend 1 Minute to explore')}"
+              ${check.allowed && !blockedByBeatenUp ? '' : 'disabled'}
+              title="${escapeHtml(blockedByBeatenUp ? 'Heal up first (HP is 1 / Beaten Up)' : (check.reason ?? 'Spend 1 Minute to explore'))}"
             >
-              ${unlocked ? 'Adventure (1m)' : 'Locked'}
+              ${!unlocked ? 'Locked' : blockedByBeatenUp ? 'Heal Up First' : 'Adventure (1m)'}
             </button>
           </div>
         </div>
@@ -356,6 +411,7 @@ function renderDirectoryTab(props: CenterViewProps): string {
       <small>Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
     </div>
     ${lockedBanner}
+    ${restBar}
     <div class="zone-grid">
       ${zoneCards}
     </div>

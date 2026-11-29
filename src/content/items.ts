@@ -60,8 +60,56 @@ export const ITEMS: Record<string, ItemDef> = {
   },
 
   // =========================================================================
-  // EQUIPMENT — WEAPONS (5)
+  // EQUIPMENT — WEAPONS (8: 3 Class Starters + 5 Upgrades)
   // =========================================================================
+  plastic_flashlight: {
+    id: 'plastic_flashlight',
+    name: 'Plastic Security Flashlight',
+    category: 'equipment',
+    description:
+      'Standard-issue yellow Eveready flashlight held together with black electrical tape. Flickers meaningfully when waved at loiterers.',
+    sellPrice: 3,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'melee',
+      weaponPower: 12,
+      weaponElement: 'neutral',
+      visualKey: 'maglite',
+      modifiers: { guts: 1 },
+    },
+  },
+  cheap_wallet_chain: {
+    id: 'cheap_wallet_chain',
+    name: 'Tarnished Wallet Chain',
+    category: 'equipment',
+    description:
+      'Lightweight novelty chain bought off a spinning rack for $4.99. Clinks with just enough 1997 angst to bruise shins.',
+    sellPrice: 3,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'melee',
+      weaponPower: 12,
+      weaponElement: 'cringe',
+      visualKey: 'wallet_chain',
+      modifiers: { edge: 1, spellDamage: 1 },
+    },
+  },
+  bargain_laser_pen: {
+    id: 'bargain_laser_pen',
+    name: 'Bargain-Bin Laser Pen',
+    category: 'equipment',
+    description:
+      'A scratched chrome pointer bought from a folding table near RadioShack. Weak battery, razor-sharp Hustle aim.',
+    sellPrice: 3,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'ranged',
+      weaponPower: 12,
+      weaponElement: 'neutral',
+      visualKey: 'laser_pointer',
+      modifiers: { hustle: 1, critChance: 3 },
+    },
+  },
   d_cell_maglite: {
     id: 'd_cell_maglite',
     name: 'D-Cell Maglite',
