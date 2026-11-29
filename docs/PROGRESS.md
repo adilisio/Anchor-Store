@@ -140,6 +140,31 @@
     - Full Zones 7–10 combat difficulty tuning (85–97% Optimal / 70–92% Casual) will be finalized alongside Zones 9–10 and L10 skills in Pass B.
 - **Verification:** `npm test` (**18 test files, 87/87 tests passing**), `npm run build` (`tsc --noEmit && vite build`), villain name-leak test (3/3), and engine DOM-independence check (0 matches) all pass cleanly.
 
+### Milestone 9 (Pass B): Full 10-Zone Campaign, L10 Skills, Escalator Tower, Staged Reveal, 3-Phase Final Boss, Closing-Time Ending & Full Balance
+- **Part B1 — Level 10 Class Skills & Quest-Offer Ordering Fix (`790d345`):**
+  - Implemented all 3 Level 10 class finishers in `src/content/skills.ts` & `src/engine/combat.ts`: **Citizen's Arrest** (Security: Guts melee finisher, `2x` vs Stunned or Cited), **Backroom Void** (Goth: heavy Edge spell that ignores Elemental Resistance), and **Liquidation Sale** (Hustler: Hustle ranged burst dealing bonus damage per active buff, up to 3 buffs, plus bonus Quarters on hit).
+  - Fixed overlay ordering so Marlene's quest offer always triggers on zone/quest unlock (and before the first encounter in a zone), never after a **NEW!** monster card (`tests/l10_skills_and_order.test.ts`).
+- **Part B2 — Zone 9: The Escalator Tower & 5 Elemental Security Shutters (`f576886`):**
+  - Added **Zone 9 (`escalator_tower`, Lvl 9)** with 5 mixed-element monsters (`Escalator Step-Gear Gremlin`, `Atrium Skylight Draft`, `Rubber-Handrail Static Shock`, `Penthouse Diffuser Sentry`, `Velvet-Rope VIP Bouncer`), bespoke `#wobbly-ink` SVG doodles, Quest 9 **Climb the Tower** with **Ray Delgado**, Marlene offer/turn-in scenes, and **Clue #9** (`Signed 1997 Office Lease`).
+  - Added 5 elemental **Security Shutter** puzzle non-combats (`Grease`, `A/C`, `Static`, `Perfume`, `Cringe`) solvable via `+5` matching Elemental Resistance OR a consumable counter-item, with a fallback hint choice that guarantees no softlock (`tests/shutters_no_softlock.test.ts`).
+- **Part B3 — Zone 10: Locked Management Office, Staged Reveal & 3-Phase Final Boss (`9834ac9`):**
+  - Isolated all reveal-only copy and the villain's name inside `src/content/reveal.ts` (`CONTENT.reveal`).
+  - Built the 4-beat staged `reveal_scene` overlay inside the Locked Management Office calling back every collected Case File clue (#1–#9) plus Marlene's closing beat, followed by the bespoke-SVG 3-phase final boss (`the_wisher_boss`):
+    - **Phase 1:** Cycles through all 5 elements every 2 rounds (telegraphed in combat).
+    - **Phase 2:** Telegraphed **MK II Combo** (cancelled by Stun; Run Away locked).
+    - **Phase 3:** One-time Surge heal (`+25%` Max HP) and escalated damage; losing triggers a custom taunt + tactical hint (`tests/final_boss_and_reveal.test.ts`).
+- **Part B4 — Closing-Time Ending & Pre-Office Spoiler Isolation (`af10af2`):**
+  - Built the full closing-time ending screen (`campaign_complete` on completing `dethrone_the_wisher`): shattered silver dollar doodle, PA announcement (*"Attention shoppers, the mall is now closing."*), individual epilogues for all 9 helped mall NPCs plus Marlene Novak, full run stats receipt, *"Rewind Booth (coming soon)"* teaser, and a working **"Start a New Run"** flow with confirmation dialog.
+  - Updated `tests/name_leak.test.ts` so `/brad|sterling/i` is permitted **only** in `src/content/reveal.ts` (`CONTENT.reveal`) and added a Level 9 Pre-Office render test verifying zero spoilers appear anywhere in UI render output before the Management Office reveal.
+- **Part B5 — `?dev=1` Jump (b) & Honest Zones 7–10 Balance / Full-Campaign Pacing (`114818b`, `7261a8d`):**
+  - Added `createDevOfficeDoorState` (`[Dev: Jump to Office (L10)]` when `?dev=1`): Level 10, all 5 shutters open, 9 clues filed, standing outside the Management Office with `revealSeen = false`.
+  - Fixed a real late-game player trap (`incense_censer_chain` changed to Neutral so Goth isn't double-walled against Static enemies in Zone 9), added Level 7+ combat threat (minimum accuracy floor + Heavy Hit trauma leaving Zones 1–6 untouched), and tuned Zones 7–10 monster/item values honestly to all `BRIEF_M9` targets:
+    - **Optimal Z1–10 (5 seeds/class, target 5–7d, Z7–9 85–97%):** Security `6d (641m)` Z7 `94%` / Z8 `93%` / Z9 `93%`; Goth `6d (648m)` Z7 `96%` / Z8 `91%` / Z9 `92%`; Hustler `6d (639m)` Z7 `96%` / Z8 `96%` / Z9 `92%`.
+    - **Casual Drop-Only Z1–10 (5 seeds/class, target 7–11d, Z7–9 70–92%):** Security `9d (738m)` Z7 `75%` / Z8 `81%` / Z9 `87%`; Goth `10d (765m)` Z7 `84%` / Z8 `76%` / Z9 `78%`; Hustler `8d (658m)` Z7 `86%` / Z8 `89%` / Z9 `91%`.
+    - **Final Boss First-Attempt Win Rate (30 trials/class, target 60–90% Optimal / < 50% Casual):** Security `83.3%` Opt / `26.7%` Cas; Goth `60.0%` Opt / `3.3%` Cas; Hustler `86.7%` Opt / `0.0%` Cas.
+    - **90-Run Casual NC Telemetry (Zones 1–9):** `100.0%` early-NC across all 9 zones; NC share `21.2%–34.3%` across all 9 zones (Z7 `21.4%`, Z8 `21.4%`, Z9 `24.2%`).
+- **Verification:** `npm test` (**21 test files, 100/100 tests passing**), `npm run build` (`tsc --noEmit && vite build`), villain name-leak + Pre-Office spoiler render test (5/5), and engine DOM-independence check (0 matches) all pass cleanly.
+
 ## How to Play
 
 1. **Create a Shopper:** Pick a name and choose **Security** (Guts / Tank / Food), **Goth** (Edge / Static & Bleed spells / Buzz), or **Hustler** (Hustle / Ranged Crit, Blind & Loot / Booze). You start with a starter weapon equipped, 2 Band-Aids, a class consumable, 40 Minutes, 20 Quarters, and **Clear the Drain** already active.
@@ -149,11 +174,11 @@
 5. **Nightcap & Rollover:** At 10/10 Liver you may drink one final high-yield **Nightcap** booze to gain its Minutes, which triggers **86'd / Passed Out in the Ball Pit** until rollover. Click **`[Dev: Next Day >>]`** in the right pane to simulate daily rollover (resets Minutes to 40, organs to 0/0/0, HP/MP to full).
 6. **Beat the Vertical Slice:** Reach Level 2 (unlocking Tier 2 class crafting), complete **Clear the Drain** to open **The Food Court** (Grease zone), defeat **The Sample Cartel Don** boss to open the **Department Store Ground Floor** (Perfume zone), and finish **Survive the Spritzer Gauntlet**!
 
-## Known Issues & Limitations (Current Build: Zones 1–8 / M9 Pass A)
+## Known Issues & Limitations (Current Build: Full Campaign Zones 1–10 / M9 Complete)
 
-- **Campaign Progress (Level 10 Cap / Zones 1–8):** Progression currently caps at **Level 10** and concludes with a checkpoint summary after **Crack the Contraband Ring** (*"To be continued at the Escalator Tower..."*). Zone 9 (Escalator Tower & 5 Elemental Security Shutters), Zone 10 (Locked Management Office & final reveal boss), Level 10 skills, full-campaign balance/pacing, and Dev Jump (b) arrive in **Milestone 9 Pass B**.
+- **Campaign Progress (Level 10 Cap / Zones 1–10 Complete):** Full 10-zone campaign is playable start-to-finish (Zones 1–9 + Zone 10 Locked Management Office reveal, 3-phase final boss, closing-time epilogue, and confirmed New Run reset). The **Rewind Booth** New Game+ / Ascension loop is teased as *"Coming soon"*.
 - **Companions:** **Feral Mall Pigeon** is unlockable and active; the other 4 GDD companions exist in the content registry as data only.
-- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 4`, auto-migrating `v1`/`v2`/`v3` saves incl. Zone-6 checkpoints and backfilling missing fields individually) with a manual `[Dev: Next Day >>]` rollover button and hidden `?dev=1` jumps.
+- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 4`, auto-migrating `v1`/`v2`/`v3` saves incl. Zone-6 checkpoints and backfilling missing fields individually) with a manual `[Dev: Next Day >>]` rollover button and hidden `?dev=1` jumps (Zone 7 L6 and Management Office L10).
 
 ## Design Decisions (Where GDD Was Silent)
 
