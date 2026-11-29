@@ -212,4 +212,63 @@ describe('Part B3: Staged Reveal Scene & 3-Phase Final Boss', () => {
       expect(state.log.some((l) => l.message.includes('Strategy Hint:'))).toBe(true);
     }
   });
+
+  it('never skips final boss phases or the Phase 3 Surge heal even under massive overkill hits', () => {
+    const goth = createNewCharacter(
+      { name: 'OverkillGoth', playerClass: 'goth', seed: 199799 },
+      CONTENT,
+    );
+    goth.level = 10;
+    // Absurd Edge so a single Backroom Void would deal 1000+ raw damage
+    goth.substats = { guts: 900, edge: 250000, hustle: 900 };
+    goth.learnedSkillIds = [
+      'sarcastic_sigh',
+      'caffeinated_alchemy',
+      'wallet_chain_lash',
+      'dead_inside',
+      'blast_bad_muzak',
+      'backroom_void',
+    ];
+    goth.hp = 999;
+    goth.mp = 999;
+    goth.revealSeen = true;
+    goth.unlockedZoneIds = Object.keys(CONTENT.zones);
+    goth.openedShutters = ['grease', 'ac', 'static', 'perfume', 'cringe'];
+    goth.quests.dethrone_the_wisher = {
+      questId: 'dethrone_the_wisher',
+      status: 'active',
+      progress: 0,
+      bossDefeated: false,
+    };
+
+    startCombat(goth, 'management_office', 'the_wisher_boss', CONTENT);
+    const enemy = goth.activeCombat!.enemy;
+    const p2Floor = Math.floor(enemy.maxHp * 0.67);
+    const p3Floor = Math.floor(enemy.maxHp * 0.34);
+
+    // Hit 1 in Phase 1: must stop at Phase 2 floor and transition to Phase 2 (cannot jump to Phase 3 or die)
+    const r1 = performCombatAction(goth, { type: 'skill', skillId: 'backroom_void' }, CONTENT);
+    expect(r1.data?.outcome).toBe('ongoing');
+    expect(enemy.hp).toBe(p2Floor);
+    expect(enemy.bossPhase).toBe(2);
+    expect(enemy.bossHealedOnce).toBe(false);
+    expect(r1.messages.some((m) => m.includes('PHASE 2'))).toBe(true);
+
+    // Hit 2 in Phase 2: must stop at Phase 3 floor, transition to Phase 3, and ALWAYS trigger the Surge heal
+    goth.hp = 999;
+    goth.mp = 999;
+    const r2 = performCombatAction(goth, { type: 'skill', skillId: 'backroom_void' }, CONTENT);
+    expect(r2.data?.outcome).toBe('ongoing');
+    expect(enemy.bossPhase).toBe(3);
+    expect(enemy.bossHealedOnce).toBe(true);
+    expect(enemy.hp).toBeGreaterThan(p3Floor);
+    expect(r2.messages.some((m) => m.includes('Surge'))).toBe(true);
+
+    // Hit 3 in Phase 3: now the boss can finally be defeated
+    goth.hp = 999;
+    goth.mp = 999;
+    const r3 = performCombatAction(goth, { type: 'skill', skillId: 'backroom_void' }, CONTENT);
+    expect(r3.data?.outcome).toBe('victory');
+    expect(goth.quests.dethrone_the_wisher.status).toBe('completed');
+  });
 });

@@ -506,25 +506,57 @@ export function describeCombatItemOneLiner(item: ItemDef): string {
   return bits.join(' • ');
 }
 
+const FINAL_BOSS_PHASE2_RATIO = 0.67;
+const FINAL_BOSS_PHASE3_RATIO = 0.34;
+
+export function getFinalBossPhaseFloor(enemy: CombatEnemyState): number {
+  if (!enemy.isFinalBoss) return 0;
+  const phase = enemy.bossPhase ?? 1;
+  if (phase === 1) return Math.floor(enemy.maxHp * FINAL_BOSS_PHASE2_RATIO);
+  if (phase === 2) return Math.floor(enemy.maxHp * FINAL_BOSS_PHASE3_RATIO);
+  return 0;
+}
+
+function applyDamageToEnemy(
+  enemy: CombatEnemyState,
+  rawDamage: number,
+): { dealt: number; cappedAtPhase: 2 | 3 | null } {
+  const floor = getFinalBossPhaseFloor(enemy);
+  const before = enemy.hp;
+  const incoming = Math.max(0, rawDamage);
+  const nextHp = Math.max(floor, before - incoming);
+  const cappedAtPhase: 2 | 3 | null =
+    enemy.isFinalBoss && floor > 0 && before - incoming < floor
+      ? (enemy.bossPhase ?? 1) === 1
+        ? 2
+        : 3
+      : null;
+  enemy.hp = nextHp;
+  return { dealt: Math.max(0, before - enemy.hp), cappedAtPhase };
+}
+
 function advanceFinalBossPhase(
   enemy: CombatEnemyState,
   content: ContentRegistry,
   messages: string[],
 ): void {
   if (!enemy.isFinalBoss || enemy.hp <= 0) return;
-  const hpRatio = enemy.hp / enemy.maxHp;
   const curPhase = enemy.bossPhase ?? 1;
+  const p2Floor = Math.floor(enemy.maxHp * FINAL_BOSS_PHASE2_RATIO);
+  const p3Floor = Math.floor(enemy.maxHp * FINAL_BOSS_PHASE3_RATIO);
 
-  if (curPhase === 1 && hpRatio <= 0.67) {
+  // Advance at most one phase per round so phases and the Phase 3 Surge heal can never be skipped.
+  if (curPhase === 1 && enemy.hp <= p2Floor) {
     enemy.bossPhase = 2;
     enemy.bossTelegraphing = false;
     messages.push(
       content.reveal?.phase2StartLine ??
         'PHASE 2 — MK II COMBO! Run Away is locked!',
     );
+    return;
   }
 
-  if ((enemy.bossPhase ?? 1) < 3 && hpRatio <= 0.34) {
+  if (curPhase === 2 && enemy.hp <= p3Floor) {
     enemy.bossPhase = 3;
     enemy.bossTelegraphing = false;
     if (!enemy.bossHealedOnce) {
@@ -1023,15 +1055,16 @@ export function performCombatAction(
         derived.weaponElement,
         enemy.element,
       );
-      enemy.hp = Math.max(0, enemy.hp - damage);
+      const { dealt, cappedAtPhase } = applyDamageToEnemy(enemy, damage);
 
       const tags: string[] = [];
       if (isCrit) tags.push('CRIT!');
       if (consumedMark) tags.push('MARKED +50%');
       if (relation === 'weak') tags.push('2x WEAKNESS!');
       if (relation === 'same') tags.push('RESISTED TO 1');
+      if (cappedAtPhase) tags.push(`PHASE ${cappedAtPhase} THRESHOLD!`);
       const tagStr = tags.length > 0 ? ` [${tags.join(', ')}]` : '';
-      messages.push(`You attack ${enemy.name} for ${damage} damage!${tagStr}`);
+      messages.push(`You attack ${enemy.name} for ${dealt} damage!${tagStr}`);
     }
   } else if (action.type === 'skill') {
     const skill = content.skills[action.skillId];
@@ -1169,7 +1202,7 @@ export function performCombatAction(
           hitDamages.push(hitDmg);
         }
 
-        enemy.hp = Math.max(0, enemy.hp - totalDamage);
+        const { dealt, cappedAtPhase } = applyDamageToEnemy(enemy, totalDamage);
 
         const tags: string[] = [];
         if (hits > 1) tags.push(`${hits} HITS: ${hitDamages.join('+')}`);
@@ -1181,6 +1214,7 @@ export function performCombatAction(
         if (consumedMark) tags.push('MARKED +50%');
         if (hadWeakness) tags.push('2x WEAKNESS!');
         if (hadResisted) tags.push('RESISTED TO 1');
+        if (cappedAtPhase) tags.push(`PHASE ${cappedAtPhase} THRESHOLD!`);
         const tagStr = tags.length > 0 ? ` [${tags.join(', ')}]` : '';
         const elemStr = spec.secondaryElement
           ? ` ${spec.element}+${spec.secondaryElement}`
@@ -1188,8 +1222,8 @@ export function performCombatAction(
             ? ` ${spec.element}`
             : '';
         const hitLine = spec.flavorHit
-          ? `${spec.flavorHit} (${totalDamage}${elemStr} dmg!)${tagStr}`
-          : `You use ${skill.name} on ${enemy.name} for ${totalDamage}${elemStr} damage!${tagStr}`;
+          ? `${spec.flavorHit} (${dealt}${elemStr} dmg!)${tagStr}`
+          : `You use ${skill.name} on ${enemy.name} for ${dealt}${elemStr} damage!${tagStr}`;
         messages.push(hitLine);
 
         // Goth L10: Overkill MP refund
@@ -1309,14 +1343,15 @@ export function performCombatAction(
         elem,
         enemy.element,
       );
-      enemy.hp = Math.max(0, enemy.hp - damage);
+      const { dealt, cappedAtPhase } = applyDamageToEnemy(enemy, damage);
       const relStr =
         relation === 'weak'
           ? ' [2x WEAKNESS!]'
           : relation === 'same'
             ? ' [RESISTED TO 1]'
             : '';
-      messages.push(`${item.name} hits ${enemy.name} for ${damage} ${elem} damage!${relStr}`);
+      const gateStr = cappedAtPhase ? ` [PHASE ${cappedAtPhase} THRESHOLD!]` : '';
+      messages.push(`${item.name} hits ${enemy.name} for ${dealt} ${elem} damage!${relStr}${gateStr}`);
     }
     if (fx.healHp && fx.healHp > 0) {
       const prev = state.hp;
@@ -1351,14 +1386,16 @@ export function performCombatAction(
   }
 
   // --- Companion In-Combat Proc (Haunted Furby) ---
-  if (enemy.hp > 0 && state.activeCompanionId) {
+  if (enemy.hp > 0 && state.activeCombat && state.activeCompanionId) {
     const compDef = content.companions[state.activeCompanionId];
     const compWeight = getActiveCompanionWeight(state);
     if (compDef?.role === 'combat_damage' && compWeight > 0) {
       if (rng.chance(35)) {
         const { damage } = applyElementalDamage(compWeight, 'static', enemy.element);
-        enemy.hp = Math.max(0, enemy.hp - damage);
-        messages.push(`${compDef.name} zaps ${enemy.name} for ${damage} static damage!`);
+        const { dealt } = applyDamageToEnemy(enemy, damage);
+        if (dealt > 0) {
+          messages.push(`${compDef.name} zaps ${enemy.name} for ${dealt} static damage!`);
+        }
       }
       if (enemy.hp > 0 && rng.chance(15)) {
         enemy.stunTurns = Math.max(enemy.stunTurns, 1);
@@ -1370,9 +1407,11 @@ export function performCombatAction(
   // --- Bleed DoT Tick ---
   if (enemy.hp > 0 && enemy.bleed && enemy.bleed.turnsRemaining > 0) {
     const bleedDmg = enemy.bleed.damagePerTurn;
-    enemy.hp = Math.max(0, enemy.hp - bleedDmg);
+    const { dealt } = applyDamageToEnemy(enemy, bleedDmg);
     enemy.bleed.turnsRemaining -= 1;
-    messages.push(`${enemy.name} takes ${bleedDmg} Bleed damage!`);
+    if (dealt > 0) {
+      messages.push(`${enemy.name} takes ${dealt} Bleed damage!`);
+    }
     if (enemy.bleed.turnsRemaining <= 0) {
       enemy.bleed = null;
     }
