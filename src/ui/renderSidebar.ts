@@ -2,9 +2,8 @@ import type { ContentRegistry } from '../content/types';
 import {
   getDerivedStats,
   getDisplayedLiver,
+  getLevelXpProgress,
   getOrganCaps,
-  getPrimeStat,
-  substatsRequiredForLevel,
   type GameState,
 } from '../engine/index';
 import { renderHeroSvg } from './art/heroSvg';
@@ -27,6 +26,7 @@ export function renderMobileStatusStrip(
   const derived = getDerivedStats(state, content);
   const caps = getOrganCaps(state);
   const shownLiver = getDisplayedLiver(state);
+  const xp = getLevelXpProgress(state);
   const hpLow = state.beatenUp || state.hp <= Math.max(2, Math.floor(derived.maxHp * 0.25));
 
   return `
@@ -36,6 +36,7 @@ export function renderMobileStatusStrip(
         <span class="mobile-pill">L${state.level} ${formatClassName(state.playerClass)}</span>
         <span class="mobile-pill ${hpLow ? 'hp-low' : ''}">HP ${state.hp}/${derived.maxHp}</span>
         <span class="mobile-pill teal">MP ${state.mp}/${derived.maxMp}</span>
+        <span class="mobile-pill">${xp.isMaxLevel ? 'XP MAX' : `XP ${xp.intoLevel}/${xp.neededForLevel}`}</span>
       </div>
       <div class="mobile-status-group">
         <span class="mobile-pill ${state.minutes <= 5 ? 'hp-low' : ''}">Min ${state.minutes}</span>
@@ -55,20 +56,8 @@ export function renderLeftSidebar(
 ): string {
   const derived = getDerivedStats(state, content);
   const caps = getOrganCaps(state);
-  const prime = getPrimeStat(state.playerClass);
-
-  const curLevelSub = substatsRequiredForLevel(state.level);
-  const nextLevelSub =
-    state.level < state.maxLevel
-      ? substatsRequiredForLevel(state.level + 1)
-      : curLevelSub;
-  const xpProgressPct =
-    state.level >= state.maxLevel
-      ? 100
-      : pct(
-          state.substats[prime] - curLevelSub,
-          Math.max(1, nextLevelSub - curLevelSub),
-        );
+  const xp = getLevelXpProgress(state);
+  const prime = xp.prime;
 
   const activeComp = state.activeCompanionId
     ? state.companions[state.activeCompanionId]
@@ -163,12 +152,17 @@ export function renderLeftSidebar(
         <div class="bar-track"><div class="bar-fill mp" style="width:${pct(state.mp, derived.maxMp)}%"></div></div>
       </div>
 
-      <div class="bar-block">
+      <div class="bar-block" aria-label="Experience Progress">
         <div class="bar-header">
-          <span>Level XP (${prime.toUpperCase()})</span>
-          <span>${state.level >= state.maxLevel ? 'MAX' : `${state.substats[prime]}/${nextLevelSub}`}</span>
+          <span>${xp.isMaxLevel ? `Level XP (${prime.toUpperCase()})` : `XP to Lvl ${state.level + 1} (${prime.toUpperCase()})`}</span>
+          <span>${xp.isMaxLevel ? 'MAX' : `${xp.intoLevel} / ${xp.neededForLevel}`}</span>
         </div>
-        <div class="bar-track"><div class="bar-fill xp" style="width:${xpProgressPct}%"></div></div>
+        <div class="bar-track"><div class="bar-fill xp" style="width:${xp.pct}%"></div></div>
+        ${
+          xp.isMaxLevel
+            ? ''
+            : `<div class="xp-subtext">${xp.remaining} ${prime} substats to Level ${state.level + 1} (${xp.currentSubstats}/${xp.nextThreshold} total)</div>`
+        }
       </div>
 
       <table class="stat-table" aria-label="Core Stats">
@@ -206,6 +200,9 @@ export function renderLeftSidebar(
       ${companionHtml}
 
       <div class="sidebar-footer">
+        <button class="btn-small" data-action="toggle-mute" aria-pressed="${state.muted ? 'true' : 'false'}">
+          ${state.muted ? 'Sound: MUTED' : 'Sound: ON'}
+        </button>
         ${newRunControls}
       </div>
     </aside>

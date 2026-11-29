@@ -1,12 +1,21 @@
 import { INFO_DESK_NPC } from '../content/index';
-import type { ContentRegistry, DialogueLine } from '../content/types';
-import type { GameState } from '../engine/index';
-import { renderInfoDeskClerkSvg } from './art/npcSvg';
+import type { ContentRegistry, DialogueLine, SkillDef } from '../content/types';
+import { getDerivedStats, type GameState } from '../engine/index';
+import { renderHeroSvg } from './art/heroSvg';
+import { renderInfoDeskClerkSvg, renderLevelUpBurstSvg } from './art/npcSvg';
 import { escapeHtml } from './helpers';
 import {
   renderCampaignEndScreen,
   renderNewMonsterCardBody,
 } from './renderCenter';
+
+export interface LevelUpStatSnapshot {
+  maxHp: number;
+  maxMp: number;
+  guts: number;
+  edge: number;
+  hustle: number;
+}
 
 export type OverlayItem =
   | {
@@ -18,6 +27,8 @@ export type OverlayItem =
       fromLevel: number;
       toLevel: number;
       unlockedSkillIds: string[];
+      beforeStats?: LevelUpStatSnapshot;
+      afterStats?: LevelUpStatSnapshot;
     }
   | {
       kind: 'quest_turn_in';
@@ -146,6 +157,40 @@ export function decideModalKeydown(
   return { handled: false, blockGameInput: false };
 }
 
+function getSkillTryItHint(skill: SkillDef): string {
+  if (skill.type === 'combat') {
+    return 'Try it: Press [2] or [3] in your next combat encounter!';
+  }
+  if (skill.unlocksCraftTrack) {
+    return 'Try it: Open the [Craft] tab to mix Tier 2 & Tier 3 specialty recipes!';
+  }
+  return 'Try it: Passive bonus is live right now — check your updated Shopper Badge stats!';
+}
+
+function renderConfettiHtml(): string {
+  const pieces = [
+    { label: '25¢', cls: 'coin', left: '6%', delay: '0s' },
+    { label: 'REC', cls: 'receipt', left: '16%', delay: '0.12s' },
+    { label: 'TKT', cls: 'ticket', left: '26%', delay: '0.24s' },
+    { label: '25¢', cls: 'coin', left: '36%', delay: '0.06s' },
+    { label: 'REC', cls: 'receipt', left: '48%', delay: '0.18s' },
+    { label: 'TKT', cls: 'ticket', left: '58%', delay: '0.04s' },
+    { label: '25¢', cls: 'coin', left: '68%', delay: '0.22s' },
+    { label: 'REC', cls: 'receipt', left: '78%', delay: '0.1s' },
+    { label: 'TKT', cls: 'ticket', left: '88%', delay: '0.16s' },
+  ];
+  return `
+    <div class="levelup-confetti" aria-hidden="true">
+      ${pieces
+        .map(
+          (p) =>
+            `<span class="confetti-piece ${p.cls}" style="left:${p.left}; animation-delay:${p.delay};">${p.label}</span>`,
+        )
+        .join('')}
+    </div>
+  `;
+}
+
 export function renderOverlayModal(
   item: OverlayItem,
   state: GameState,
@@ -177,6 +222,40 @@ export function renderOverlayModal(
   }
 
   if (item.kind === 'level_up') {
+    const derived = getDerivedStats(state, content);
+    const after: LevelUpStatSnapshot = item.afterStats ?? {
+      maxHp: derived.maxHp,
+      maxMp: derived.maxMp,
+      guts: derived.effectiveStats.guts,
+      edge: derived.effectiveStats.edge,
+      hustle: derived.effectiveStats.hustle,
+    };
+    const before: LevelUpStatSnapshot = item.beforeStats ?? after;
+
+    const statRows: Array<{ label: string; oldVal: number; newVal: number }> = [
+      { label: 'Max HP', oldVal: before.maxHp, newVal: after.maxHp },
+      { label: 'Max MP', oldVal: before.maxMp, newVal: after.maxMp },
+      { label: 'Guts', oldVal: before.guts, newVal: after.guts },
+      { label: 'Edge', oldVal: before.edge, newVal: after.edge },
+      { label: 'Hustle', oldVal: before.hustle, newVal: after.hustle },
+    ];
+
+    const statGridHtml = statRows
+      .map((r) => {
+        const gained = r.newVal > r.oldVal;
+        const delta = r.newVal - r.oldVal;
+        return `
+          <div class="levelup-stat-row ${gained ? 'changed' : ''}">
+            <span>${r.label}</span>
+            <strong>
+              ${r.oldVal} &rarr; ${r.newVal}
+              ${gained ? `<span class="tag teal">+${delta}</span>` : ''}
+            </strong>
+          </div>
+        `;
+      })
+      .join('');
+
     const unlockedHtml =
       item.unlockedSkillIds.length > 0
         ? item.unlockedSkillIds
@@ -184,12 +263,14 @@ export function renderOverlayModal(
               const sk = content.skills[id];
               if (!sk) return '';
               return `
-                <div class="case-file-card" style="margin-top:8px;">
+                <div class="case-file-card" style="margin-top:10px;">
                   <div class="item-row-name">
-                    New Skill: ${escapeHtml(sk.name)}
+                    <span class="tag boss">NEW SKILL</span>
+                    ${escapeHtml(sk.name)}
                     ${sk.mpCost > 0 ? `<span class="tag teal">${sk.mpCost} MP</span>` : '<span class="tag">PASSIVE</span>'}
                   </div>
                   <p class="item-row-desc">${escapeHtml(sk.description)}</p>
+                  <p class="item-row-desc" style="margin-top:4px;"><strong>${escapeHtml(getSkillTryItHint(sk))}</strong></p>
                 </div>
               `;
             })
@@ -197,18 +278,33 @@ export function renderOverlayModal(
         : '';
 
     return `
-      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Up" data-action="dismiss-overlay">
-        <div class="modal-card" data-modal-content="true">
-          <div class="pane-heading" style="margin-bottom:10px;">
-            <span>LEVEL UP!</span>
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Level Up Celebration" data-action="dismiss-overlay">
+        <div class="modal-card levelup-modal" data-modal-content="true">
+          ${renderConfettiHtml()}
+          <div class="pane-heading" style="margin-bottom:8px;">
+            <span>PROMOTION AT ANCHOR STORE</span>
             ${queuePill}
           </div>
-          <h2 style="margin:4px 0 8px;">Level ${item.fromLevel} &rarr; Level ${item.toLevel}!</h2>
-          <p style="margin:0 0 8px;">
-            Your stats, Max HP, and Max MP have grown. You're getting harder to trap in 1997.
-          </p>
+          <div class="levelup-hero-banner">
+            ${renderLevelUpBurstSvg()}
+            <div class="hero-celebrate">
+              ${renderHeroSvg({
+                playerClass: state.playerClass,
+                equipment: state.equipment,
+                content,
+                size: 112,
+              })}
+            </div>
+            <h2 style="margin:4px 0 0;">Level ${item.fromLevel} &rarr; Level ${item.toLevel}!</h2>
+          </div>
+          <div class="levelup-stat-grid">
+            ${statGridHtml}
+          </div>
           ${unlockedHtml}
-          <div class="modal-actions">
+          <div class="modal-actions levelup-actions">
+            <button class="btn-small" data-action="toggle-mute">
+              ${state.muted ? 'Sound: MUTED' : 'Sound: ON'}
+            </button>
             <button class="btn-yellow" data-action="dismiss-overlay">
               Awesome! (<span class="kbd">Space</span> / <span class="kbd">Enter</span>)
             </button>

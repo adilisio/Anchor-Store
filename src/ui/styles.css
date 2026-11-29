@@ -1217,6 +1217,137 @@ button.btn-small {
   align-items: center;
 }
 
+/* Sidebar XP Subtext */
+.xp-subtext {
+  font-size: 10.5px;
+  margin-top: 2px;
+  opacity: 0.85;
+}
+
+/* Level-Up Celebration Modal, Receipt/Coin/Ticket Confetti & Reduced Motion */
+.levelup-modal {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--ink);
+  box-shadow: 6px 6px 0 var(--teal);
+}
+
+.levelup-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 4px;
+  border: 1.5px solid var(--ink);
+  animation: confetti-fall 1.6s ease-out forwards;
+}
+
+.confetti-piece.coin {
+  background: var(--yellow);
+  border-radius: 50%;
+}
+
+.confetti-piece.receipt {
+  background: var(--paper);
+}
+
+.confetti-piece.ticket {
+  background: var(--magenta);
+  color: #fff;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(340px) rotate(240deg);
+    opacity: 0;
+  }
+}
+
+.levelup-hero-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.levelup-burst-svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.hero-celebrate {
+  animation: hero-bounce 0.55s ease-in-out 2;
+}
+
+@keyframes hero-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-10px) scale(1.05);
+  }
+}
+
+.levelup-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.levelup-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
+  background: var(--paper-alt);
+  font-size: 13px;
+}
+
+.levelup-stat-row.changed {
+  background: rgba(0, 191, 165, 0.16);
+}
+
+.levelup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.levelup-actions button {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .levelup-confetti,
+  .confetti-piece {
+    display: none;
+    animation: none;
+  }
+
+  .hero-celebrate {
+    animation: none;
+  }
+}
+
 @media (max-width: 560px) {
   .app-shell {
     padding: 6px;

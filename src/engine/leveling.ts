@@ -57,6 +57,48 @@ export function levelFromMainSubstats(
   return Math.max(1, Math.min(maxLevel, rawLevel));
 }
 
+export interface LevelXpProgress {
+  prime: StatName;
+  currentSubstats: number;
+  curThreshold: number;
+  nextThreshold: number;
+  intoLevel: number;
+  neededForLevel: number;
+  remaining: number;
+  pct: number;
+  isMaxLevel: boolean;
+}
+
+export function getLevelXpProgress(state: GameState): LevelXpProgress {
+  const prime = getPrimeStat(state.playerClass);
+  const currentSubstats = state.substats[prime];
+  const isMaxLevel = state.level >= state.maxLevel;
+  const curThreshold = substatsRequiredForLevel(state.level);
+  const nextThreshold = isMaxLevel
+    ? curThreshold
+    : substatsRequiredForLevel(state.level + 1);
+  const neededForLevel = isMaxLevel ? 0 : Math.max(1, nextThreshold - curThreshold);
+  const intoLevel = isMaxLevel
+    ? 0
+    : Math.max(0, Math.min(neededForLevel, currentSubstats - curThreshold));
+  const remaining = isMaxLevel ? 0 : Math.max(0, nextThreshold - currentSubstats);
+  const pct = isMaxLevel
+    ? 100
+    : Math.max(0, Math.min(100, Math.round((intoLevel / neededForLevel) * 100)));
+
+  return {
+    prime,
+    currentSubstats,
+    curThreshold,
+    nextThreshold,
+    intoLevel,
+    neededForLevel,
+    remaining,
+    pct,
+    isMaxLevel,
+  };
+}
+
 export function statFromSubstats(
   substats: number,
   isPrime: boolean,

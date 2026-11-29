@@ -9,6 +9,7 @@ import {
   createDevLateGameState,
   createNewCharacter,
   equipItem,
+  getDerivedStats,
   isCriticallyLowHp,
   performCombatAction,
   performRollover,
@@ -32,8 +33,10 @@ import {
   OverlayQueue,
   decideModalKeydown,
   renderOverlayModal,
+  type LevelUpStatSnapshot,
   type OverlayItem,
 } from './overlayQueue';
+import { playLevelUpJingle } from './audio';
 import { clearGameState, loadGameState, saveGameState } from './storage';
 
 export function isDevUrlEnabled(search?: string): boolean {
@@ -57,6 +60,7 @@ export class AnchorStoreApp {
   private campaignEndShownOnce = false;
   private overlayQueue = new OverlayQueue();
   private devMode = isDevUrlEnabled();
+  private lastPlayedLevelUpKey: string | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -138,6 +142,7 @@ export class AnchorStoreApp {
         e.preventDefault();
         e.stopPropagation();
         this.overlayQueue.dismiss();
+        this.maybePlayOverlayAudio();
         this.render();
       } else if (modalDecision.cancelDialog) {
         e.preventDefault();
@@ -255,6 +260,14 @@ export class AnchorStoreApp {
 
     if (action === 'dismiss-overlay') {
       this.overlayQueue.dismiss();
+      this.maybePlayOverlayAudio();
+      this.render();
+      return;
+    }
+
+    if (action === 'toggle-mute' && this.state) {
+      this.state.muted = !this.state.muted;
+      this.persist();
       this.render();
       return;
     }
@@ -512,13 +525,27 @@ export class AnchorStoreApp {
     this.render();
   }
 
+  private maybePlayOverlayAudio(): void {
+    if (!this.state) return;
+    const cur = this.overlayQueue.current();
+    if (cur?.kind === 'level_up') {
+      const key = `${cur.fromLevel}->${cur.toLevel}`;
+      if (this.lastPlayedLevelUpKey !== key) {
+        this.lastPlayedLevelUpKey = key;
+        playLevelUpJingle(this.state.muted);
+      }
+    }
+  }
+
   private captureProgressionSnapshot(): {
     level: number;
     learnedSkillIds: string[];
     completedQuestIds: Set<string>;
     activeQuestIds: Set<string>;
+    stats: LevelUpStatSnapshot;
   } {
     const s = this.state!;
+    const derived = getDerivedStats(s, CONTENT);
     return {
       level: s.level,
       learnedSkillIds: [...s.learnedSkillIds],
@@ -532,6 +559,13 @@ export class AnchorStoreApp {
           .filter((q) => q.status === 'active')
           .map((q) => q.questId),
       ),
+      stats: {
+        maxHp: derived.maxHp,
+        maxMp: derived.maxMp,
+        guts: derived.effectiveStats.guts,
+        edge: derived.effectiveStats.edge,
+        hustle: derived.effectiveStats.hustle,
+      },
     };
   }
 
@@ -540,6 +574,7 @@ export class AnchorStoreApp {
     learnedSkillIds: string[];
     completedQuestIds: Set<string>;
     activeQuestIds: Set<string>;
+    stats: LevelUpStatSnapshot;
   }): void {
     const s = this.state!;
     const batch: OverlayItem[] = [];
@@ -548,11 +583,20 @@ export class AnchorStoreApp {
       const unlockedSkillIds = s.learnedSkillIds.filter(
         (id) => !snap.learnedSkillIds.includes(id),
       );
+      const nextDerived = getDerivedStats(s, CONTENT);
       batch.push({
         kind: 'level_up',
         fromLevel: snap.level,
         toLevel: s.level,
         unlockedSkillIds,
+        beforeStats: snap.stats,
+        afterStats: {
+          maxHp: nextDerived.maxHp,
+          maxMp: nextDerived.maxMp,
+          guts: nextDerived.effectiveStats.guts,
+          edge: nextDerived.effectiveStats.edge,
+          hustle: nextDerived.effectiveStats.hustle,
+        },
       });
     }
 
@@ -584,6 +628,7 @@ export class AnchorStoreApp {
 
     if (batch.length > 0) {
       this.overlayQueue.enqueueBatch(batch);
+      this.maybePlayOverlayAudio();
     }
   }
 
@@ -596,6 +641,7 @@ export class AnchorStoreApp {
       learnedSkillIds: string[];
       completedQuestIds: Set<string>;
       activeQuestIds: Set<string>;
+      stats: LevelUpStatSnapshot;
     },
   ): void {
     this.combatItemTrayOpen = false;
