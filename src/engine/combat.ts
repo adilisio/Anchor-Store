@@ -573,13 +573,16 @@ function executeMonsterAttack(
     enemy.isFinalBoss && enemy.bossPhase === 2 && !enemy.bossTelegraphing,
   );
 
+  const baseHitChance = calcMonsterHitChance(
+    effAtk,
+    derived.effectiveStats.hustle,
+    derived.dodgeChance,
+    isBlinded,
+  );
+  // Late-game Mall Horrors (Lvl 7+) have a minimum accuracy floor so high-dodge builds can't become 95% untouchable
+  const lateMinHit = monster.level >= 7 ? (isBlinded ? 56 : 72) : 5;
   const hitChance = clamp(
-    calcMonsterHitChance(
-      effAtk,
-      derived.effectiveStats.hustle,
-      derived.dodgeChance,
-      isBlinded,
-    ) + (isUnleashingCombo ? 10 : 0),
+    Math.max(baseHitChance, lateMinHit) + (isUnleashingCombo ? 10 : 0),
     5,
     95,
   );
@@ -608,18 +611,39 @@ function executeMonsterAttack(
       Math.floor(derived.effectiveStats.guts * 0.4) -
       Math.floor(derived.armor * 0.6);
     let rawDmg = Math.max(Math.ceil(effAtk * 0.5), Math.round(mitigated));
+    const isHeavyHit =
+      monster.level >= 7 &&
+      !isSettingUpCombo &&
+      !isUnleashingCombo &&
+      rng.chance(enemy.cited ? 11 : 15);
+    if (isHeavyHit) {
+      rawDmg = Math.round(rawDmg * 1.15);
+    }
     if (isUnleashingCombo) {
-      rawDmg = Math.round(rawDmg * 1.65);
+      rawDmg = Math.round(rawDmg * 1.35);
     } else if (isSettingUpCombo) {
-      rawDmg = Math.max(1, Math.round(rawDmg * 0.7));
+      rawDmg = Math.max(1, Math.round(rawDmg * 0.65));
     } else if (enemy.isFinalBoss && enemy.bossPhase === 3) {
       rawDmg = Math.round(rawDmg * 1.15);
     }
 
     let finalDmg = rawDmg;
     if (enemy.element !== 'neutral') {
-      const res = derived.resistances[enemy.element] ?? 0;
-      finalDmg = Math.max(1, Math.round(calcElementalResistedDamage(rawDmg, res)));
+      const baseRes = derived.resistances[enemy.element] ?? 0;
+      finalDmg = Math.max(1, Math.round(calcElementalResistedDamage(rawDmg, baseRes)));
+    }
+    if (isHeavyHit) {
+      const traumaPct = enemy.isFinalBoss
+        ? enemy.cited
+          ? 0.18
+          : 0.29
+        : enemy.cited
+          ? 0.44
+          : 0.67;
+      finalDmg += Math.max(6, Math.round(derived.maxHp * traumaPct));
+    } else if (isUnleashingCombo) {
+      const comboPct = enemy.cited ? 0.20 : 0.48;
+      finalDmg += Math.max(8, Math.round(derived.maxHp * comboPct));
     }
 
     state.hp = Math.max(0, state.hp - finalDmg);
@@ -629,7 +653,8 @@ function executeMonsterAttack(
         ? rng.pick(monster.attackMessages)
         : `${enemy.name} hits you`;
     const elemTag = enemy.element !== 'neutral' ? ` (${enemy.element})` : '';
-    messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!`);
+    const critTag = isHeavyHit ? ' [HEAVY HIT!]' : '';
+    messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!${critTag}`);
 
     if (state.hp <= 0) {
       playerDefeated = true;

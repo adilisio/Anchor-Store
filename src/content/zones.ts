@@ -192,7 +192,7 @@ export const ZONES: Record<string, ZoneDef> = {
     description:
       'A towering motionless escalator atrium sealed by five elemental Security Shutters—Grease, A/C, Static, Perfume, and Cringe—leading straight up to the Locked Management Office.',
     unlockedByDefault: false,
-    baseNonCombatRate: 18,
+    baseNonCombatRate: 15,
     monsterIds: [
       'shutter_grease_drone',
       'tower_ac_wraith',

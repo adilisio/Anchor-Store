@@ -463,7 +463,7 @@ export const QUESTS: Record<string, QuestDef> = {
     id: 'climb_the_tower',
     name: 'Climb the Tower',
     zoneId: 'escalator_tower',
-    unlockLevel: 8,
+    unlockLevel: 9,
     prerequisiteQuestId: 'crack_contraband_ring',
     description:
       'Five elemental Security Shutters—Grease, A/C, Static, Perfume, and Cringe—seal the Escalator Tower. Open all 5 shutters using +5 matching elemental Resistance or a counter-item from earlier wings/shops to reach the Locked Management Office.',
@@ -515,7 +515,7 @@ export const QUESTS: Record<string, QuestDef> = {
     id: 'dethrone_the_wisher',
     name: 'Dethrone the Wisher',
     zoneId: 'management_office',
-    unlockLevel: 9,
+    unlockLevel: 10,
     prerequisiteQuestId: 'climb_the_tower',
     description:
       'All five Escalator Tower shutters stand open. Step through the mahogany door of the Locked Management Office, confront the Wisher, and break the cursed silver dollar so Friday, October 17, 1997 can finally end.',

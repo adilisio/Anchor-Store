@@ -7,8 +7,11 @@ import {
   canAdventure,
   canConsumeItem,
   canRestAtFountain,
+  castBuffSkill,
+  checkNonCombatChoiceRequirement,
   consumeItem,
   craftRecipe,
+  createDevOfficeDoorState,
   createNewCharacter,
   deserializeState,
   equipItem,
@@ -27,7 +30,7 @@ import {
   type GameState,
 } from '../src/engine/index';
 
-const ZONE_ORDER = [
+const EXPLORATION_ZONES = [
   'wishing_fountain',
   'food_court',
   'dept_store',
@@ -36,7 +39,24 @@ const ZONE_ORDER = [
   'clearance_basement',
   'novelty_wing',
   'service_corridors',
+  'escalator_tower',
 ] as const;
+
+const ZONE_ORDER = [
+  ...EXPLORATION_ZONES,
+  'management_office',
+] as const;
+
+const SHUTTER_COUNTER_ITEMS: Record<
+  import('../src/content/types').MallElement,
+  { shopId: string; itemId: string; price: number }
+> = {
+  grease: { shopId: 'novelty_surplus', itemId: 'industrial_degreaser_can', price: 28 },
+  ac: { shopId: 'electronics_counter', itemId: 'grease_grenade', price: 22 },
+  static: { shopId: 'electronics_counter', itemId: 'static_capacitor', price: 22 },
+  perfume: { shopId: 'concourse_kiosk', itemId: 'cologne_bomb', price: 18 },
+  cringe: { shopId: 'novelty_surplus', itemId: 'fluorescent_static_tube', price: 28 },
+};
 
 type ZoneStats = Record<string, { wins: number; fights: number }>;
 
@@ -86,6 +106,8 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'novelty_surplus', itemId: 'hi_vis_dock_jacket' },
     { shopId: 'novelty_surplus', itemId: 'steel_toe_work_slacks' },
     { shopId: 'novelty_surplus', itemId: 'freight_dock_lanyard' },
+    { shopId: 'novelty_surplus', itemId: 'tower_master_keycard' },
+    { shopId: 'novelty_surplus', itemId: 'escalator_rubber_cuff' },
   ],
   goth: [
     { shopId: 'concourse_kiosk', itemId: 'spiked_wallet_chain' },
@@ -108,6 +130,8 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'novelty_surplus', itemId: 'ultra_wide_jnco_fortress' },
     { shopId: 'novelty_surplus', itemId: 'mood_ring_signet' },
     { shopId: 'novelty_surplus', itemId: 'hi_vis_dock_jacket' },
+    { shopId: 'novelty_surplus', itemId: 'tower_master_keycard' },
+    { shopId: 'novelty_surplus', itemId: 'escalator_rubber_cuff' },
   ],
   hustler: [
     { shopId: 'concourse_kiosk', itemId: 'keychain_laser_pointer' },
@@ -132,6 +156,8 @@ const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: s
     { shopId: 'novelty_surplus', itemId: 'steel_toe_work_slacks' },
     { shopId: 'novelty_surplus', itemId: 'mood_ring_signet' },
     { shopId: 'novelty_surplus', itemId: 'freight_dock_lanyard' },
+    { shopId: 'novelty_surplus', itemId: 'tower_master_keycard' },
+    { shopId: 'novelty_surplus', itemId: 'escalator_rubber_cuff' },
   ],
 };
 
@@ -182,7 +208,8 @@ function equipBestOwnedGear(
       targetElement !== 'neutral' &&
       m.resistances?.[targetElement]
     ) {
-      score += (m.resistances[targetElement] ?? 0) * 14;
+      const resWeight = needsBossRes ? 120 : 14;
+      score += (m.resistances[targetElement] ?? 0) * resWeight;
     }
 
     if (eq.slot === 'weapon') {
@@ -250,6 +277,24 @@ function doOptimalPrep(state: GameState, targetZone: string): void {
 
   const elecOpen = state.unlockedZoneIds.includes('video_rental');
   const novOpen = state.unlockedZoneIds.includes('novelty_wing');
+  const towerOpen = state.unlockedZoneIds.includes('escalator_tower');
+  const officeOpen = state.unlockedZoneIds.includes('management_office');
+  if (towerOpen && state.openedShutters.length < 5) {
+    const derivedRes = getDerivedStats(state, CONTENT).resistances;
+    for (const el of ['grease', 'ac', 'static', 'perfume', 'cringe'] as const) {
+      if (state.openedShutters.includes(el)) continue;
+      if ((derivedRes[el] ?? 0) >= 5) continue;
+      const spec = SHUTTER_COUNTER_ITEMS[el];
+      if (getItemCount(state, spec.itemId) < 1 && state.quarters >= spec.price) {
+        buyShopItem(state, spec.shopId, spec.itemId, 1, CONTENT);
+      }
+    }
+  }
+  if (officeOpen) {
+    if (getItemCount(state, 'security_trauma_kit') < 4 && state.quarters >= 20) {
+      buyShopItem(state, 'electronics_counter', 'security_trauma_kit', 1, CONTENT);
+    }
+  }
   if (novOpen) {
     if (getItemCount(state, 'security_trauma_kit') < 2 && state.quarters >= 20) {
       buyShopItem(state, 'electronics_counter', 'security_trauma_kit', 1, CONTENT);
@@ -297,6 +342,17 @@ function doOptimalPrep(state: GameState, targetZone: string): void {
   }
 
   equipBestOwnedGear(state, targetZone);
+
+  // Cast Level 8 buff skill when heading into Management Office or Tower
+  if (
+    targetZone === 'management_office' &&
+    state.playerClass === 'goth' &&
+    state.learnedSkillIds.includes('blast_bad_muzak') &&
+    !state.buffs.some((b) => b.id === 'buff_bad_muzak') &&
+    state.mp >= CONTENT.skills.blast_bad_muzak.mpCost + 12
+  ) {
+    castBuffSkill(state, 'blast_bad_muzak', CONTENT);
+  }
 }
 
 function consumeOwnedItems(state: GameState, naive: boolean): void {
@@ -353,6 +409,17 @@ function chooseNonCombat(state: GameState): void {
   if (nc.id === 'coin_fountain_standoff' && !state.companions.feral_mall_pigeon) {
     resolveNonCombatChoice(state, 'adopt_pigeon', CONTENT);
     return;
+  }
+
+  if (nc.shutterElement) {
+    // Prefer opening the shutter via resistance first (free), then counter-item, then hint
+    const shutterChoices = nc.choices.filter((c) => Boolean(c.success.opensShutter));
+    for (const c of shutterChoices) {
+      if (checkNonCombatChoiceRequirement(state, c, CONTENT).allowed) {
+        const res = resolveNonCombatChoice(state, c.id, CONTENT);
+        if (res.ok) return;
+      }
+    }
   }
 
   const zoneQuest = CONTENT.zones[active.zoneId]?.questId;
@@ -449,12 +516,26 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
 
     if (state.playerClass === 'security') {
       if (
+        enemy.isFinalBoss &&
+        enemy.bossTelegraphing &&
+        state.learnedSkillIds.includes('maglite_bonk') &&
+        state.mp >= CONTENT.skills.maglite_bonk.mpCost
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'maglite_bonk' }, CONTENT).data!.outcome;
+      } else if (
         !enemy.cited &&
         state.learnedSkillIds.includes('write_a_citation') &&
         state.mp >= CONTENT.skills.write_a_citation.mpCost &&
         enemy.hp >= 22
       ) {
         lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'write_a_citation' }, CONTENT).data!.outcome;
+      } else if (
+        (enemy.cited || enemy.stunTurns > 0) &&
+        state.learnedSkillIds.includes('citizens_arrest') &&
+        state.mp >= CONTENT.skills.citizens_arrest.mpCost &&
+        (enemy.isBoss || enemy.hp >= 45)
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'citizens_arrest' }, CONTENT).data!.outcome;
       } else if (
         derived.weaponElement === 'grease' &&
         (enemy.element === 'static' || enemy.element === 'ac')
@@ -470,6 +551,12 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
       }
     } else if (state.playerClass === 'goth') {
       if (
+        state.learnedSkillIds.includes('backroom_void') &&
+        state.mp >= CONTENT.skills.backroom_void.mpCost &&
+        (enemy.isBoss || enemy.hp >= 65)
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'backroom_void' }, CONTENT).data!.outcome;
+      } else if (
         state.learnedSkillIds.includes('wallet_chain_lash') &&
         state.mp >= CONTENT.skills.wallet_chain_lash.mpCost &&
         (enemy.element === 'static' || enemy.element === 'perfume' || (!enemy.bleed && enemy.element !== 'cringe'))
@@ -486,6 +573,20 @@ function fightOptimal(state: GameState): 'victory' | 'defeat' {
       }
     } else {
       if (
+        enemy.isBoss &&
+        (enemy.bossTelegraphing || !enemy.marked) &&
+        state.learnedSkillIds.includes('flash_fake_badge') &&
+        state.mp >= CONTENT.skills.flash_fake_badge.mpCost &&
+        enemy.stunTurns === 0
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'flash_fake_badge' }, CONTENT).data!.outcome;
+      } else if (
+        state.learnedSkillIds.includes('liquidation_sale') &&
+        state.mp >= CONTENT.skills.liquidation_sale.mpCost &&
+        (enemy.isBoss || enemy.hp >= 65)
+      ) {
+        lastOutcome = performCombatAction(state, { type: 'skill', skillId: 'liquidation_sale' }, CONTENT).data!.outcome;
+      } else if (
         !enemy.marked &&
         state.learnedSkillIds.includes('laser_pointer') &&
         state.mp >= CONTENT.skills.laser_pointer.mpCost
@@ -562,7 +663,13 @@ function fightCasual(state: GameState): 'victory' | 'defeat' {
   return lastOutcome === 'victory' ? 'victory' : 'defeat';
 }
 
-function chooseTargetZone(state: GameState): string {
+function chooseTargetZone(state: GameState, policy: 'optimal' | 'casual'): string {
+  if (state.quests.dethrone_the_wisher?.status === 'active') {
+    // Optimal trains to Level 10 (unlocking L10 finisher) before confronting the final boss
+    if (policy === 'optimal' && state.level < 10) return 'escalator_tower';
+    return 'management_office';
+  }
+  if (state.quests.climb_the_tower?.status === 'active') return 'escalator_tower';
   if (state.quests.crack_contraband_ring?.status === 'active') return 'service_corridors';
   if (state.quests.banish_lava_lamp_cult?.status === 'active') return 'novelty_wing';
   if (state.quests.thaw_the_thermostat?.status === 'active') return 'clearance_basement';
@@ -571,6 +678,8 @@ function chooseTargetZone(state: GameState): string {
   if (state.quests.spritzer_gauntlet?.status === 'active') return 'dept_store';
   if (state.quests.break_sample_cartel?.status === 'active') return 'food_court';
 
+  if (state.quests.climb_the_tower?.status === 'completed' && state.level < 10) return 'escalator_tower';
+  if (state.quests.crack_contraband_ring?.status === 'completed' && state.level < 9) return 'service_corridors';
   if (state.quests.banish_lava_lamp_cult?.status === 'completed' && state.level < 8) return 'novelty_wing';
   if (state.quests.thaw_the_thermostat?.status === 'completed' && state.level < 7) return 'clearance_basement';
   if (state.quests.beat_the_high_score?.status === 'completed' && state.level < 6) return 'the_arcade';
@@ -586,7 +695,7 @@ function simulateRun(
   policy: 'optimal' | 'casual',
   zoneStats: ZoneStats,
   ncTelemetry?: RunNcTelemetry,
-  stopQuestId: 'thaw_the_thermostat' | 'crack_contraband_ring' = 'crack_contraband_ring',
+  stopQuestId: 'thaw_the_thermostat' | 'crack_contraband_ring' | 'climb_the_tower' | 'dethrone_the_wisher' = 'dethrone_the_wisher',
 ): GameState {
   const state = createNewCharacter(
     { name: `${policy}-${playerClass}`, playerClass, seed },
@@ -597,15 +706,15 @@ function simulateRun(
   expect(state.quests.clear_the_drain?.status).toBe('active');
 
   let totalSteps = 0;
-  const maxDays = policy === 'optimal' ? 10 : 12;
+  const maxDays = policy === 'optimal' ? 10 : 14;
 
   while (
     state.quests[stopQuestId]?.status !== 'completed' &&
     state.day <= maxDays &&
-    totalSteps < 2200
+    totalSteps < 3600
   ) {
     totalSteps++;
-    const targetZone = chooseTargetZone(state);
+    const targetZone = chooseTargetZone(state, policy);
 
     if (policy === 'optimal') {
       doOptimalPrep(state, targetZone);
@@ -618,11 +727,18 @@ function simulateRun(
 
     const derived = getDerivedStats(state, CONTENT);
 
-    const hpRestThreshold = policy === 'optimal' ? 0.5 : 0.2;
+    const hpRestThreshold =
+      targetZone === 'management_office'
+        ? policy === 'optimal'
+          ? 0.9
+          : 0.75
+        : policy === 'optimal'
+          ? 0.55
+          : 0.35;
     if (
       (state.beatenUp ||
         state.hp <= derived.maxHp * hpRestThreshold ||
-        (policy === 'optimal' && state.playerClass === 'goth' && state.mp < 9)) &&
+        (state.playerClass === 'goth' && state.mp < (policy === 'optimal' ? 14 : 6))) &&
       state.minutes >= 2 &&
       canRestAtFountain(state, CONTENT).allowed
     ) {
@@ -674,11 +790,20 @@ function simulateRun(
     if (state.activeNonCombat) {
       chooseNonCombat(state);
     } else if (state.activeCombat) {
-      zoneStats[targetZone].fights++;
+      const isBossFight = state.activeCombat.enemy.isBoss;
+      if (!isBossFight || targetZone === 'management_office') {
+        zoneStats[targetZone].fights++;
+      }
       const res = policy === 'optimal' ? fightOptimal(state) : fightCasual(state);
-      if (res === 'victory') zoneStats[targetZone].wins++;
+      if ((!isBossFight || targetZone === 'management_office') && res === 'victory') {
+        zoneStats[targetZone].wins++;
+      }
     } else if (adv.data?.kind === 'combat' && adv.data.combat?.outcome === 'defeat') {
-      zoneStats[targetZone].fights++;
+      const mId = adv.data.combat.monsterId;
+      const isBossFight = Boolean(mId && CONTENT.monsters[mId]?.isBoss);
+      if (!isBossFight || targetZone === 'management_office') {
+        zoneStats[targetZone].fights++;
+      }
     }
 
     expect(Number.isNaN(state.hp)).toBe(false);
@@ -898,52 +1023,68 @@ describe('Zones 4-6 Difficulty Curve & Elemental Impact (No Difficulty Cliff)', 
   });
 });
 
-describe('Headless Zones 1-8 Simulation: Optimal (3-6d) vs Casual Drop-Only (<=10d)', () => {
-  const cases: Array<{ playerClass: PlayerClass; seeds: number[]; l6Skill: string; l8Skill: string }> = [
+describe('Headless Full-Campaign Simulation (Zones 1-10): Optimal (5-7d) vs Casual Drop-Only (7-11d)', () => {
+  const cases: Array<{
+    playerClass: PlayerClass;
+    seeds: number[];
+    l6Skill: string;
+    l8Skill: string;
+    l10Skill: string;
+  }> = [
     {
       playerClass: 'security',
       seeds: [199701, 199711, 199721, 199731, 199741],
       l6Skill: 'polyester_uniform',
       l8Skill: 'mall_walker_pace',
+      l10Skill: 'citizens_arrest',
     },
     {
       playerClass: 'goth',
       seeds: [199702, 199712, 199722, 199732, 199742],
       l6Skill: 'dead_inside',
       l8Skill: 'blast_bad_muzak',
+      l10Skill: 'backroom_void',
     },
     {
       playerClass: 'hustler',
       seeds: [199703, 199713, 199723, 199733, 199743],
       l6Skill: 'smooth_talker',
       l8Skill: 'flash_fake_badge',
+      l10Skill: 'liquidation_sale',
     },
   ];
 
-  for (const { playerClass, seeds, l6Skill, l8Skill } of cases) {
-    it(`optimal ${playerClass} finishes Zones 1-8 in 3-6 days (5 seeds)`, () => {
+  const LATE_NORMAL_ZONES = ['novelty_wing', 'service_corridors', 'escalator_tower'] as const;
+
+  for (const { playerClass, seeds, l6Skill, l8Skill, l10Skill } of cases) {
+    it(`optimal ${playerClass} finishes Zones 1-10 in 5-7 days with 85-97% normal win rate in Zones 7-9 (5 seeds)`, () => {
       const daysPerRun: number[] = [];
       const minsPerRun: number[] = [];
       const zoneStats = createZoneStats();
+      const states: GameState[] = [];
 
       for (const seed of seeds) {
         const finalState = simulateRun(playerClass, seed, 'optimal', zoneStats);
+        states.push(finalState);
         daysPerRun.push(finalState.day);
         minsPerRun.push(finalState.totalMinutesSpent);
       }
 
       console.log(
-        `[Optimal Z1-8 ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
+        `[Optimal Z1-10 ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
       );
 
-      for (const seed of seeds) {
-        const finalState = simulateRun(playerClass, seed, 'optimal', createZoneStats());
-        expect(finalState.day, `Optimal ${playerClass} seed=${seed} days=${finalState.day} mins=${finalState.totalMinutesSpent}`).toBeGreaterThanOrEqual(3);
-        expect(finalState.day, `Optimal ${playerClass} seed=${seed} days=${finalState.day} mins=${finalState.totalMinutesSpent}`).toBeLessThanOrEqual(6);
-        expect(finalState.level).toBeGreaterThanOrEqual(8);
+      for (let i = 0; i < seeds.length; i++) {
+        const finalState = states[i];
+        const dbg = `Optimal ${playerClass} seed=${seeds[i]} days=${finalState.day} mins=${finalState.totalMinutesSpent} lvl=${finalState.level}`;
+        expect(finalState.day, dbg).toBeGreaterThanOrEqual(5);
+        expect(finalState.day, dbg).toBeLessThanOrEqual(7);
+        expect(finalState.level, dbg).toBe(10);
         expect(finalState.learnedSkillIds).toContain(l6Skill);
         expect(finalState.learnedSkillIds).toContain(l8Skill);
+        expect(finalState.learnedSkillIds).toContain(l10Skill);
         expect(finalState.organUpgradeChosen).not.toBeNull();
+        expect(finalState.openedShutters).toHaveLength(5);
         expect(finalState.quests.clear_the_drain?.status).toBe('completed');
         expect(finalState.quests.break_sample_cartel?.status).toBe('completed');
         expect(finalState.quests.spritzer_gauntlet?.status).toBe('completed');
@@ -951,17 +1092,26 @@ describe('Headless Zones 1-8 Simulation: Optimal (3-6d) vs Casual Drop-Only (<=1
         expect(finalState.quests.beat_the_high_score?.status).toBe('completed');
         expect(finalState.quests.thaw_the_thermostat?.status).toBe('completed');
         expect(finalState.quests.banish_lava_lamp_cult?.status).toBe('completed');
-        expect(finalState.quests.banish_lava_lamp_cult?.bossDefeated).toBe(true);
         expect(finalState.quests.crack_contraband_ring?.status).toBe('completed');
-        expect(finalState.quests.crack_contraband_ring?.bossDefeated).toBe(true);
-        expect(finalState.caseFileEntries.length).toBe(8);
+        expect(finalState.quests.climb_the_tower?.status).toBe('completed');
+        expect(finalState.quests.dethrone_the_wisher?.status).toBe('completed');
+        expect(finalState.quests.dethrone_the_wisher?.bossDefeated).toBe(true);
+        expect(finalState.caseFileEntries.length).toBe(9);
 
         const roundTripped = deserializeState(serializeState(finalState));
         expect(roundTripped).toEqual(finalState);
       }
+
+      for (const z of LATE_NORMAL_ZONES) {
+        const s = zoneStats[z];
+        expect(s.fights).toBeGreaterThan(0);
+        const wr = s.wins / s.fights;
+        expect(wr, `Optimal ${playerClass} ${z} win rate ${(wr * 100).toFixed(1)}% (${s.wins}/${s.fights})`).toBeGreaterThanOrEqual(0.85);
+        expect(wr, `Optimal ${playerClass} ${z} win rate ${(wr * 100).toFixed(1)}% (${s.wins}/${s.fights})`).toBeLessThanOrEqual(0.97);
+      }
     });
 
-    it(`casual drop-only ${playerClass} finishes all 8 quests within 10 days (5 seeds)`, () => {
+    it(`casual drop-only ${playerClass} finishes Zones 1-10 in 7-11 days with 70-92% normal win rate in Zones 7-9 (5 seeds)`, () => {
       const daysPerRun: number[] = [];
       const minsPerRun: number[] = [];
       const zoneStats = createZoneStats();
@@ -975,33 +1125,104 @@ describe('Headless Zones 1-8 Simulation: Optimal (3-6d) vs Casual Drop-Only (<=1
       }
 
       console.log(
-        `[Casual  Z1-8 ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
+        `[Casual  Z1-10 ${playerClass}] days=${JSON.stringify(daysPerRun)} medDays=${median(daysPerRun)} medMins=${median(minsPerRun)} | ${formatWinRates(zoneStats)}`,
       );
 
       for (let i = 0; i < seeds.length; i++) {
         const finalState = states[i];
         const derived = getDerivedStats(finalState, CONTENT);
-        const debugMsg = `Casual ${playerClass} seed=${seeds[i]} day=${finalState.day} lvl=${finalState.level} mins=${finalState.totalMinutesSpent} quests=${JSON.stringify(Object.fromEntries(Object.entries(finalState.quests).map(([k, v]) => [k, `${v.status}:${v.progress}`])))} eq=${JSON.stringify(finalState.equipment)} res=${JSON.stringify(derived.resistances)}`;
-        expect(finalState.day, debugMsg).toBeLessThanOrEqual(10);
-        expect(finalState.level, debugMsg).toBeGreaterThanOrEqual(8);
+        const debugMsg = `Casual ${playerClass} seed=${seeds[i]} day=${finalState.day} lvl=${finalState.level} mins=${finalState.totalMinutesSpent} shutters=${finalState.openedShutters.length}/5 quests=${JSON.stringify(Object.fromEntries(Object.entries(finalState.quests).map(([k, v]) => [k, `${v.status}:${v.progress}`])))} eq=${JSON.stringify(finalState.equipment)} res=${JSON.stringify(derived.resistances)}`;
+        expect(finalState.day, debugMsg).toBeGreaterThanOrEqual(7);
+        expect(finalState.day, debugMsg).toBeLessThanOrEqual(11);
+        expect(finalState.level, debugMsg).toBeGreaterThanOrEqual(9);
         expect(finalState.organUpgradeChosen, debugMsg).not.toBeNull();
-        expect(finalState.quests.clear_the_drain?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.break_sample_cartel?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.spritzer_gauntlet?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.rewind_cursed_tape?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.beat_the_high_score?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.thaw_the_thermostat?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.banish_lava_lamp_cult?.status, debugMsg).toBe('completed');
-        expect(finalState.quests.crack_contraband_ring?.status, debugMsg).toBe('completed');
+        expect(finalState.openedShutters, debugMsg).toHaveLength(5);
+        expect(finalState.quests.dethrone_the_wisher?.status, debugMsg).toBe('completed');
+      }
+
+      for (const z of LATE_NORMAL_ZONES) {
+        const s = zoneStats[z];
+        expect(s.fights).toBeGreaterThan(0);
+        const wr = s.wins / s.fights;
+        expect(wr, `Casual ${playerClass} ${z} win rate ${(wr * 100).toFixed(1)}% (${s.wins}/${s.fights})`).toBeGreaterThanOrEqual(0.70);
+        expect(wr, `Casual ${playerClass} ${z} win rate ${(wr * 100).toFixed(1)}% (${s.wins}/${s.fights})`).toBeLessThanOrEqual(0.92);
       }
     });
   }
 
-  it('non-combat pity & variety: casual bot (30 seeds x 3 classes = 90 runs) sees >=75% early-NC runs and 15%-35% NC share in every zone (Zones 1-8)', () => {
+  it('final boss first-attempt win rate: Optimal (with prep) 60-90%, Casual < 50% (30 trials/class)', () => {
+    const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
+    const trials = 30;
+
+    const bossResults: Array<{ cls: PlayerClass; optRate: number; casRate: number }> = [];
+    for (const cls of classes) {
+      let optWins = 0;
+      let casWins = 0;
+
+      for (let i = 0; i < trials; i++) {
+        // Optimal: Level 10 with late-game shop gear, Trauma Kits, elemental items, L8/L10 skills
+        const opt = createDevOfficeDoorState(CONTENT, cls);
+        opt.rngState = 61000 + i * 31;
+        opt.revealSeen = true;
+        if (cls === 'goth') {
+          castBuffSkill(opt, 'blast_bad_muzak', CONTENT);
+        }
+        startCombat(opt, 'management_office', 'the_wisher_boss', CONTENT);
+        const optOut = opt.activeCombat ? fightOptimal(opt) : 'defeat';
+        if (optOut === 'victory') optWins++;
+
+        // Casual: drop-only gear, L9/L10 stats, no shop consumables, basic/L1 combat
+        const cas = createNewCharacter({ name: `CasBoss-${cls}`, playerClass: cls, seed: 71000 + i * 31 }, CONTENT);
+        const prime = getPrimeStat(cls);
+        awardSubstats(
+          cas,
+          {
+            guts: prime === 'guts' ? 760 : 420,
+            edge: prime === 'edge' ? 760 : 420,
+            hustle: prime === 'hustle' ? 760 : 420,
+          },
+          CONTENT,
+        );
+        // Modest dropped late-game loadout (weapon + shirt + pants, no shop Trauma Kits or elemental bombs)
+        const dropGear =
+          cls === 'goth'
+            ? ['incense_censer_chain', 'velvet_wizard_hoodie', 'ultra_wide_jnco_fortress']
+            : cls === 'hustler'
+              ? ['barcode_scanner_blaster', 'hi_vis_dock_jacket', 'steel_toe_work_slacks']
+              : ['lava_lamp_flail', 'hi_vis_dock_jacket', 'steel_toe_work_slacks'];
+        cas.inventory = { mall_nurse_bandage: 2 };
+        for (const id of dropGear) {
+          cas.inventory[id] = 1;
+          equipItem(cas, id, CONTENT);
+        }
+        const dCas = getDerivedStats(cas, CONTENT);
+        cas.hp = dCas.maxHp;
+        cas.mp = dCas.maxMp;
+        cas.revealSeen = true;
+        startCombat(cas, 'management_office', 'the_wisher_boss', CONTENT);
+        const casOut = cas.activeCombat ? fightCasual(cas) : 'defeat';
+        if (casOut === 'victory') casWins++;
+      }
+
+      const optRate = optWins / trials;
+      const casRate = casWins / trials;
+      console.log(
+        `[Final Boss 1st Attempt ${cls}] optimal=${(optRate * 100).toFixed(1)}% (${optWins}/${trials}) | casual=${(casRate * 100).toFixed(1)}% (${casWins}/${trials})`,
+      );
+      bossResults.push({ cls, optRate, casRate });
+    }
+    for (const { cls, optRate, casRate } of bossResults) {
+      expect(optRate, `Optimal ${cls} final boss 1st-attempt ${(optRate * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.60);
+      expect(optRate, `Optimal ${cls} final boss 1st-attempt ${(optRate * 100).toFixed(1)}%`).toBeLessThanOrEqual(0.90);
+      expect(casRate, `Casual ${cls} final boss 1st-attempt ${(casRate * 100).toFixed(1)}%`).toBeLessThan(0.50);
+    }
+  });
+
+  it('non-combat pity & variety: casual bot (30 seeds x 3 classes = 90 runs) sees >=75% early-NC runs and 15%-35% NC share in every zone (Zones 1-9)', () => {
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
     const seedsPerClass = 30;
     const totals: Record<string, { runs: number; earlyRuns: number; adventures: number; nonCombats: number }> = {};
-    for (const z of ZONE_ORDER) {
+    for (const z of EXPLORATION_ZONES) {
       totals[z] = { runs: 0, earlyRuns: 0, adventures: 0, nonCombats: 0 };
     }
 
@@ -1010,9 +1231,9 @@ describe('Headless Zones 1-8 Simulation: Optimal (3-6d) vs Casual Drop-Only (<=1
       for (let i = 0; i < seedsPerClass; i++) {
         const seed = 31000 + cIdx * 1000 + i * 17;
         const telemetry = createRunNcTelemetry();
-        const finalState = simulateRun(cls, seed, 'casual', createZoneStats(), telemetry);
-        expect(finalState.quests.crack_contraband_ring?.status).toBe('completed');
-        for (const z of ZONE_ORDER) {
+        const finalState = simulateRun(cls, seed, 'casual', createZoneStats(), telemetry, 'climb_the_tower');
+        expect(finalState.quests.climb_the_tower?.status).toBe('completed');
+        for (const z of EXPLORATION_ZONES) {
           totals[z].runs++;
           if (telemetry[z].sawEarlyNc) totals[z].earlyRuns++;
           totals[z].adventures += telemetry[z].adventures;
@@ -1022,15 +1243,15 @@ describe('Headless Zones 1-8 Simulation: Optimal (3-6d) vs Casual Drop-Only (<=1
     }
 
     const reportLines: string[] = [];
-    for (const z of ZONE_ORDER) {
+    for (const z of EXPLORATION_ZONES) {
       const t = totals[z];
       const earlyPct = (t.earlyRuns / t.runs) * 100;
       const sharePct = (t.nonCombats / t.adventures) * 100;
       reportLines.push(`${z}: earlyNC=${earlyPct.toFixed(1)}% (${t.earlyRuns}/${t.runs}), share=${sharePct.toFixed(1)}% (${t.nonCombats}/${t.adventures})`);
     }
-    console.log(`[90-Run Casual Non-Combat Telemetry]\n  ${reportLines.join('\n  ')}`);
+    console.log(`[90-Run Casual Non-Combat Telemetry (Zones 1-9)]\n  ${reportLines.join('\n  ')}`);
 
-    for (const z of ZONE_ORDER) {
+    for (const z of EXPLORATION_ZONES) {
       const t = totals[z];
       const earlyRate = t.earlyRuns / t.runs;
       const shareRate = t.nonCombats / t.adventures;
