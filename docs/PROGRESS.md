@@ -80,6 +80,30 @@
   - Balanced XP/substat pacing and non-GDD filler consumable yields so **Optimal** bots finish Zones 1–6 in **3 days (median 210–216 Minutes)** across all 3 classes (5 seeds each), and **Casual drop-only** bots (no shop purchases, naive drops & consumables, basic attacks + Level 1 skill only) finish all 6 quests in **3–4 days (median 3 days, 208–220 Minutes)** — well under the `<= 10` day target.
 - **Verification:** `npm test` (**9 test files, 53/53 tests passing**) and `npm run build` (`tsc --noEmit && vite build`) pass cleanly.
 
+### Milestone 8 (Pass A): Migration v3, Non-Combat Pity, Villain Scrub/Clues, Bestiary, Overlay Queue & `?dev=1` Jump
+- **Save Schema v3 & Per-Field Migration (`src/engine/state.ts`, `tests/migration_v3.test.ts`, `tests/fixtures.ts`):**
+  - Bumped `SAVE_VERSION` to `3` and added `seenMonsterIds`, `defeatedCounts`, `pityCounters`, `lastNonCombatByZone`, `caseFileEntries`, and `muted` to `GameState`.
+  - `migrateState` backfills every missing field individually (regardless of save version), preserves mid-combat and mid-non-combat saves, and marks the active combat enemy as seen when migrating a mid-combat v2 save (verified against the live v2 mid-combat fixture).
+- **Non-Combats, Pity Counter & Anti-Repeat (`src/engine/adventure.ts`, `src/content/noncombats.ts`, `src/content/zones.ts`):**
+  - Added 12 new non-combats (2 per zone → **4 per zone**, and **5 in The Arcade** including the Level 5 Service Corridor) with stat checks, companion moments, buffs, and mystery clues.
+  - Added KoL-style per-zone pity counter (`pityThreshold = clamp(ceil(targetProgress / 3), 2, 6)` → Fountain 2, Food Court 4, Dept Store 4, Video Rental 5, Arcade 6, Basement 6) and strict `startAdventure` priority: **boss spawn → priority L5 NC → key fallback → pity → normal 15% NC roll → combat**.
+  - Prevented back-to-back duplicate non-combats per zone (repeating only when 1 eligible NC exists; skipping pity if no NCs are eligible).
+  - **Quest progress rule (unchanged):** Non-combats do **not** automatically grant quest progress on trigger; individual choices explicitly specify their progress (`+1` to `+3` for shortcut/objective choices, `0` for pure loot/heal/buff choices). Quest `targetProgress` values (`6/10/12/15/18/20`) were not modified.
+  - **90-Run Casual Non-Combat Telemetry (30 seeds × 3 classes):** Early-NC runs rose from `38% / 66% / 70% / 68% / 100% / 78%` to **`100%` across all 6 zones**; NC share is **`34.3% / 23.3% / 26.1% / 24.1% / 23.0% / 22.8%`** (all within the `15–35%` band).
+  - **Bot Pacing (Before → After, 5 seeds/class):** Optimal `3d (210–216m)` → `3d (221–226m)` (+8–14m, 0.0d drift); Casual `3d (208–220m)` → `3d (224–234m)` (+13–17m, 0.0d median drift).
+- **Villain Mystery Scrub & Clue Items (`src/content/`, `src/ui/`, `tests/name_leak.test.ts`):**
+  - Scrubbed all player-facing occurrences of the villain's name across items, monsters, zones, quests, creation screen, and end-of-campaign screen; updated end-of-campaign teaser to *"Someone upstairs is still making a wish."*
+  - Added 6 mystery clue items (`clue_frosted_hair_gel`, `clue_cracked_puka_shell`, `clue_lost_jacket`, `clue_security_monitor_still`, `clue_scratched_mk2_rubbing`, `clue_frosty_surge_can`) awarded on quest completion and recorded into `state.caseFileEntries`.
+  - Added automated name-leak test scanning `CONTENT`, `src/**/*.ts`, and `index.html`.
+- **NEW-Monster Cards & Mall Directory of Horrors (`src/engine/combat.ts`, `src/ui/renderCenter.ts`, `tests/bestiary_and_new_cards.test.ts`):**
+  - First sighting of any monster sets `isNewMonster: true`, logs it in `seenMonsterIds`, and presents a **NEW!** monster card (doodle, description, element, data-driven practical hint via `getMonsterPracticalHint`). Victories increment `defeatedCounts`.
+  - Added **Case File** and **Mall Directory of Horrors (Bestiary)** sections in the Info Desk tab (seen monsters show doodle, element, description, hint, defeated count; unseen show as `???`).
+- **Overlay Queue, Modal Input Capture & `?dev=1` Jump (`src/ui/overlayQueue.ts`, `src/ui/app.ts`, `src/engine/state.ts`, `tests/overlay_and_dev_jump.test.ts`):**
+  - Added single ordered `OverlayQueue` (`new_monster` at fight start; post-win: `level_up` → `quest_turn_in` → `campaign_complete`, shown one at a time).
+  - Modal input capture blocks all combat (`1`–`5`) and `Space` Adventure Again shortcuts while any overlay or confirmation dialog is open; `Space`/`Enter`/`Escape` closes only the active overlay.
+  - Added hidden `?dev=1` late-game jump (`createDevLateGameState`) loading Level 6 with Zones 1–6 unlocked, 5 clues filed, and The Lockbox Thermostat Warden ready to spawn on the next Basement adventure.
+- **Verification:** `npm test` (**13 test files, 68/68 tests passing**), `npm run build` (`tsc --noEmit && vite build`), and engine DOM-independence check all pass cleanly. Pass B (NPC clerk/story, level-up celebration/jingle/XP bar, buff/skill/consumable legibility) follows next.
+
 ## How to Play
 
 1. **Create a Shopper:** Pick a name and choose **Security** (Guts / Tank / Food), **Goth** (Edge / Static & Bleed spells / Buzz), or **Hustler** (Hustle / Ranged Crit, Blind & Loot / Booze). You start with a starter weapon equipped, 2 Band-Aids, a class consumable, 40 Minutes, 20 Quarters, and **Clear the Drain** already active.
@@ -93,7 +117,7 @@
 
 - **Campaign Cap (Level 6 / Zones 1–6):** Progression currently caps at **Level 6** and concludes with an end-of-campaign summary after **Thaw the Thermostat** (*"To be continued at the Novelty Wing..."*). Zones 7–9 (Novelty Wing, Service Corridors, Escalator Tower + Brad Sterling), Level 8–10 skills, Ascension ("Be Kind, Rewind"), and leaderboards are planned for future milestones.
 - **Companions:** **Feral Mall Pigeon** is unlockable and active; the other 4 GDD companions exist in the content registry as data only.
-- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 2`, auto-migrating `v1` saves) with a manual `[Dev: Next Day >>]` rollover button.
+- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 3`, auto-migrating `v1`/`v2` saves and backfilling missing fields individually) with a manual `[Dev: Next Day >>]` rollover button and hidden `?dev=1` late-game jump.
 
 ## Design Decisions (Where GDD Was Silent)
 
