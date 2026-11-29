@@ -35,6 +35,7 @@ import {
 } from './renderCenter';
 import {
   OverlayQueue,
+  REVEAL_TOTAL_STEPS,
   decideModalKeydown,
   renderInfoPopover,
   renderOverlayModal,
@@ -162,11 +163,19 @@ export class AnchorStoreApp {
         e.stopPropagation();
         if (this.activePopover !== null) {
           this.activePopover = null;
+          this.render();
+        } else if (this.overlayQueue.current()?.kind === 'reveal_scene') {
+          if (e.key === 'Escape') {
+            this.overlayQueue.dismiss();
+            this.render();
+          } else {
+            this.advanceRevealScene();
+          }
         } else {
           this.overlayQueue.dismiss();
           this.maybePlayOverlayAudio();
+          this.render();
         }
-        this.render();
       } else if (modalDecision.cancelDialog) {
         e.preventDefault();
         e.stopPropagation();
@@ -307,6 +316,11 @@ export class AnchorStoreApp {
       );
       this.persist();
       this.render();
+      return;
+    }
+
+    if (action === 'advance-reveal') {
+      this.advanceRevealScene();
       return;
     }
 
@@ -612,6 +626,14 @@ export class AnchorStoreApp {
       this.render();
       return;
     }
+    // First entry into The Locked Management Office plays the staged reveal scene before combat
+    if (zoneId === 'management_office' && !this.state.revealSeen) {
+      this.state.revealSeen = true;
+      this.overlayQueue.enqueue({ kind: 'reveal_scene', step: 0 });
+      this.persist();
+      this.render();
+      return;
+    }
     const res = startAdventure(this.state, zoneId, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Cannot adventure here.', 'error');
@@ -623,7 +645,12 @@ export class AnchorStoreApp {
     this.combatItemTrayOpen = false;
     this.toast = null;
 
-    if (res.data?.kind === 'combat' && res.data.combat?.isNewMonster && res.data.combat.monsterId) {
+    if (
+      res.data?.kind === 'combat' &&
+      res.data.combat?.isNewMonster &&
+      res.data.combat.monsterId &&
+      !CONTENT.monsters[res.data.combat.monsterId]?.isFinalBoss
+    ) {
       this.overlayQueue.enqueue({
         kind: 'new_monster',
         monsterId: res.data.combat.monsterId,
@@ -642,6 +669,31 @@ export class AnchorStoreApp {
     }
 
     this.persist();
+    this.render();
+  }
+
+  private advanceRevealScene(): void {
+    const cur = this.overlayQueue.current();
+    if (!cur || cur.kind !== 'reveal_scene') return;
+    if (cur.step < REVEAL_TOTAL_STEPS - 1) {
+      cur.step += 1;
+      this.render();
+      return;
+    }
+    this.overlayQueue.dismiss();
+    this.maybePlayOverlayAudio();
+    if (
+      this.state &&
+      !this.state.activeCombat &&
+      !this.state.activeNonCombat &&
+      !this.state.beatenUp &&
+      this.state.hp > 1 &&
+      this.state.minutes >= 1 &&
+      this.state.unlockedZoneIds.includes('management_office')
+    ) {
+      this.doStartAdventure('management_office', true);
+      return;
+    }
     this.render();
   }
 

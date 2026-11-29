@@ -1080,4 +1080,35 @@ export const MONSTERS: Record<string, MonsterDef> = {
       'The Velvet-Rope VIP Bouncer unhooks the velvet cord and retreats behind a potted ficus.',
     visualKey: 'vip_bouncer',
   },
+
+  // =========================================================================
+  // ZONE 10: THE LOCKED MANAGEMENT OFFICE (Lvl 10 — All 5 Elements Final Boss)
+  // =========================================================================
+  the_wisher_boss: {
+    id: 'the_wisher_boss',
+    name: "The Peaked-in-'97 King",
+    zoneId: 'management_office',
+    level: 10,
+    element: 'grease',
+    maxHp: 360,
+    attack: 68,
+    defense: 37,
+    initiative: 30,
+    quartersMin: 250,
+    quartersMax: 350,
+    substats: 80,
+    isBoss: true,
+    isFinalBoss: true,
+    drops: [],
+    description:
+      'The undisputed ruler of Eternal October 17, 1997: frosted tips, puka shells, untucked flannel, a cursed silver dollar gleaming between his knuckles, and towers of Surge keeping closing time locked away forever.',
+    attackMessages: [
+      'The Wisher flicks the cursed silver dollar and whips a shockwave across the CRT security desk',
+      'The Wisher fires a pressurized spray of neon-green citrus energy straight from a shaken Surge can',
+      'The Wisher delivers a cocky arcade-cabinet shoulder check while bragging about his undefeated ’97 streak',
+    ],
+    defeatMessage:
+      'The cursed silver dollar flies from his fingers, smacks the ceiling vent, and shatters into ordinary pocket change! Closing time has finally arrived.',
+    visualKey: 'wisher_boss',
+  },
 };

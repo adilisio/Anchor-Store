@@ -90,6 +90,18 @@ export interface CombatEnemyState {
   defShredPct: number;
   lootStolen: boolean;
   stolenDropItemIds: string[];
+  /** True for the 3-phase Management Office final boss. */
+  isFinalBoss?: boolean;
+  /** When true, the Run Away combat action is disabled. */
+  cannotRun?: boolean;
+  /** Current final-boss phase (1, 2, or 3). */
+  bossPhase?: 1 | 2 | 3;
+  /** Index into the 5-element rotation cycle for Phase 1 / Phase 3 shifts. */
+  bossElementIndex?: number;
+  /** True when Phase 2 has telegraphed an MK II Combo for the next round. */
+  bossTelegraphing?: boolean;
+  /** True once Phase 3 has consumed its one-time Surge heal. */
+  bossHealedOnce?: boolean;
 }
 
 export interface ActiveCombat {
@@ -886,6 +898,12 @@ export function migrateState(raw: GameState): GameState {
       !migrated.unlockedZoneIds.includes('escalator_tower')
     ) {
       migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'escalator_tower'];
+    }
+    if (
+      migrated.quests?.climb_the_tower?.status === 'completed' &&
+      !migrated.unlockedZoneIds.includes('management_office')
+    ) {
+      migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'management_office'];
     }
   }
 

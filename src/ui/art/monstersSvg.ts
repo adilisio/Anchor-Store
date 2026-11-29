@@ -637,6 +637,56 @@ function monsterBody(visualKey: string): string {
         <path d="M22 66 Q44 92 104 68" fill="none" stroke="${PALETTE.magenta}" stroke-width="4" />
         <path d="M54 108 L50 138 M74 108 L78 138" stroke="${PALETTE.ink}" stroke-width="3.4" />
       `;
+    case 'wisher_boss':
+      return `
+        <!-- FINAL BOSS: The Peaked-in-'97 King (156x172 bespoke canvas) -->
+        <ellipse cx="78" cy="164" rx="58" ry="6" fill="${PALETTE.ink}" fill-opacity="0.16" />
+        <!-- Background Humming CRT Security Monitors -->
+        <rect x="6" y="18" width="38" height="28" rx="3" fill="${PALETTE.ink}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <rect x="10" y="22" width="30" height="20" rx="1.5" fill="${PALETTE.teal}" fill-opacity="0.45" />
+        <line x1="12" y1="28" x2="36" y2="28" stroke="${PALETTE.paper}" stroke-width="1.6" />
+        <line x1="12" y1="35" x2="34" y2="35" stroke="${PALETTE.yellow}" stroke-width="1.6" />
+        <rect x="112" y="16" width="38" height="28" rx="3" fill="${PALETTE.ink}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <rect x="116" y="20" width="30" height="20" rx="1.5" fill="${PALETTE.magenta}" fill-opacity="0.38" />
+        <polyline points="118,32 124,25 130,34 136,24 142,30" fill="none" stroke="${PALETTE.yellow}" stroke-width="2" />
+        <!-- Executive Leather Swivel Chair Back -->
+        <path d="M40 52 C40 38 116 38 116 52 L112 124 L44 124 Z" fill="${PALETTE.ink}" fill-opacity="0.22" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <!-- Stacked Surge Cases at Feet -->
+        <rect x="108" y="128" width="34" height="28" rx="2" fill="${PALETTE.teal}" fill-opacity="0.4" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <text x="125" y="146" text-anchor="middle" font-size="9" font-weight="900" fill="${PALETTE.ink}">SURGE</text>
+        <!-- Spiky Bright-Yellow Frosted Tips Hair -->
+        <polygon points="56,36 52,16 64,28 69,10 78,26 87,10 92,28 104,16 100,36" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <!-- Smug Head & Indoor Shades / Cocky Grin -->
+        <circle cx="78" cy="48" r="18" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <path d="M64 44 L74 46 M82 46 L92 44" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <circle cx="70" cy="49" r="2.6" fill="${PALETTE.ink}" />
+        <circle cx="86" cy="49" r="2.6" fill="${PALETTE.ink}" />
+        <path d="M69 57 Q78 63 89 55" fill="none" stroke="${PALETTE.magenta}" stroke-width="3" />
+        <!-- White Puka Shell Necklace -->
+        <circle cx="67" cy="67" r="3" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <circle cx="73" cy="70" r="3.2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <circle cx="79" cy="71" r="3.2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <circle cx="85" cy="70" r="3.2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <circle cx="91" cy="67" r="3" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <!-- Untucked Plaid Flannel Over Dark Tee -->
+        <path d="M46 72 L110 72 L114 128 L94 124 L86 130 L78 124 L70 130 L62 124 L42 128 Z" fill="${PALETTE.magenta}" fill-opacity="0.34" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <rect x="66" y="72" width="24" height="52" fill="${PALETTE.ink}" fill-opacity="0.82" />
+        <line x1="50" y1="88" x2="66" y2="88" stroke="${PALETTE.ink}" stroke-width="2" />
+        <line x1="50" y1="104" x2="66" y2="104" stroke="${PALETTE.ink}" stroke-width="2" />
+        <line x1="90" y1="88" x2="108" y2="88" stroke="${PALETTE.ink}" stroke-width="2" />
+        <line x1="90" y1="104" x2="108" y2="104" stroke="${PALETTE.ink}" stroke-width="2" />
+        <!-- Raised Left Arm Flipping Glowing Cursed Silver Dollar -->
+        <path d="M46 82 L22 72 L24 54" fill="none" stroke="${PALETTE.ink}" stroke-width="3.6" />
+        <circle cx="24" cy="42" r="11" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <text x="24" y="46" text-anchor="middle" font-size="11" font-weight="900" fill="${PALETTE.ink}">$1</text>
+        <path d="M12 30 L17 34 M36 30 L31 34 M24 24 L24 29" stroke="${PALETTE.teal}" stroke-width="2.4" />
+        <!-- Right Arm Holding Neon-Green Surge Tallboy -->
+        <path d="M110 82 L132 94" fill="none" stroke="${PALETTE.ink}" stroke-width="3.6" />
+        <rect x="128" y="74" width="16" height="28" rx="3" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <line x1="131" y1="86" x2="141" y2="82" stroke="${PALETTE.yellow}" stroke-width="2.8" />
+        <!-- Baggy '97 Denim Jeans & Sneakers -->
+        <path d="M56 126 L52 158 L68 158 L74 128 M82 128 L88 158 L104 158 L100 126" fill="${PALETTE.teal}" fill-opacity="0.32" stroke="${PALETTE.ink}" stroke-width="3.2" />
+      `;
     default:
       return `
         <circle cx="64" cy="76" r="28" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
@@ -653,7 +703,62 @@ const BIG_BOSS_KEYS = new Set([
   'thermostat_warden',
   'lava_hierophant',
   'pallet_king',
+  'wisher_boss',
 ]);
+
+/**
+ * Big dramatic swivel-chair reveal portrait for the Locked Management Office staged scene.
+ */
+export function renderBossRevealPortraitSvg(size = 186): string {
+  const height = Math.round(size * (180 / 220));
+  return `
+<svg class="art-svg boss-reveal-portrait-svg" viewBox="0 0 220 180" width="${size}" height="${height}" role="img" aria-label="Management Office Reveal Portrait">
+  <g filter="url(#wobbly-ink)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- CRT Monitor Wall Backdrop -->
+    <rect x="6" y="8" width="208" height="164" rx="8" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3" />
+    <rect x="16" y="18" width="52" height="36" rx="3" fill="${PALETTE.ink}" />
+    <rect x="20" y="22" width="44" height="28" fill="${PALETTE.teal}" fill-opacity="0.5" />
+    <circle cx="42" cy="36" r="6" fill="none" stroke="${PALETTE.paper}" stroke-width="2" />
+    <rect x="152" y="18" width="52" height="36" rx="3" fill="${PALETTE.ink}" />
+    <rect x="156" y="22" width="44" height="28" fill="${PALETTE.magenta}" fill-opacity="0.45" />
+    <polyline points="160,40 168,28 176,42 184,26 196,36" fill="none" stroke="${PALETTE.yellow}" stroke-width="2.2" />
+    <rect x="16" y="64" width="46" height="32" rx="3" fill="${PALETTE.ink}" />
+    <rect x="20" y="68" width="38" height="24" fill="${PALETTE.yellow}" fill-opacity="0.4" />
+    <rect x="158" y="64" width="46" height="32" rx="3" fill="${PALETTE.ink}" />
+    <rect x="162" y="68" width="38" height="24" fill="${PALETTE.teal}" fill-opacity="0.4" />
+    <!-- High-Back Swivel Chair -->
+    <path d="M68 48 C68 28 152 28 152 48 L148 168 L72 168 Z" fill="${PALETTE.ink}" fill-opacity="0.2" stroke="${PALETTE.ink}" stroke-width="3" />
+    <!-- Frosted Tips Spikes -->
+    <polygon points="82,46 76,18 92,34 99,12 110,32 121,12 128,34 144,18 138,46" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="3" />
+    <!-- Head & Smug Grin -->
+    <circle cx="110" cy="64" r="24" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.6" />
+    <path d="M93 58 L105 61 M115 61 L127 58" stroke="${PALETTE.ink}" stroke-width="3" />
+    <circle cx="100" cy="65" r="3" fill="${PALETTE.ink}" />
+    <circle cx="120" cy="65" r="3" fill="${PALETTE.ink}" />
+    <path d="M97 75 Q110 84 125 73" fill="none" stroke="${PALETTE.magenta}" stroke-width="3.2" />
+    <!-- Puka Shell Necklace -->
+    <circle cx="94" cy="91" r="4" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <circle cx="102" cy="95" r="4.2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <circle cx="110" cy="96" r="4.2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <circle cx="118" cy="95" r="4.2" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <circle cx="126" cy="91" r="4" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <!-- Untucked Plaid Flannel Shoulders -->
+    <path d="M64 168 L72 100 L148 100 L156 168 Z" fill="${PALETTE.magenta}" fill-opacity="0.34" stroke="${PALETTE.ink}" stroke-width="3.2" />
+    <rect x="94" y="100" width="32" height="68" fill="${PALETTE.ink}" fill-opacity="0.82" />
+    <line x1="72" y1="120" x2="94" y2="120" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <line x1="70" y1="142" x2="94" y2="142" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <line x1="126" y1="120" x2="148" y2="120" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <line x1="126" y1="142" x2="150" y2="142" stroke="${PALETTE.ink}" stroke-width="2.2" />
+    <!-- Glowing Cursed Silver Dollar Held Up -->
+    <circle cx="48" cy="126" r="16" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="3" />
+    <text x="48" y="131" text-anchor="middle" font-size="14" font-weight="900" fill="${PALETTE.ink}">$1</text>
+    <path d="M32 108 L38 114 M64 108 L58 114 M48 100 L48 107" stroke="${PALETTE.teal}" stroke-width="2.6" />
+    <!-- Surge Tallboy Can on Desk -->
+    <rect x="164" y="122" width="24" height="40" rx="4" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.8" />
+    <text x="176" y="146" text-anchor="middle" font-size="8" font-weight="900" fill="${PALETTE.ink}">SURGE</text>
+  </g>
+</svg>`.trim();
+}
 
 export function renderMonsterSvg(
   visualKey: string,

@@ -231,8 +231,9 @@ describe('Adventures, Non-Combats, Quests, Crafting, Equipment, Shops & Rollover
     expect(getNonCombatPityThreshold('the_arcade', CONTENT)).toBe(6);
     expect(getNonCombatPityThreshold('clearance_basement', CONTENT)).toBe(6);
 
-    // Every playable zone has >= 4 non-combats
+    // Every non-finale exploration zone (Zones 1-9) has >= 4 non-combats
     for (const zone of Object.values(CONTENT.zones)) {
+      if (zone.id === 'management_office') continue;
       expect(zone.nonCombatIds.length, `Zone ${zone.id} should have >= 4 NCs`).toBeGreaterThanOrEqual(4);
     }
 

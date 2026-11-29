@@ -8,8 +8,13 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     for (const zone of Object.values(CONTENT.zones)) {
       expect(zone.name.trim().length).toBeGreaterThan(0);
       expect(zone.description.trim().length).toBeGreaterThan(10);
-      expect(zone.monsterIds.length).toBeGreaterThanOrEqual(3);
-      expect(zone.nonCombatIds.length).toBeGreaterThanOrEqual(2);
+      const isBossOnlyFinale = zone.id === 'management_office';
+      if (isBossOnlyFinale) {
+        expect(zone.bossMonsterId).toBeDefined();
+      } else {
+        expect(zone.monsterIds.length).toBeGreaterThanOrEqual(3);
+        expect(zone.nonCombatIds.length).toBeGreaterThanOrEqual(2);
+      }
 
       for (const mId of zone.monsterIds) {
         const m = CONTENT.monsters[mId];
@@ -158,13 +163,14 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     }
   });
 
-  it('meets all Zones 1-9 campaign requirements from GDD & Milestone 9 spec', () => {
-    // 9 zones + 6 bosses (Zone 10 Management Office arrives in Part B3)
+  it('meets all Zones 1-10 campaign requirements from GDD & Milestone 9 spec', () => {
+    // All 10 zones + 7 bosses (including 3-phase final boss)
     expect(Object.keys(CONTENT.zones).sort()).toEqual([
       'clearance_basement',
       'dept_store',
       'escalator_tower',
       'food_court',
+      'management_office',
       'novelty_wing',
       'service_corridors',
       'the_arcade',
@@ -177,8 +183,11 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     expect(CONTENT.monsters.thermostat_warden?.isBoss).toBe(true);
     expect(CONTENT.monsters.lava_lamp_hierophant?.isBoss).toBe(true);
     expect(CONTENT.monsters.dockmaster_pallet_king?.isBoss).toBe(true);
+    expect(CONTENT.monsters.the_wisher_boss?.isBoss).toBe(true);
+    expect(CONTENT.monsters.the_wisher_boss?.isFinalBoss).toBe(true);
     expect(CONTENT.zones.novelty_wing.nonCombatIds.length).toBeGreaterThanOrEqual(4);
     expect(CONTENT.zones.service_corridors.nonCombatIds.length).toBeGreaterThanOrEqual(4);
+    expect(CONTENT.zones.escalator_tower.nonCombatIds.length).toBeGreaterThanOrEqual(5);
 
     // Every zone is reachable via quest unlocks from default-unlocked zones
     const reachableZones = new Set(
@@ -211,6 +220,8 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     expect(completedQuests.has('thaw_the_thermostat')).toBe(true);
     expect(completedQuests.has('banish_lava_lamp_cult')).toBe(true);
     expect(completedQuests.has('crack_contraband_ring')).toBe(true);
+    expect(completedQuests.has('climb_the_tower')).toBe(true);
+    expect(completedQuests.has('dethrone_the_wisher')).toBe(true);
 
     // All 18 GDD skills (Levels 1, 2, 4, 6, 8, 10 per class)
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];

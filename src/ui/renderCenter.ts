@@ -197,14 +197,29 @@ function renderCombatView(props: CenterViewProps): string {
         <div class="new-monster-banner" data-new-monster="${monsterDef.id}">
           <div class="new-monster-banner-head">
             <span class="tag boss">NEW!</span>
-            <strong>${escapeHtml(monsterDef.name)}</strong>
-            <span class="tag el-${monsterDef.element}">${formatElementLabel(monsterDef.element)}</span>
+            <strong>${escapeHtml(enemy.name)}</strong>
+            <span class="tag el-${enemy.element}">${formatElementLabel(enemy.element)}</span>
           </div>
           <p class="new-monster-desc">${escapeHtml(monsterDef.description)}</p>
           <p class="new-monster-hint"><strong>Tip:</strong> ${escapeHtml(getMonsterPracticalHint(monsterDef))}</p>
         </div>
       `
       : '';
+
+  const phaseBannerHtml = enemy.isFinalBoss
+    ? `
+      <div class="final-boss-phase-bar">
+        <span class="tag boss">${escapeHtml(content.reveal?.phaseNames[enemy.bossPhase ?? 1] ?? `Phase ${enemy.bossPhase ?? 1}`)}</span>
+        <span class="tag el-${enemy.element}">Active Element: ${formatElementLabel(enemy.element)}</span>
+        ${enemy.cannotRun ? '<span class="tag el-perfume">RUN LOCKED</span>' : ''}
+      </div>
+      ${
+        enemy.bossTelegraphing
+          ? `<div class="toast-banner error final-boss-telegraph"><strong>TELEGRAPHED MK II COMBO INCOMING NEXT ROUND!</strong> Stun cancels it &bull; Cited (-25% ATK) or healing blunts it!</div>`
+          : ''
+      }
+    `
+    : '';
 
   return `
     <div class="combat-header">
@@ -214,6 +229,7 @@ function renderCombatView(props: CenterViewProps): string {
         <span class="tag el-${enemy.element}">${formatElementLabel(enemy.element)}</span>
       </span>
     </div>
+    ${phaseBannerHtml}
     ${newMonsterBannerHtml}
 
     <div class="combat-stage">
@@ -257,8 +273,12 @@ function renderCombatView(props: CenterViewProps): string {
       <button data-action="toggle-combat-items">
         <span class="kbd">4</span> Item (${combatItems.reduce((sum, x) => sum + x.qty, 0)})
       </button>
-      <button class="btn-danger" data-action="combat-run">
-        <span class="kbd">5</span> Run Away
+      <button
+        class="btn-danger"
+        data-action="combat-run"
+        ${enemy.cannotRun ? 'disabled title="You cannot Run Away from the Management Office!"' : ''}
+      >
+        <span class="kbd">5</span> ${enemy.cannotRun ? 'Run Locked' : 'Run Away'}
       </button>
     </div>
     ${itemTrayHtml}
@@ -586,7 +606,14 @@ function renderDirectoryTab(props: CenterViewProps): string {
       ) {
         const prep = checkBossRequirement(state, quest, content);
         if (prep.met) {
-          statusNote = `<span class="tag boss">BOSS WAITING: ${escapeHtml(content.monsters[quest.bossMonsterId]?.name ?? 'Boss')}</span>`;
+          const bossDef = content.monsters[quest.bossMonsterId];
+          const bossLabel =
+            bossDef?.isFinalBoss && state.revealSeen && content.reveal?.villainDisplayName
+              ? content.reveal.villainDisplayName
+              : bossDef?.isFinalBoss && !state.revealSeen
+                ? 'OPEN MANAGEMENT OFFICE DOOR'
+                : `BOSS WAITING: ${bossDef?.name ?? 'Boss'}`;
+          statusNote = `<span class="tag boss">${escapeHtml(bossLabel)}</span>`;
         } else {
           const parts: string[] = [];
           if (prep.itemProgress && prep.itemProgress.have < prep.itemProgress.need) {
@@ -615,7 +642,11 @@ function renderDirectoryTab(props: CenterViewProps): string {
             <h3 class="zone-card-title">
               ${escapeHtml(zone.name)}
               <span class="tag">Lvl ${zone.level}</span>
-              <span class="tag el-${zone.dominantElement}">${formatElementLabel(zone.dominantElement)}</span>
+              ${
+                zone.id === 'escalator_tower' || zone.id === 'management_office'
+                  ? '<span class="tag el-static">All 5 Elements</span>'
+                  : `<span class="tag el-${zone.dominantElement}">${formatElementLabel(zone.dominantElement)}</span>`
+              }
               ${statusNote}
             </h3>
             <p class="zone-card-desc">${escapeHtml(zone.description)}</p>
@@ -1021,16 +1052,21 @@ function renderCraftTab(props: CenterViewProps): string {
 export function renderNewMonsterCardBody(
   monsterId: string,
   content: ContentRegistry,
+  state?: GameState,
 ): string {
   const m = content.monsters[monsterId];
   if (!m) return '';
   const zoneName = content.zones[m.zoneId]?.name ?? m.zoneId;
+  const displayName =
+    m.isFinalBoss && state?.revealSeen && content.reveal?.villainDisplayName
+      ? content.reveal.villainDisplayName
+      : m.name;
   return `
     <div class="new-monster-card">
       <div class="new-monster-card-header">
         <span class="new-stamp">NEW!</span>
         <div>
-          <h2 style="margin:0 0 4px;">${escapeHtml(m.name)}</h2>
+          <h2 style="margin:0 0 4px;">${escapeHtml(displayName)}</h2>
           <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
             <span class="tag">${escapeHtml(zoneName)}</span>
             ${m.isBoss ? '<span class="tag boss">ZONE BOSS</span>' : `<span class="tag">Lvl ${m.level}</span>`}
@@ -1039,7 +1075,7 @@ export function renderNewMonsterCardBody(
         </div>
       </div>
       <div class="new-monster-art">
-        ${renderMonsterSvg(m.visualKey ?? 'pigeon', m.name, m.isBoss ? 148 : 124, m.isBoss)}
+        ${renderMonsterSvg(m.visualKey ?? 'pigeon', displayName, m.isBoss ? 148 : 124, m.isBoss)}
       </div>
       <p class="new-monster-card-desc">${escapeHtml(m.description)}</p>
       <div class="new-monster-card-hint">
@@ -1089,14 +1125,18 @@ function renderBestiarySection(state: GameState, content: ContentRegistry): stri
       }
 
       const defeated = state.defeatedCounts[monsterId] ?? 0;
+      const displayName =
+        m.isFinalBoss && state.revealSeen && content.reveal?.villainDisplayName
+          ? content.reveal.villainDisplayName
+          : m.name;
       return `
         <div class="bestiary-card">
           <div class="bestiary-doodle">
-            ${renderMonsterSvg(m.visualKey ?? 'pigeon', m.name, 74, m.isBoss)}
+            ${renderMonsterSvg(m.visualKey ?? 'pigeon', displayName, 74, m.isBoss)}
           </div>
           <div class="bestiary-info">
             <div class="item-row-name">
-              ${escapeHtml(m.name)}
+              ${escapeHtml(displayName)}
               ${m.isBoss ? '<span class="tag boss">BOSS</span>' : ''}
               <span class="tag el-${m.element}">${formatElementLabel(m.element)}</span>
               <span class="tag">${escapeHtml(zoneName)}</span>

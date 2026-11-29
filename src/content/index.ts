@@ -8,6 +8,7 @@ import { RECIPES } from './recipes';
 import { COMPANIONS } from './companions';
 import { QUESTS } from './quests';
 import { SHOPS } from './shops';
+import { REVEAL_CONTENT } from './reveal';
 
 export * from './types';
 export { ITEMS } from './items';
@@ -19,6 +20,7 @@ export { RECIPES } from './recipes';
 export { COMPANIONS } from './companions';
 export { QUESTS, INFO_DESK_NPC } from './quests';
 export { SHOPS } from './shops';
+export { REVEAL_CONTENT } from './reveal';
 
 export const STARTER_KITS: Record<PlayerClass, StarterKitDef> = {
   security: {
@@ -59,4 +61,5 @@ export const CONTENT: ContentRegistry = {
   quests: QUESTS,
   shops: SHOPS,
   starterKits: STARTER_KITS,
+  reveal: REVEAL_CONTENT,
 };

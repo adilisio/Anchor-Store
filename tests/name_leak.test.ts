@@ -37,20 +37,26 @@ function collectStrings(
 }
 
 describe('Villain Mystery Name-Leak Guard & Case File Clue Items', () => {
-  it('contains zero occurrences of the villain name in CONTENT registry strings', () => {
+  it('contains zero occurrences of the villain name in CONTENT strings outside CONTENT.reveal', () => {
+    const { reveal: _ignored, ...nonRevealContent } = CONTENT;
     const strings: Array<{ path: string; text: string }> = [];
-    collectStrings(CONTENT, 'CONTENT', strings);
+    collectStrings(nonRevealContent, 'CONTENT', strings);
     const leaks = strings.filter((s) => FORBIDDEN_PATTERN.test(s.text));
     expect(
       leaks,
-      `Found villain name leak in CONTENT: ${leaks.map((l) => `${l.path}: ${l.text}`).join(' | ')}`,
+      `Found villain name leak in CONTENT outside CONTENT.reveal: ${leaks.map((l) => `${l.path}: ${l.text}`).join(' | ')}`,
     ).toEqual([]);
+    // Sanity: CONTENT.reveal itself actually contains the isolated reveal text
+    expect(CONTENT.reveal).toBeDefined();
+    expect(FORBIDDEN_PATTERN.test(CONTENT.reveal!.villainName)).toBe(true);
   });
 
-  it('contains zero occurrences of the villain name in src/** and index.html', () => {
+  it('contains zero occurrences of the villain name in src/** (except src/content/reveal.ts) and index.html', () => {
     const fileEntries: Array<[string, string]> = [
       ['index.html', indexHtmlRaw],
-      ...Object.entries(SOURCE_FILES),
+      ...Object.entries(SOURCE_FILES).filter(
+        ([file]) => !file.endsWith('/content/reveal.ts'),
+      ),
     ];
     expect(fileEntries.length).toBeGreaterThan(20);
 

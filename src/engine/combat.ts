@@ -39,6 +39,14 @@ export const ELEMENT_WEAKNESSES: Record<MallElement, readonly [MallElement, Mall
   cringe: ['static', 'perfume'],
 };
 
+export const FINAL_BOSS_ELEMENT_CYCLE: readonly MallElement[] = [
+  'grease',
+  'ac',
+  'static',
+  'perfume',
+  'cringe',
+];
+
 export type ElementalRelation = 'weak' | 'same' | 'normal';
 
 export function clamp(value: number, min: number, max: number): number {
@@ -205,6 +213,9 @@ function formatElementTitle(el: Element): string {
  * Generates a practical combat hint directly from monster stats and the 5-element wheel.
  */
 export function getMonsterPracticalHint(monster: MonsterDef): string {
+  if (monster.isFinalBoss) {
+    return 'Final Boss (3 Phases): Phase 1 shifts across all 5 elements every round (hit active weaknesses for 2x dmg); Phase 2 telegraphs a heavy MK II Combo (Stun cancels it, Cited blunts it, Run Away is disabled); Phase 3 drinks a Surge to heal once.';
+  }
   if (monster.element === 'neutral') {
     return monster.isBoss
       ? 'Zone Boss with no elemental weakness — pack healing and steady skills.'
@@ -495,6 +506,40 @@ export function describeCombatItemOneLiner(item: ItemDef): string {
   return bits.join(' • ');
 }
 
+function advanceFinalBossPhase(
+  enemy: CombatEnemyState,
+  content: ContentRegistry,
+  messages: string[],
+): void {
+  if (!enemy.isFinalBoss || enemy.hp <= 0) return;
+  const hpRatio = enemy.hp / enemy.maxHp;
+  const curPhase = enemy.bossPhase ?? 1;
+
+  if (curPhase === 1 && hpRatio <= 0.67) {
+    enemy.bossPhase = 2;
+    enemy.bossTelegraphing = false;
+    messages.push(
+      content.reveal?.phase2StartLine ??
+        'PHASE 2 — MK II COMBO! Run Away is locked!',
+    );
+  }
+
+  if ((enemy.bossPhase ?? 1) < 3 && hpRatio <= 0.34) {
+    enemy.bossPhase = 3;
+    enemy.bossTelegraphing = false;
+    if (!enemy.bossHealedOnce) {
+      enemy.bossHealedOnce = true;
+      const healAmt = Math.max(1, Math.round(enemy.maxHp * 0.25));
+      const before = enemy.hp;
+      enemy.hp = Math.min(enemy.maxHp, enemy.hp + healAmt);
+      const gained = enemy.hp - before;
+      messages.push(
+        `${content.reveal?.phase3HealLine ?? 'PHASE 3 — THIS NIGHT NEVER ENDS! Chugs a Surge to heal!'} (+${gained} HP!)`,
+      );
+    }
+  }
+}
+
 function executeMonsterAttack(
   state: GameState,
   enemy: CombatEnemyState,
@@ -507,60 +552,115 @@ function executeMonsterAttack(
 
   if (enemy.stunTurns > 0) {
     enemy.stunTurns -= 1;
-    messages.push(`${enemy.name} is Stunned and misses its turn!`);
+    if (enemy.isFinalBoss && enemy.bossTelegraphing) {
+      enemy.bossTelegraphing = false;
+      messages.push(
+        content.reveal?.phase2CancelledLine ??
+          `Stun breaks ${enemy.name}'s telegraphed combo!`,
+      );
+    } else {
+      messages.push(`${enemy.name} is Stunned and misses its turn!`);
+    }
     return { messages, playerDefeated: false };
   }
 
   const isBlinded = enemy.blindTurns > 0;
   const effAtk = getEffectiveMonsterAttack(enemy);
-  const hitChance = calcMonsterHitChance(
-    effAtk,
-    derived.effectiveStats.hustle,
-    derived.dodgeChance,
-    isBlinded,
+  const isUnleashingCombo = Boolean(
+    enemy.isFinalBoss && enemy.bossPhase === 2 && enemy.bossTelegraphing,
+  );
+  const isSettingUpCombo = Boolean(
+    enemy.isFinalBoss && enemy.bossPhase === 2 && !enemy.bossTelegraphing,
+  );
+
+  const hitChance = clamp(
+    calcMonsterHitChance(
+      effAtk,
+      derived.effectiveStats.hustle,
+      derived.dodgeChance,
+      isBlinded,
+    ) + (isUnleashingCombo ? 10 : 0),
+    5,
+    95,
   );
 
   if (isBlinded) {
     enemy.blindTurns -= 1;
   }
 
+  if (isUnleashingCombo) {
+    enemy.bossTelegraphing = false;
+  }
+
+  let playerDefeated = false;
+
   if (!rng.chance(hitChance)) {
     messages.push(
-      isBlinded
-        ? `${enemy.name} swings blindly and whiffs!`
-        : `You sidestep ${enemy.name}'s attack!`,
+      isUnleashingCombo
+        ? `You duck cleanly under ${enemy.name}'s telegraphed MK II Combo!`
+        : isBlinded
+          ? `${enemy.name} swings blindly and whiffs!`
+          : `You sidestep ${enemy.name}'s attack!`,
     );
-    return { messages, playerDefeated: false };
+  } else {
+    const mitigated =
+      effAtk -
+      Math.floor(derived.effectiveStats.guts * 0.4) -
+      Math.floor(derived.armor * 0.6);
+    let rawDmg = Math.max(Math.ceil(effAtk * 0.5), Math.round(mitigated));
+    if (isUnleashingCombo) {
+      rawDmg = Math.round(rawDmg * 1.65);
+    } else if (isSettingUpCombo) {
+      rawDmg = Math.max(1, Math.round(rawDmg * 0.7));
+    } else if (enemy.isFinalBoss && enemy.bossPhase === 3) {
+      rawDmg = Math.round(rawDmg * 1.15);
+    }
+
+    let finalDmg = rawDmg;
+    if (enemy.element !== 'neutral') {
+      const res = derived.resistances[enemy.element] ?? 0;
+      finalDmg = Math.max(1, Math.round(calcElementalResistedDamage(rawDmg, res)));
+    }
+
+    state.hp = Math.max(0, state.hp - finalDmg);
+    const atkFlavor = isUnleashingCombo
+      ? (content.reveal?.phase2UnleashLine ?? `${enemy.name} unleashes an MK II Combo`)
+      : monster.attackMessages && monster.attackMessages.length > 0
+        ? rng.pick(monster.attackMessages)
+        : `${enemy.name} hits you`;
+    const elemTag = enemy.element !== 'neutral' ? ` (${enemy.element})` : '';
+    messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!`);
+
+    if (state.hp <= 0) {
+      playerDefeated = true;
+    }
   }
 
-  const mitigated =
-    effAtk -
-    Math.floor(derived.effectiveStats.guts * 0.4) -
-    Math.floor(derived.armor * 0.6);
-  const rawDmg = Math.max(Math.ceil(effAtk * 0.5), Math.round(mitigated));
-  let finalDmg = rawDmg;
-  if (enemy.element !== 'neutral') {
-    const res = derived.resistances[enemy.element] ?? 0;
-    finalDmg = Math.max(1, Math.round(calcElementalResistedDamage(rawDmg, res)));
+  if (!playerDefeated && enemy.isFinalBoss) {
+    if (isSettingUpCombo) {
+      enemy.bossTelegraphing = true;
+      messages.push(
+        content.reveal?.phase2TelegraphLine ??
+          'TELEGRAPH: Winds up a heavy MK II Combo for next round! Stun or Cite to counter!',
+      );
+    } else if (enemy.bossPhase === 1 || enemy.bossPhase === 3) {
+      const nextIdx = ((enemy.bossElementIndex ?? 0) + 1) % FINAL_BOSS_ELEMENT_CYCLE.length;
+      enemy.bossElementIndex = nextIdx;
+      enemy.element = FINAL_BOSS_ELEMENT_CYCLE[nextIdx];
+      messages.push(
+        `Element Shift! ${enemy.name} attunes to ${formatElementTitle(enemy.element)}!`,
+      );
+    }
   }
 
-  state.hp = Math.max(0, state.hp - finalDmg);
-  const atkFlavor =
-    monster.attackMessages && monster.attackMessages.length > 0
-      ? rng.pick(monster.attackMessages)
-      : `${enemy.name} hits you`;
-  const elemTag = enemy.element !== 'neutral' ? ` (${enemy.element})` : '';
-  messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!`);
-
-  if (state.hp <= 0) {
-    return { messages, playerDefeated: true };
-  }
-  return { messages, playerDefeated: false };
+  return { messages, playerDefeated };
 }
 
 function finalizeDefeat(
   state: GameState,
   enemy: CombatEnemyState,
+  content: ContentRegistry,
+  rng: SeededRng,
   messages: string[],
 ): CombatStepResult {
   state.hp = 1;
@@ -571,6 +671,15 @@ function finalizeDefeat(
   const defeatMsg = `You got Beaten Up by ${enemy.name}! You crawl out of combat with 1 HP.`;
   messages.push(defeatMsg);
   appendLog(state, defeatMsg, 'combat');
+
+  if (enemy.isFinalBoss && content.reveal && content.reveal.defeatTaunts.length > 0) {
+    const picked = rng.pick(content.reveal.defeatTaunts);
+    messages.push(picked.taunt);
+    messages.push(picked.hint);
+    appendLog(state, picked.taunt, 'combat');
+    appendLog(state, picked.hint, 'quest');
+  }
+
   for (const b of expired) {
     const expMsg = `Buff expired: ${b}.`;
     messages.push(expMsg);
@@ -722,15 +831,21 @@ export function startCombat(
   const rng = new SeededRng(state.rngState);
   const derived = getDerivedStats(state, content);
 
+  const isFinalBoss = Boolean(monster.isFinalBoss);
+  const enemyDisplayName =
+    isFinalBoss && state.revealSeen && content.reveal?.villainDisplayName
+      ? content.reveal.villainDisplayName
+      : monster.name;
+
   const enemy: CombatEnemyState = {
     monsterId: monster.id,
-    name: monster.name,
+    name: enemyDisplayName,
     hp: monster.maxHp,
     maxHp: monster.maxHp,
     baseAttack: monster.attack,
     baseDefense: monster.defense,
     initiative: monster.initiative,
-    element: monster.element,
+    element: isFinalBoss ? FINAL_BOSS_ELEMENT_CYCLE[0] : monster.element,
     isBoss: Boolean(monster.isBoss),
     stunTurns: 0,
     cited: false,
@@ -740,6 +855,16 @@ export function startCombat(
     defShredPct: 0,
     lootStolen: false,
     stolenDropItemIds: [],
+    ...(isFinalBoss
+      ? {
+          isFinalBoss: true,
+          cannotRun: true,
+          bossPhase: 1 as const,
+          bossElementIndex: 0,
+          bossTelegraphing: false,
+          bossHealedOnce: false,
+        }
+      : {}),
   };
 
   const initChance = calcInitiativeChance(
@@ -750,11 +875,16 @@ export function startCombat(
   const playerWonInitiative = rng.chance(initChance);
 
   const messages: string[] = [
-    `Encountered ${monster.name}!`,
+    `Encountered ${enemy.name}!`,
     playerWonInitiative
-      ? `You get the jump on ${monster.name}!`
-      : `${monster.name} catches you off guard!`,
+      ? `You get the jump on ${enemy.name}!`
+      : `${enemy.name} catches you off guard!`,
   ];
+  if (isFinalBoss) {
+    messages.push(
+      `${content.reveal?.phaseNames[1] ?? "Phase 1: Peaked in '97"} — Starts attuned to ${formatElementTitle(enemy.element)} (shifts every round). Run Away is disabled!`,
+    );
+  }
 
   const isNewMonster = !state.seenMonsterIds.includes(monster.id);
   if (isNewMonster) {
@@ -782,7 +912,7 @@ export function startCombat(
     state.activeCombat.log.push(...opening.messages);
     if (opening.playerDefeated) {
       stepResult = {
-        ...finalizeDefeat(state, enemy, messages),
+        ...finalizeDefeat(state, enemy, content, rng, messages),
         monsterId: monster.id,
         isNewMonster,
       };
@@ -809,6 +939,13 @@ export function performCombatAction(
 
   // Run Away
   if (action.type === 'run') {
+    if (combat.enemy.cannotRun) {
+      return {
+        ok: false,
+        error: "The Management Office mahogany door is bolted shut—you can't Run Away from this fight!",
+        messages: [],
+      };
+    }
     const msg = `You bolt past ${combat.enemy.name} and escape back to the concourse.`;
     state.activeCombat = null;
     const expired = tickBuffs(state, 1);
@@ -1232,13 +1369,16 @@ export function performCombatAction(
     return { ok: true, messages, data: result };
   }
 
+  // --- Final Boss Phase Transitions ---
+  advanceFinalBossPhase(enemy, content, messages);
+
   // --- Monster Counter-Attack ---
   const retaliation = executeMonsterAttack(state, enemy, monster, content, rng);
   messages.push(...retaliation.messages);
   combat.log.push(...messages);
 
   if (retaliation.playerDefeated) {
-    const defeatResult = finalizeDefeat(state, enemy, messages);
+    const defeatResult = finalizeDefeat(state, enemy, content, rng, messages);
     state.rngState = rng.getState();
     return { ok: true, messages, data: defeatResult };
   }

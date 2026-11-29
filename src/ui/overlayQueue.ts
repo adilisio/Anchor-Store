@@ -15,12 +15,15 @@ import {
   type LevelStatSnapshot,
 } from '../engine/index';
 import { renderHeroSvg } from './art/heroSvg';
+import { renderBossRevealPortraitSvg } from './art/monstersSvg';
 import { renderInfoDeskClerkSvg, renderLevelUpBurstSvg } from './art/npcSvg';
-import { escapeHtml } from './helpers';
+import { escapeHtml, formatClassName } from './helpers';
 import {
   renderCampaignEndScreen,
   renderNewMonsterCardBody,
 } from './renderCenter';
+
+export const REVEAL_TOTAL_STEPS = 4;
 
 export type InfoPopover =
   | { kind: 'buff'; buffId: string }
@@ -30,6 +33,10 @@ export type InfoPopover =
 export type LevelUpStatSnapshot = LevelStatSnapshot;
 
 export type OverlayItem =
+  | {
+      kind: 'reveal_scene';
+      step: number;
+    }
   | {
       kind: 'new_monster';
       monsterId: string;
@@ -57,6 +64,7 @@ export type OverlayItem =
     };
 
 const OVERLAY_PRIORITY: Record<OverlayItem['kind'], number> = {
+  reveal_scene: 5,
   new_monster: 10,
   level_up: 20,
   quest_turn_in: 30,
@@ -66,6 +74,8 @@ const OVERLAY_PRIORITY: Record<OverlayItem['kind'], number> = {
 
 function overlayKey(item: OverlayItem): string {
   switch (item.kind) {
+    case 'reveal_scene':
+      return 'reveal_scene';
     case 'new_monster':
       return `new_monster:${item.monsterId}`;
     case 'level_up':
@@ -219,6 +229,142 @@ export function renderOverlayModal(
       ? `<span class="tag teal">+${remainingAfterCurrent} more</span>`
       : '';
 
+  if (item.kind === 'reveal_scene') {
+    const reveal = content.reveal;
+    const step = Math.max(0, Math.min(REVEAL_TOTAL_STEPS - 1, item.step));
+    const clearedZones = Object.values(state.quests).filter(
+      (q) => q.status === 'completed',
+    ).length;
+
+    let bodyHtml = '';
+    let nextLabel = 'Next &rarr;';
+
+    if (step === 0) {
+      bodyHtml = `
+        <div class="crt-monitor-wall">
+          <div class="crt-scanline-bar">
+            <span>REC &bull; OCT 17, 1997 &bull; 08:47 PM</span>
+            <span>CAM 01&ndash;16 &bull; LIVE</span>
+          </div>
+          <div class="crt-cam-grid">
+            <div class="crt-cam-tile">
+              <small>CAM 01 &bull; FOUNTAIN</small>
+              <strong>${escapeHtml(state.name)}</strong>
+              <span>Lvl ${state.level} ${escapeHtml(formatClassName(state.playerClass))}</span>
+            </div>
+            <div class="crt-cam-tile">
+              <small>CAM 09 &bull; ESCALATOR TOWER</small>
+              <strong>${state.openedShutters.length}/5 SHUTTERS OPEN</strong>
+              <span>${clearedZones} Wings Cleared &bull; Day ${state.day}</span>
+            </div>
+            <div class="crt-cam-tile">
+              <small>CAM 16 &bull; CASE FILE</small>
+              <strong>${state.caseFileEntries.length} CLUES LOGGED</strong>
+              <span>TARGET AT OFFICE DOOR</span>
+            </div>
+          </div>
+        </div>
+        <div class="dialogue-box" style="margin-top:10px;">
+          ${(reveal?.crtBeatLines ?? [])
+            .map((line) => `<p class="dialogue-line">${escapeHtml(line)}</p>`)
+            .join('')}
+        </div>
+      `;
+      nextLabel = 'Watch the Chair Turn &rarr;';
+    } else if (step === 1) {
+      bodyHtml = `
+        <div class="reveal-portrait-stage">
+          ${renderBossRevealPortraitSvg(210)}
+          <div class="reveal-nameplate">
+            <span class="tag boss">UPPER MANAGEMENT</span>
+            <h2 style="margin:4px 0 2px;">${escapeHtml(reveal?.villainDisplayName ?? 'The Wisher')}</h2>
+            <small>Age 22 &bull; Frosted Tips &bull; Puka Shells &bull; Undefeated MK II Champ</small>
+          </div>
+        </div>
+        <div class="dialogue-box" style="margin-top:10px;">
+          ${(reveal?.backstoryLines ?? [])
+            .map((line) => `<p class="dialogue-line">${escapeHtml(line)}</p>`)
+            .join('')}
+        </div>
+      `;
+      nextLabel = 'Show Him Your Case File &rarr;';
+    } else if (step === 2) {
+      const callbacks = state.caseFileEntries
+        .map((entry) => {
+          const line =
+            entry.clueItemId && reveal?.clueCallbacks[entry.clueItemId]
+              ? reveal.clueCallbacks[entry.clueItemId]
+              : null;
+          if (!line) return '';
+          return `
+            <div class="case-file-card" style="margin-top:6px;">
+              <div class="item-row-name">
+                <span class="tag el-grease">${escapeHtml(entry.title)}</span>
+              </div>
+              <p class="item-row-desc" style="margin-top:4px;">${escapeHtml(line)}</p>
+            </div>
+          `;
+        })
+        .filter(Boolean);
+
+      bodyHtml = `
+        <div class="reveal-clue-header">
+          <span class="tag boss">CASE FILE CONFRONTATION (${state.caseFileEntries.length} CLUES)</span>
+          <p style="margin:4px 0 0; font-size:12.5px;">
+            He scans the receipt-paper dossier in your hand, smirking at every single item you tracked down:
+          </p>
+        </div>
+        <div class="reveal-clues-scroll">
+          ${
+            callbacks.length > 0
+              ? callbacks.join('')
+              : `<div class="dialogue-box"><p class="dialogue-line">${escapeHtml(reveal?.clueFallbackLine ?? '')}</p></div>`
+          }
+        </div>
+      `;
+      nextLabel = 'Look Toward the Doorway &rarr;';
+    } else {
+      bodyHtml = `
+        <div class="npc-desk-header">
+          ${renderInfoDeskClerkSvg(84)}
+          <div>
+            <span class="tag teal">${escapeHtml(INFO_DESK_NPC.nameTag)}</span>
+            <h2 style="margin:4px 0 2px;">${escapeHtml(reveal?.marleneBeatTitle ?? 'Marlene Steps In')}</h2>
+            <small>Forms first, panic later.</small>
+          </div>
+        </div>
+        ${renderDialogueLinesHtml(reveal?.marleneBeatLines ?? [])}
+      `;
+      nextLabel = 'Confront Him! Begin Final Battle';
+    }
+
+    const headingTitle =
+      step === 0
+        ? (reveal?.crtBeatTitle ?? 'MANAGEMENT OFFICE')
+        : step === 1
+          ? (reveal?.chairTurnBeatTitle ?? 'THE REVEAL')
+          : step === 2
+            ? 'EVERY CLUE CALLED BACK'
+            : (reveal?.marleneBeatTitle ?? 'FINAL SHOWDOWN');
+
+    return `
+      <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Management Office Reveal Scene">
+        <div class="modal-card modal-card-wide reveal-modal" data-modal-content="true">
+          <div class="pane-heading" style="margin-bottom:10px;">
+            <span>${escapeHtml(headingTitle)}</span>
+            <span class="tag boss">SCENE ${step + 1} / ${REVEAL_TOTAL_STEPS}</span>
+          </div>
+          ${bodyHtml}
+          <div class="modal-actions">
+            <button class="btn-yellow" data-action="advance-reveal">
+              ${nextLabel} (<span class="kbd">Space</span> / <span class="kbd">Enter</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   if (item.kind === 'new_monster') {
     return `
       <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="New Monster Sighting" data-action="dismiss-overlay">
@@ -227,7 +373,7 @@ export function renderOverlayModal(
             <span>MALL DIRECTORY OF HORRORS &mdash; NEW SIGHTING</span>
             ${queuePill}
           </div>
-          ${renderNewMonsterCardBody(item.monsterId, content)}
+          ${renderNewMonsterCardBody(item.monsterId, content, state)}
           <div class="modal-actions">
             <button class="btn-primary" data-action="dismiss-overlay">
               Engage! (<span class="kbd">Space</span> / <span class="kbd">Enter</span>)

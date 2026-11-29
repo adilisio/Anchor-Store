@@ -375,8 +375,18 @@ export function startAdventure(
     return triggerZoneNonCombat(state, zoneId, ncId, content);
   }
 
-  // 6. NORMAL COMBAT
+  // 6. NORMAL COMBAT (or direct boss rematch for boss-only zones like Management Office)
   if (zone.monsterIds.length === 0) {
+    if (zone.bossMonsterId) {
+      state.rngState = rng.getState();
+      const combatRes = startCombat(state, zoneId, zone.bossMonsterId, content);
+      return {
+        ok: combatRes.ok,
+        error: combatRes.error,
+        messages: combatRes.messages,
+        data: { kind: 'combat', combat: combatRes.data },
+      };
+    }
     state.rngState = rng.getState();
     return { ok: false, error: `Zone ${zone.name} has no monsters.`, messages: [] };
   }

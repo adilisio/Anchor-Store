@@ -10,6 +10,7 @@ import {
 import { renderGlobalSvgDefs } from '../src/ui/art/svgDefs';
 import { renderHeroSvg } from '../src/ui/art/heroSvg';
 import {
+  renderBossRevealPortraitSvg,
   renderCompanionSvg,
   renderMonsterSvg,
   renderZoneIconSvg,
@@ -59,14 +60,17 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
     expect(monsterSvgs.size).toBe(Object.keys(CONTENT.monsters).length);
 
     const zoneSvgs = new Set<string>();
-    for (const zId of [...Object.keys(CONTENT.zones), 'management_office']) {
+    for (const zId of Object.keys(CONTENT.zones)) {
       const svg = renderZoneIconSvg(zId);
       expect(svg).toContain('filter="url(#wobbly-ink)"');
       zoneSvgs.add(svg);
     }
-    expect(zoneSvgs.size).toBe(Object.keys(CONTENT.zones).length + 1);
+    expect(zoneSvgs.size).toBe(Object.keys(CONTENT.zones).length);
 
     expect(renderCompanionSvg('feral_mall_pigeon')).toContain('wobbly-ink');
+    const portraitSvg = renderBossRevealPortraitSvg(200);
+    expect(portraitSvg).toContain('filter="url(#wobbly-ink)"');
+    expect(portraitSvg).toContain('SURGE');
   });
 
   it('updates the SVG paper-doll hero layers for every visible equipment item (incl. all 12 new Zone 4-6 items)', () => {

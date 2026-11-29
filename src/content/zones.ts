@@ -210,4 +210,18 @@ export const ZONES: Record<string, ZoneDef> = {
     ],
     questId: 'climb_the_tower',
   },
+  management_office: {
+    id: 'management_office',
+    name: 'The Locked Management Office',
+    level: 10,
+    dominantElement: 'neutral',
+    description:
+      'Atop the Escalator Tower behind a heavy mahogany door sits Upper Management: a humming wall of CRT security monitors, towers of unopened Surge cases, and the Wisher holding Friday, October 17, 1997 hostage across all 5 elements.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 0,
+    monsterIds: [],
+    bossMonsterId: 'the_wisher_boss',
+    nonCombatIds: [],
+    questId: 'dethrone_the_wisher',
+  },
 };

@@ -222,6 +222,8 @@ export interface MonsterDef {
   substats: number;
   drops: MonsterDrop[];
   isBoss?: boolean;
+  /** True for the 3-phase final campaign boss in the Locked Management Office. */
+  isFinalBoss?: boolean;
   description: string;
   attackMessages?: string[];
   defeatMessage?: string;
@@ -439,6 +441,47 @@ export interface StarterKitDef {
   items?: { itemId: string; quantity: number }[];
 }
 
+export interface RevealDefeatTaunt {
+  taunt: string;
+  hint: string;
+}
+
+export interface EpilogueEntry {
+  npcName: string;
+  role: string;
+  line: string;
+}
+
+export interface RevealEndingContent {
+  silverDollarText: string;
+  paAnnouncement: string;
+  epilogueIntro: string;
+  epilogueLines: EpilogueEntry[];
+  rewindBoothTeaser: string;
+}
+
+export interface RevealContent {
+  villainName: string;
+  villainTitle: string;
+  villainDisplayName: string;
+  crtBeatTitle: string;
+  crtBeatLines: string[];
+  chairTurnBeatTitle: string;
+  backstoryLines: string[];
+  clueCallbacks: Record<string, string>;
+  clueFallbackLine: string;
+  marleneBeatTitle: string;
+  marleneBeatLines: DialogueLine[];
+  phaseNames: { 1: string; 2: string; 3: string };
+  phase2StartLine: string;
+  phase2TelegraphLine: string;
+  phase2UnleashLine: string;
+  phase2CancelledLine: string;
+  phase3HealLine: string;
+  defeatTaunts: RevealDefeatTaunt[];
+  ending: RevealEndingContent;
+}
+
 /**
  * Full content registry bundle passed into pure engine functions.
  * Keeping registries injected keeps the engine decoupled and trivially testable.
@@ -455,4 +498,5 @@ export interface ContentRegistry {
   quests: Record<string, QuestDef>;
   shops: Record<string, ShopDef>;
   starterKits?: Record<PlayerClass, StarterKitDef>;
+  reveal?: RevealContent;
 }

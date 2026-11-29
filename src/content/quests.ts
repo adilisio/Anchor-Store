@@ -471,6 +471,7 @@ export const QUESTS: Record<string, QuestDef> = {
       'All five Security Shutters lock open with a synchronized hydraulic clang! At the top of the motionless escalator stands the mahogany door of the Locked Management Office.',
     targetProgress: 15,
     requiresAllShutters: true,
+    unlocksZoneIds: ['management_office'],
     rewardQuarters: 220,
     rewardItems: [{ itemId: 'security_trauma_kit', quantity: 3 }],
     clue: {
@@ -506,6 +507,46 @@ export const QUESTS: Record<string, QuestDef> = {
         {
           speaker: 'Marlene Novak',
           text: "...'B.S.' Frosted tips, puka shells, forty-eight cases of Surge, and an undefeated MK II streak. Oh, I know EXACTLY who is sitting behind that door. Stock up before you walk in—I'm right behind you.",
+        },
+      ],
+    },
+  },
+  dethrone_the_wisher: {
+    id: 'dethrone_the_wisher',
+    name: 'Dethrone the Wisher',
+    zoneId: 'management_office',
+    unlockLevel: 9,
+    prerequisiteQuestId: 'climb_the_tower',
+    description:
+      'All five Escalator Tower shutters stand open. Step through the mahogany door of the Locked Management Office, confront the Wisher, and break the cursed silver dollar so Friday, October 17, 1997 can finally end.',
+    completionText:
+      'The cursed silver dollar shatters across the security desk! Across Anchor Store, the digital clocks click forward and the overhead PA crackles to life.',
+    targetProgress: 0,
+    bossMonsterId: 'the_wisher_boss',
+    rewardQuarters: 500,
+    story: {
+      npcName: 'Marlene Novak & Every Mall Shopper',
+      npcRole: 'Everyone Trapped in Eternal 1997',
+      problemSummary:
+        'The mahogany door to Upper Management is unlocked—only the Wisher and his cursed silver dollar still stand between the mall and closing time.',
+      offerLines: [
+        {
+          speaker: 'Marlene Novak',
+          text: "The Escalator Tower is open all the way to the top landing. Beyond that mahogany door sits Management—and whoever's been keeping us locked at 8:47 PM.",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: 'Check your gear, pack Trauma Kits and elemental items, and bring your strongest skills. Once that door latches behind you, there is no running away.',
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: 'Step into the Locked Management Office when you are ready. Forms first, panic later.',
+        },
+      ],
+      turnInLines: [
+        {
+          speaker: 'Marlene Novak',
+          text: 'You did it. The clock just ticked past 8:48 PM, the welded shutters are rolling up, and every single form on my clipboard is officially closed.',
         },
       ],
     },
