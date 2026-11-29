@@ -17,11 +17,28 @@
 - **Tests (`tests/`):** 5 Vitest test suites (28 tests) verifying RNG determinism, stats/leveling/HP/MP formulas, organ caps and overdrink/86'd lockout, all 5 elements, linear combat math, all 9 slice skills, Feral Mall Pigeon drop scaling, 15% non-combat rolls, quest/boss progression, crafting gating, equipment/shops, rollover, and serialization.
 - **Verification:** `npm install`, `npm test` (28/28 passing), and `npm run build` (`tsc --noEmit && vite build`) all pass cleanly.
 
+### Milestone 2: Vertical Slice Content Registries & Headless 3-Class Simulation
+- **Content Registries (`src/content/`):**
+  - `items.ts` — 36 typed items with deadpan 1997 mall flavor text: 3 Hats, 5 Weapons (melee & ranged, incl. Cringe & A/C options), 3 Off-Hands, 3 Shirts, 3 Pants, 5 Accessories, 12 Food/Booze/Buzz consumables with GDD Minute ranges & buffs, 3 Combat items (`mall_nurse_bandage`, `cologne_bomb`, `icee_slush_bomb`), and 4 Crafting ingredients.
+  - `skills.ts` — All 9 active Vertical Slice skills (Levels 1, 2, and 4 for Security, Goth, Hustler) with balanced MP costs and flavor text.
+  - `monsters.ts` — 10 monsters across the 3 zones (3 per zone + **The Sample Cartel Don** Food Court boss), tuned for Levels 1–3 with elements (`neutral`, `grease`, `perfume`), drops, Quarters, substats, attack/defeat text, and SVG `visualKey`s.
+  - `noncombats.ts` — 6 multi-choice non-combats (2 per zone: the 3 exact GDD samples + 3 new 1997 mall originals).
+  - `zones.ts` — The 3 Vertical Slice zones (`wishing_fountain`, `food_court`, `dept_store`).
+  - `recipes.ts` — 5 Tier 1 recipes (open to all classes) + 3 Tier 2 GDD class recipes gated by Level 2 skills (`food_court_clearance`, `dumpster_mixology`, `caffeinated_alchemy`).
+  - `companions.ts` — All 5 GDD companions as data (`feral_mall_pigeon` unlockable in the Wishing Fountain via non-combat or completing Clear the Drain).
+  - `quests.ts` — Sequential Info Desk quest chain (`clear_the_drain` → `break_sample_cartel` + Sample Cartel Don boss → `spritzer_gauntlet`).
+  - `shops.ts` — `concourse_kiosk` selling starter/mid-slice gear, consumables, and combat items for Quarters.
+  - `index.ts` — Exports the unified `CONTENT: ContentRegistry` bundle.
+- **Engine Fix:** Wired `QuestDef.rewardSubstats` into `completeQuest` in `src/engine/state.ts`.
+- **Tests Added:**
+  - `tests/content_integrity.test.ts` — Verifies every cross-reference, zone reachability, 9 slice skills, equipment slot coverage, consumable Minute ranges, Tier 1/2 recipes, companions, and non-empty flavor text.
+  - `tests/simulation.test.ts` — Headless end-to-end multi-day simulation across 3 seeds × 3 classes (9 full runs) playing from Level 1 through completing **Survive the Spritzer Gauntlet** using only engine APIs.
+- **Verification:** `npm test` (7 files, 33/33 tests passing) and `npm run build` pass cleanly.
+
 ## Remaining
 
-- **Milestone 2:** Populate full `src/content/` registries (`zones.ts`, `monsters.ts`, `items.ts`, `skills.ts`, `noncombats.ts`, `recipes.ts`, `companions.ts`, `quests.ts`, `shops.ts`) for all 3 vertical slice zones with deadpan 1997 mall flavor text.
 - **Milestone 3:** Build `src/ui/` 3-pane layout, mobile stacking, keyboard controls (`1`–`5`, `Space`), `localStorage` persistence, "Simulate Rollover" button, wobbly-ink SVG paper-doll hero, and procedural SVG doodles for all monsters.
-- **Milestone 4:** End-to-end automated playthrough test from Level 1 through the Wishing Fountain, Food Court (Sample Cartel Don), and Department Store (Survive the Spritzer Gauntlet), plus bug fixes and polish.
+- **Milestone 4:** End-to-end playthrough verification in the full app, final balance tuning, bug fixes, and polish.
 
 ## Known Bugs
 

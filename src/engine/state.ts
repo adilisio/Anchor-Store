@@ -11,6 +11,8 @@ import type {
 } from '../content/types';
 import { hashSeed } from './rng';
 import {
+  awardSubstats,
+  distributeTotalSubstats,
   getDerivedStats,
   syncVitalsToMax,
   unlockEligibleSkills,
@@ -597,6 +599,11 @@ export function completeQuest(
       const itemName = content.items[reward.itemId]?.name ?? reward.itemId;
       messages.push(`Received ${reward.quantity}x ${itemName}.`);
     }
+  }
+  if (def.rewardSubstats && def.rewardSubstats > 0) {
+    const dist = distributeTotalSubstats(def.rewardSubstats, state.playerClass);
+    const subRes = awardSubstats(state, dist, content);
+    messages.push(...subRes.messages);
   }
   if (def.unlocksZoneIds) {
     for (const zoneId of def.unlocksZoneIds) {
