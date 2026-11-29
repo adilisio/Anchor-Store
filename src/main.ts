@@ -1,6 +1,7 @@
-import { GAME_TITLE } from './engine/index';
+import './ui/styles.css';
+import { AnchorStoreApp } from './ui/app';
 
-const app = document.getElementById('app');
-if (app) {
-  app.textContent = `${GAME_TITLE} — Engine core loaded.`;
+const root = document.getElementById('app');
+if (root) {
+  new AnchorStoreApp(root);
 }

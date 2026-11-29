@@ -1,0 +1,127 @@
+import type { ContentRegistry, PlayerClass } from '../content/types';
+import { createEmptyEquipment } from '../engine/index';
+import { renderHeroSvg } from './art/heroSvg';
+import { escapeHtml } from './helpers';
+
+interface ClassMeta {
+  id: PlayerClass;
+  title: string;
+  prime: string;
+  economy: string;
+  bonus: string;
+  blurb: string;
+  previewEquip: Partial<ReturnType<typeof createEmptyEquipment>>;
+}
+
+const CLASS_CARDS: ClassMeta[] = [
+  {
+    id: 'security',
+    title: 'Security',
+    prime: 'Guts (Tank & Stun)',
+    economy: 'Food / Stomach',
+    bonus: '+50% Base Max HP',
+    blurb:
+      'Overworked mall cop swinging four-pound Maglites, writing devastating citations, and scavenging breakroom feasts.',
+    previewEquip: {
+      weapon: 'd_cell_maglite',
+      shirt: 'security_polo',
+      pants: 'pleated_khakis',
+      offhand: 'laminated_clipboard',
+    },
+  },
+  {
+    id: 'goth',
+    title: 'Goth',
+    prime: 'Edge (Static & Bleed)',
+    economy: 'Buzz / Jitters',
+    bonus: '+50% Base Max MP',
+    blurb:
+      'Hot Topic occultist weaponizing sarcastic sighs, chrome wallet chains, and hyper-caffeinated Surge reductions.',
+    previewEquip: {
+      weapon: 'spiked_wallet_chain',
+      shirt: 'oversized_band_tee',
+      pants: 'jnco_jeans',
+      hat: 'velour_bucket_hat',
+    },
+  },
+  {
+    id: 'hustler',
+    title: 'Hustler',
+    prime: 'Hustle (Crit, Blind & Loot)',
+    economy: 'Booze / Liver',
+    bonus: 'Tempo, Dodge & Pickpocket',
+    blurb:
+      'Mid-aisle schemer pairing laser-pointer marks, bootleg cologne spritzes, and contraband nightcap cocktails.',
+    previewEquip: {
+      weapon: 'keychain_laser_pointer',
+      shirt: 'shiny_kiosk_vest',
+      pants: 'tear_away_track_pants',
+      hat: 'clearance_visor',
+    },
+  },
+];
+
+export function renderCreationScreen(
+  draftName: string,
+  selectedClass: PlayerClass,
+  content: ContentRegistry,
+): string {
+  const cardsHtml = CLASS_CARDS.map((card) => {
+    const equip = { ...createEmptyEquipment(), ...card.previewEquip };
+    const isSelected = card.id === selectedClass;
+    return `
+      <div
+        class="class-card ${isSelected ? 'selected' : ''}"
+        role="button"
+        tabindex="0"
+        data-action="select-class"
+        data-class="${card.id}"
+        aria-pressed="${isSelected}"
+      >
+        ${renderHeroSvg({ playerClass: card.id, equipment: equip, content, size: 112 })}
+        <h3>${card.title}</h3>
+        <div>
+          <span class="tag">${card.prime}</span>
+          <span class="tag teal">${card.economy}</span>
+        </div>
+        <p><strong>${card.bonus}</strong></p>
+        <p>${escapeHtml(card.blurb)}</p>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="creation-wrap">
+      <div class="creation-receipt-top">
+        <div class="banner-stamp">SUBURBAN MALL TIME-LOOP RECEIPT #101797</div>
+        <h1>ANCHOR STORE '97</h1>
+        <p class="creation-tagline">
+          It is eternally <strong>Friday, October 17, 1997</strong>. Brad Sterling's wish welded the security gates shut.
+          Pick your mall archetype, manage 40 Minutes a day, and fight your way past the Spritzer Gauntlet.
+        </p>
+      </div>
+
+      <form id="creation-form" data-action="start-run">
+        <div class="name-field-row">
+          <label for="hero-name-input"><strong>SHOPPER NAME:</strong></label>
+          <input
+            id="hero-name-input"
+            class="name-input"
+            type="text"
+            maxlength="24"
+            placeholder="e.g. Paul, Raven, Vince..."
+            value="${escapeHtml(draftName)}"
+            required
+          />
+          <button type="submit" class="btn-primary">
+            Clock In (Start Day 1) &rarr;
+          </button>
+        </div>
+
+        <div class="class-grid">
+          ${cardsHtml}
+        </div>
+      </form>
+    </div>
+  `;
+}

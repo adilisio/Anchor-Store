@@ -1,0 +1,755 @@
+import type {
+  ContentRegistry,
+  EquipmentSlot,
+  ItemDef,
+} from '../content/types';
+import {
+  canAdventure,
+  canConsumeItem,
+  getEffectiveMonsterAttack,
+  getEffectiveMonsterDefense,
+  listRecipesWithStatus,
+  type CombatOutcome,
+  type GameState,
+} from '../engine/index';
+import { renderHeroSvg } from './art/heroSvg';
+import { renderMonsterSvg, renderZoneIconSvg } from './art/monstersSvg';
+import {
+  escapeHtml,
+  formatElementLabel,
+  formatModifiersSummary,
+} from './helpers';
+
+export type MainTab = 'directory' | 'inventory' | 'craft' | 'infodesk' | 'shop';
+
+export interface ResolutionBanner {
+  kind: CombatOutcome | 'noncombat';
+  zoneId: string;
+  title: string;
+  messages: string[];
+}
+
+export interface CenterViewProps {
+  state: GameState;
+  content: ContentRegistry;
+  activeTab: MainTab;
+  lastZoneId: string;
+  toast: { text: string; tone: 'info' | 'error' | 'teal' } | null;
+  combatItemTrayOpen: boolean;
+  pendingOverdrinkItemId: string | null;
+  lastResolution: ResolutionBanner | null;
+}
+
+const SLOT_LABELS: Record<EquipmentSlot, string> = {
+  hat: 'Hat',
+  weapon: 'Weapon',
+  offhand: 'Off-Hand',
+  shirt: 'Shirt',
+  pants: 'Pants',
+  acc1: 'Accessory 1',
+  acc2: 'Accessory 2',
+  acc3: 'Accessory 3',
+};
+
+function renderNavTabs(activeTab: MainTab, inEncounter: boolean): string {
+  const tabs: Array<{ id: MainTab; label: string }> = [
+    { id: 'directory', label: 'Directory' },
+    { id: 'inventory', label: 'Inventory' },
+    { id: 'craft', label: 'Craft' },
+    { id: 'infodesk', label: 'Info Desk' },
+    { id: 'shop', label: 'Kiosk Shop' },
+  ];
+
+  return `
+    <nav class="nav-tabs" aria-label="Mall Views">
+      ${tabs
+        .map(
+          (t) => `
+        <button
+          class="nav-tab ${!inEncounter && activeTab === t.id ? 'active' : ''}"
+          data-action="switch-tab"
+          data-tab="${t.id}"
+          ${inEncounter ? 'disabled' : ''}
+        >
+          ${t.label}
+        </button>
+      `,
+        )
+        .join('')}
+    </nav>
+  `;
+}
+
+function renderCombatView(props: CenterViewProps): string {
+  const { state, content, combatItemTrayOpen } = props;
+  const combat = state.activeCombat!;
+  const enemy = combat.enemy;
+  const zone = content.zones[combat.zoneId];
+  const monsterDef = content.monsters[enemy.monsterId];
+  const hpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
+
+  // Active combat skills learned by player
+  const combatSkills = state.learnedSkillIds
+    .map((id) => content.skills[id])
+    .filter((s) => s && s.type === 'combat' && s.combat);
+
+  const statusChips: string[] = [];
+  if (enemy.stunTurns > 0) statusChips.push(`<span class="tag boss">STUNNED (${enemy.stunTurns}t)</span>`);
+  if (enemy.cited) statusChips.push(`<span class="tag el-grease">CITED (-25% ATK/DEF)</span>`);
+  if (enemy.blindTurns > 0) statusChips.push(`<span class="tag el-static">BLIND (-20% HIT, ${enemy.blindTurns}t)</span>`);
+  if (enemy.marked) statusChips.push(`<span class="tag el-perfume">MARKED (+50% NEXT)</span>`);
+  if (enemy.bleed) statusChips.push(`<span class="tag el-cringe">BLEED (${enemy.bleed.damagePerTurn}/t, ${enemy.bleed.turnsRemaining}t)</span>`);
+  if (enemy.defShredPct > 0) statusChips.push(`<span class="tag teal">-${enemy.defShredPct}% DEF</span>`);
+
+  const combatItems = Object.entries(state.inventory)
+    .filter(([id, qty]) => qty > 0 && content.items[id]?.combatEffect)
+    .map(([id, qty]) => ({ item: content.items[id], qty }));
+
+  const itemTrayHtml = combatItemTrayOpen
+    ? `
+      <div class="combat-item-tray">
+        <strong>Combat Items:</strong>
+        ${
+          combatItems.length > 0
+            ? combatItems
+                .map(
+                  ({ item, qty }) => `
+              <button class="btn-small btn-yellow" data-action="combat-item" data-item-id="${item.id}">
+                ${escapeHtml(item.name)} (x${qty})
+              </button>
+            `,
+                )
+                .join('')
+            : `<span><em>No combat items in your pockets.</em></span>`
+        }
+      </div>
+    `
+    : '';
+
+  const skillButtonsHtml = combatSkills
+    .map((skill, idx) => {
+      const keyNum = idx + 2;
+      const canAfford = state.mp >= skill.mpCost;
+      return `
+        <button
+          class="btn-primary"
+          data-action="combat-skill"
+          data-skill-id="${skill.id}"
+          ${canAfford ? '' : 'disabled'}
+          title="${escapeHtml(skill.description)}"
+        >
+          <span class="kbd">${keyNum}</span> ${escapeHtml(skill.name)} (${skill.mpCost} MP)
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="combat-header">
+      <span>${escapeHtml(zone?.name ?? combat.zoneId)} &mdash; Round ${combat.round}</span>
+      <span>
+        ${enemy.isBoss ? '<span class="tag boss">BOSS</span> ' : ''}
+        <span class="tag el-${enemy.element}">${formatElementLabel(enemy.element)}</span>
+      </span>
+    </div>
+
+    <div class="combat-stage">
+      <div class="combatant-box">
+        ${renderHeroSvg({
+          playerClass: state.playerClass,
+          equipment: state.equipment,
+          content,
+          size: 130,
+          beatenUp: state.beatenUp,
+        })}
+        <strong>${escapeHtml(state.name)}</strong>
+        <small>HP ${state.hp} &bull; MP ${state.mp}</small>
+      </div>
+
+      <div class="vs-badge">VS</div>
+
+      <div class="combatant-box">
+        ${renderMonsterSvg(monsterDef?.visualKey ?? 'pigeon', enemy.name, 136)}
+        <strong>${escapeHtml(enemy.name)}</strong>
+        <div class="bar-track" style="width:140px; margin:4px 0;">
+          <div class="bar-fill hp" style="width:${hpPct}%"></div>
+        </div>
+        <small>HP ${enemy.hp}/${enemy.maxHp} &bull; ATK ${getEffectiveMonsterAttack(enemy)} / DEF ${getEffectiveMonsterDefense(enemy)}</small>
+        <div class="status-chips">${statusChips.join('')}</div>
+      </div>
+    </div>
+
+    <div class="combat-log-box" id="combat-log-box">
+      ${combat.log
+        .slice(-10)
+        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .join('')}
+    </div>
+
+    <div class="combat-actions">
+      <button class="btn-yellow" data-action="combat-attack">
+        <span class="kbd">1</span> Attack
+      </button>
+      ${skillButtonsHtml}
+      <button data-action="toggle-combat-items">
+        <span class="kbd">4</span> Item (${combatItems.reduce((sum, x) => sum + x.qty, 0)})
+      </button>
+      <button class="btn-danger" data-action="combat-run">
+        <span class="kbd">5</span> Run Away
+      </button>
+    </div>
+    ${itemTrayHtml}
+  `;
+}
+
+function renderNonCombatView(props: CenterViewProps): string {
+  const { state, content } = props;
+  const active = state.activeNonCombat!;
+  const nc = content.nonCombats[active.nonCombatId];
+  const zone = content.zones[active.zoneId];
+
+  const choicesHtml = nc.choices
+    .map((choice) => {
+      const classBlocked =
+        choice.requiredClass && state.playerClass !== choice.requiredClass;
+      return `
+        <button
+          class="choice-btn"
+          data-action="nc-choice"
+          data-choice-id="${choice.id}"
+          ${classBlocked ? 'disabled' : ''}
+        >
+          &rarr; ${escapeHtml(choice.label)}
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="encounter-panel">
+      <div class="pane-heading">
+        <span>${escapeHtml(zone?.name ?? active.zoneId)}</span>
+        <span class="tag teal">NON-COMBAT</span>
+      </div>
+      <h2 style="margin:6px 0 8px;">${escapeHtml(nc.title)}</h2>
+      <p style="margin:0 0 10px;">${escapeHtml(nc.description)}</p>
+      <div class="choice-list">
+        ${choicesHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderResolutionView(props: CenterViewProps): string {
+  const { state, content, lastResolution } = props;
+  const res = lastResolution!;
+  const zone = content.zones[res.zoneId];
+  const canAgain = canAdventure(state, res.zoneId, content);
+  const panelClass =
+    res.kind === 'defeat'
+      ? 'defeat'
+      : res.kind === 'victory'
+        ? 'victory'
+        : '';
+
+  return `
+    <div class="encounter-panel ${panelClass}">
+      <div class="pane-heading">
+        <span>${escapeHtml(res.title)}</span>
+        <span>${escapeHtml(zone?.name ?? '')}</span>
+      </div>
+      <div class="combat-log-box" style="max-height:240px;">
+        ${res.messages.map((m) => `<p>${escapeHtml(m)}</p>`).join('')}
+      </div>
+      ${
+        state.passedOut
+          ? `<div class="passed-out-badge">You are 86'd / Passed Out in the Ball Pit! Click [Dev: Next Day &gt;&gt;] to sleep it off.</div>`
+          : ''
+      }
+      <div class="combat-actions">
+        ${
+          state.passedOut
+            ? `<button class="btn-yellow" data-action="rollover">Simulate Rollover (Next Day &gt;&gt;)</button>`
+            : `<button
+                 class="btn-primary"
+                 data-action="adventure-zone"
+                 data-zone-id="${res.zoneId}"
+                 ${canAgain.allowed ? '' : 'disabled'}
+                 title="${escapeHtml(canAgain.reason ?? '')}"
+               >
+                 <span class="kbd">Space</span> Adventure Again in ${escapeHtml(zone?.name ?? 'Zone')}
+               </button>`
+        }
+        <button data-action="clear-resolution">Back to Directory</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderDirectoryTab(props: CenterViewProps): string {
+  const { state, content } = props;
+  const zones = Object.values(content.zones);
+
+  const lockedBanner = state.passedOut
+    ? `<div class="passed-out-badge">86'd / PASSED OUT IN THE BALL PIT! Adventuring is locked until Rollover. <button class="btn-yellow btn-small" style="margin-left:8px;" data-action="rollover">Next Day &gt;&gt;</button></div>`
+    : state.minutes < 1
+      ? `<div class="toast-banner error">Out of Minutes! Eat Food, drink Booze/Buzz in [Inventory], or click [Dev: Next Day &gt;&gt;].</div>`
+      : '';
+
+  const zoneCards = zones
+    .map((zone) => {
+      const unlocked = state.unlockedZoneIds.includes(zone.id);
+      const check = canAdventure(state, zone.id, content);
+      const quest = zone.questId ? content.quests[zone.questId] : undefined;
+      const qState = zone.questId ? state.quests[zone.questId] : undefined;
+
+      let statusNote = '';
+      if (!unlocked) {
+        statusNote = `<span class="tag">LOCKED &mdash; Complete previous Info Desk quest</span>`;
+      } else if (
+        quest?.bossMonsterId &&
+        qState?.status === 'active' &&
+        qState.progress >= quest.targetProgress &&
+        !qState.bossDefeated
+      ) {
+        statusNote = `<span class="tag boss">BOSS WAITING: ${escapeHtml(content.monsters[quest.bossMonsterId]?.name ?? 'Boss')}</span>`;
+      } else if (qState?.status === 'active' && quest) {
+        statusNote = `<span class="tag teal">Quest: ${qState.progress}/${quest.targetProgress}</span>`;
+      } else if (qState?.status === 'completed') {
+        statusNote = `<span class="tag el-grease">CLEARED</span>`;
+      }
+
+      return `
+        <div class="zone-card ${unlocked ? '' : 'locked'}">
+          <div>${renderZoneIconSvg(zone.id, 48)}</div>
+          <div>
+            <h3 class="zone-card-title">
+              ${escapeHtml(zone.name)}
+              <span class="tag">Lvl ${zone.level}</span>
+              <span class="tag el-${zone.dominantElement}">${formatElementLabel(zone.dominantElement)}</span>
+              ${statusNote}
+            </h3>
+            <p class="zone-card-desc">${escapeHtml(zone.description)}</p>
+          </div>
+          <div class="zone-card-action">
+            <button
+              class="${unlocked ? 'btn-primary' : ''}"
+              data-action="adventure-zone"
+              data-zone-id="${zone.id}"
+              ${check.allowed ? '' : 'disabled'}
+              title="${escapeHtml(check.reason ?? 'Spend 1 Minute to explore')}"
+            >
+              ${unlocked ? 'Adventure (1m)' : 'Locked'}
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="directory-header">
+      <div>
+        <span class="you-are-here-pin">YOU ARE HERE</span>
+        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; FLOOR 1</strong>
+      </div>
+      <small>Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
+    </div>
+    ${lockedBanner}
+    <div class="zone-grid">
+      ${zoneCards}
+    </div>
+  `;
+}
+
+function renderInventoryTab(props: CenterViewProps): string {
+  const { state, content, pendingOverdrinkItemId } = props;
+
+  // 8-slot Equipped Loadout
+  const slotCards = (Object.keys(SLOT_LABELS) as EquipmentSlot[])
+    .map((slot) => {
+      const eqId = state.equipment[slot];
+      const item = eqId ? content.items[eqId] : null;
+      const mods = item?.equipment
+        ? formatModifiersSummary(item.equipment.modifiers).join(', ')
+        : '';
+      return `
+        <div class="slot-card">
+          <div>
+            <small><strong>${SLOT_LABELS[slot]}</strong></small>
+            <div>${item ? escapeHtml(item.name) : '<em>Empty</em>'}</div>
+            ${mods ? `<small>${escapeHtml(mods)}</small>` : ''}
+          </div>
+          ${
+            item
+              ? `<button class="btn-small" data-action="unequip-slot" data-slot="${slot}">Unequip</button>`
+              : ''
+          }
+        </div>
+      `;
+    })
+    .join('');
+
+  const owned = Object.entries(state.inventory)
+    .filter(([, qty]) => qty > 0)
+    .map(([id, qty]) => ({ item: content.items[id], qty }))
+    .filter((x): x is { item: ItemDef; qty: number } => Boolean(x.item));
+
+  const gearItems = owned.filter((x) => x.item.category === 'equipment');
+  const consumables = owned.filter((x) => Boolean(x.item.consumable));
+  const combatAndIng = owned.filter(
+    (x) => x.item.category === 'combat' || x.item.category === 'ingredient',
+  );
+
+  const gearHtml =
+    gearItems.length > 0
+      ? gearItems
+          .map(({ item, qty }) => {
+            const eq = item.equipment!;
+            const mods = formatModifiersSummary(eq.modifiers);
+            if (eq.weaponPower) {
+              mods.unshift(
+                `Power ${eq.weaponPower} (${eq.weaponKind ?? 'melee'}, ${formatElementLabel(eq.weaponElement ?? 'neutral')})`,
+              );
+            }
+            return `
+              <div class="item-row">
+                <div class="item-row-info">
+                  <div class="item-row-name">
+                    ${escapeHtml(item.name)} <span class="tag">x${qty}</span>
+                    <span class="tag teal">${eq.slot}</span>
+                  </div>
+                  <p class="item-row-desc">${escapeHtml(item.description)}</p>
+                  <div class="mod-pills">${mods.map((m) => `<span class="tag">${escapeHtml(m)}</span>`).join('')}</div>
+                </div>
+                <button class="btn-primary btn-small" data-action="equip-item" data-item-id="${item.id}">Equip</button>
+              </div>
+            `;
+          })
+          .join('')
+      : `<p><em>No unequipped gear in your backpack.</em></p>`;
+
+  const consumablesHtml =
+    consumables.length > 0
+      ? consumables
+          .map(({ item, qty }) => {
+            const c = item.consumable!;
+            const check = canConsumeItem(state, item);
+            const verb =
+              c.track === 'stomach'
+                ? 'Eat'
+                : c.track === 'liver'
+                  ? 'Drink'
+                  : 'Chug';
+            const trackLabel =
+              c.track === 'stomach'
+                ? 'Food'
+                : c.track === 'liver'
+                  ? 'Booze'
+                  : 'Buzz';
+            const extras: string[] = [
+              `${c.minutesMin}–${c.minutesMax} Min`,
+              `Size ${c.size} ${trackLabel}`,
+            ];
+            if (c.healHp) extras.push(`+${c.healHp} HP`);
+            if (c.healMp) extras.push(`+${c.healMp} MP`);
+            if (c.buff) extras.push(`${c.buff.name} (${c.buff.durationMinutes}m)`);
+
+            const isPendingOverdrink = pendingOverdrinkItemId === item.id;
+
+            return `
+              <div class="item-row">
+                <div class="item-row-info">
+                  <div class="item-row-name">
+                    ${escapeHtml(item.name)} <span class="tag">x${qty}</span>
+                    <span class="tag ${c.track === 'liver' ? 'el-perfume' : c.track === 'jitters' ? 'teal' : 'el-grease'}">${trackLabel}</span>
+                  </div>
+                  <p class="item-row-desc">${escapeHtml(item.description)}</p>
+                  <div class="mod-pills">${extras.map((e) => `<span class="tag">${escapeHtml(e)}</span>`).join('')}</div>
+                </div>
+                <button
+                  class="${check.willOverdrink ? 'btn-danger' : 'btn-yellow'} btn-small"
+                  data-action="consume-item"
+                  data-item-id="${item.id}"
+                  ${check.allowed ? '' : 'disabled'}
+                  title="${escapeHtml(check.reason ?? '')}"
+                >
+                  ${check.willOverdrink ? `${verb} (Overdrink!)` : verb}
+                </button>
+                ${
+                  isPendingOverdrink
+                    ? `
+                      <div class="overdrink-warning">
+                        <span><strong>OVERDRINK WARNING:</strong> Drinking this pushes Liver past your cap and leaves you <strong>86'd / Passed Out in the Ball Pit</strong> until rollover!</span>
+                        <div style="display:flex; gap:6px;">
+                          <button class="btn-yellow btn-small" data-action="confirm-overdrink" data-item-id="${item.id}">Confirm Nightcap</button>
+                          <button class="btn-small" data-action="cancel-overdrink">Cancel</button>
+                        </div>
+                      </div>
+                    `
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('')
+      : `<p><em>No Food, Booze, or Buzz on hand. Visit the Kiosk Shop or clear a zone!</em></p>`;
+
+  const miscHtml =
+    combatAndIng.length > 0
+      ? combatAndIng
+          .map(
+            ({ item, qty }) => `
+            <div class="item-row">
+              <div class="item-row-info">
+                <div class="item-row-name">
+                  ${escapeHtml(item.name)} <span class="tag">x${qty}</span>
+                  <span class="tag">${item.category}</span>
+                </div>
+                <p class="item-row-desc">${escapeHtml(item.description)}</p>
+              </div>
+            </div>
+          `,
+          )
+          .join('')
+      : `<p><em>No combat items or ingredients yet.</em></p>`;
+
+  return `
+    <div class="section-subhead">Equipped Loadout (8 Slots)</div>
+    <div class="equip-grid">${slotCards}</div>
+
+    <div class="section-subhead">Food, Booze &amp; Buzz Consumables</div>
+    <div class="item-list">${consumablesHtml}</div>
+
+    <div class="section-subhead">Backpack Equipment</div>
+    <div class="item-list">${gearHtml}</div>
+
+    <div class="section-subhead">Combat Items &amp; Crafting Ingredients</div>
+    <div class="item-list">${miscHtml}</div>
+  `;
+}
+
+function renderCraftTab(props: CenterViewProps): string {
+  const { state, content } = props;
+  const statuses = listRecipesWithStatus(state, content).sort(
+    (a, b) => a.recipe.tier - b.recipe.tier,
+  );
+
+  const rows = statuses
+    .map((st) => {
+      const { recipe } = st;
+      const ingHtml = recipe.ingredients
+        .map((ing) => {
+          const have = state.inventory[ing.itemId] ?? 0;
+          const name = content.items[ing.itemId]?.name ?? ing.itemId;
+          const ok = have >= ing.quantity;
+          return `<span class="tag ${ok ? 'teal' : ''}">${escapeHtml(name)}: ${have}/${ing.quantity}</span>`;
+        })
+        .join(' ');
+
+      const lockTag = !st.unlocked
+        ? `<span class="tag el-perfume">LOCKED &mdash; ${escapeHtml(st.reason ?? 'Requires Lvl 2 Skill')}</span>`
+        : `<span class="tag el-grease">Tier ${recipe.tier}</span>`;
+
+      return `
+        <div class="item-row">
+          <div class="item-row-info">
+            <div class="item-row-name">
+              ${escapeHtml(recipe.name)}
+              ${lockTag}
+            </div>
+            <p class="item-row-desc">${escapeHtml(recipe.description)}</p>
+            <div class="mod-pills">${ingHtml}</div>
+          </div>
+          <button
+            class="btn-primary btn-small"
+            data-action="craft-recipe"
+            data-recipe-id="${recipe.id}"
+            ${st.canCraft ? '' : 'disabled'}
+            title="${escapeHtml(st.reason ?? 'Craft item')}"
+          >
+            Craft
+          </button>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="section-subhead">Breakroom &amp; Back-Alley Crafting</div>
+    <p style="margin-top:0; font-size:12.5px;">
+      Tier 1 recipes are open to all shoppers. Tier 2 specialty recipes unlock via your class's Level 2 skill.
+    </p>
+    <div class="item-list">${rows}</div>
+  `;
+}
+
+function renderInfoDeskTab(props: CenterViewProps): string {
+  const { state, content } = props;
+  const quests = Object.values(content.quests);
+  const allDone = state.quests.spritzer_gauntlet?.status === 'completed';
+
+  const victoryBanner = allDone
+    ? `
+      <div class="encounter-panel victory" style="margin-bottom:12px;">
+        <h2 style="margin:0 0 6px;">VERTICAL SLICE CONQUERED!</h2>
+        <p style="margin:0;">
+          The Information Desk clerk slowly claps twice without looking up from a 1997 TV Guide.
+          "Congrats, ${escapeHtml(state.name)}. You cleared the Fountain, broke the Sample Cartel, and survived the Spritzer Gauntlet in ${state.day} day(s) and ${state.totalMinutesSpent} Minutes."
+        </p>
+      </div>
+    `
+    : '';
+
+  const questCards = quests
+    .map((q) => {
+      const qs = state.quests[q.id];
+      const prereqMet =
+        !q.prerequisiteQuestId ||
+        state.quests[q.prerequisiteQuestId]?.status === 'completed';
+      const levelMet = state.level >= q.unlockLevel;
+      const canAccept = !qs && prereqMet && levelMet;
+
+      let badge = '<span class="tag">LOCKED</span>';
+      let actionHtml = '';
+      if (qs?.status === 'completed') {
+        badge = '<span class="tag el-grease">COMPLETED</span>';
+      } else if (qs?.status === 'active') {
+        const bossReady =
+          Boolean(q.bossMonsterId) &&
+          qs.progress >= q.targetProgress &&
+          !qs.bossDefeated;
+        badge = bossReady
+          ? '<span class="tag boss">BOSS READY</span>'
+          : `<span class="tag teal">ACTIVE (${qs.progress}/${q.targetProgress})</span>`;
+      } else if (canAccept) {
+        badge = '<span class="tag el-perfume">AVAILABLE</span>';
+        actionHtml = `<button class="btn-primary btn-small" data-action="accept-quest" data-quest-id="${q.id}">Accept Quest</button>`;
+      } else if (!prereqMet) {
+        badge = '<span class="tag">FINISH PREVIOUS QUEST</span>';
+      } else if (!levelMet) {
+        badge = `<span class="tag">REQUIRES LEVEL ${q.unlockLevel}</span>`;
+      }
+
+      return `
+        <div class="item-row">
+          <div class="item-row-info">
+            <div class="item-row-name">
+              ${escapeHtml(q.name)} <span class="tag">Lvl ${q.unlockLevel}</span> ${badge}
+            </div>
+            <p class="item-row-desc">${escapeHtml(q.description)}</p>
+          </div>
+          ${actionHtml}
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    ${victoryBanner}
+    <div class="section-subhead">The Information Desk</div>
+    <p style="margin-top:0; font-size:12.5px;">
+      "Welcome to Anchor Store. No, the escalators aren't working. Yes, it is still October 17, 1997. Here's your paperwork."
+    </p>
+    <div class="item-list">${questCards}</div>
+  `;
+}
+
+function renderShopTab(props: CenterViewProps): string {
+  const { state, content } = props;
+  const shop = content.shops.concourse_kiosk;
+
+  const rows = shop.items
+    .map((entry) => {
+      const item = content.items[entry.itemId];
+      if (!item) return '';
+      const owned = state.inventory[item.id] ?? 0;
+      const equipped = Object.values(state.equipment).includes(item.id);
+      const canAfford = state.quarters >= entry.price;
+
+      const pills: string[] = [];
+      if (item.equipment) {
+        if (item.equipment.weaponPower) {
+          pills.push(`Power ${item.equipment.weaponPower} (${item.equipment.weaponKind})`);
+        }
+        pills.push(...formatModifiersSummary(item.equipment.modifiers));
+      } else if (item.consumable) {
+        pills.push(`${item.consumable.minutesMin}–${item.consumable.minutesMax}m`);
+        pills.push(`Size ${item.consumable.size}`);
+        if (item.consumable.healHp) pills.push(`+${item.consumable.healHp} HP`);
+        if (item.consumable.healMp) pills.push(`+${item.consumable.healMp} MP`);
+      } else if (item.combatEffect) {
+        if (item.combatEffect.damage) {
+          pills.push(`${item.combatEffect.damage} ${formatElementLabel(item.combatEffect.damageElement ?? 'neutral')} Dmg`);
+        }
+        if (item.combatEffect.healHp) pills.push(`+${item.combatEffect.healHp} HP`);
+      }
+
+      return `
+        <div class="item-row">
+          <div class="item-row-info">
+            <div class="item-row-name">
+              ${escapeHtml(item.name)}
+              <span class="tag">${item.category}</span>
+              ${equipped ? '<span class="tag teal">EQUIPPED</span>' : ''}
+              ${owned > 0 ? `<span class="tag">Owned: ${owned}</span>` : ''}
+            </div>
+            <p class="item-row-desc">${escapeHtml(item.description)}</p>
+            <div class="mod-pills">${pills.map((p) => `<span class="tag">${escapeHtml(p)}</span>`).join('')}</div>
+          </div>
+          <button
+            class="btn-yellow btn-small"
+            data-action="buy-item"
+            data-shop-id="${shop.id}"
+            data-item-id="${item.id}"
+            ${canAfford ? '' : 'disabled'}
+          >
+            Buy (${entry.price}Q)
+          </button>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="section-subhead">${escapeHtml(shop.name)} &mdash; You have ${state.quarters} Quarters</div>
+    <p style="margin-top:0; font-size:12.5px;">${escapeHtml(shop.description)}</p>
+    <div class="item-list">${rows}</div>
+  `;
+}
+
+export function renderCenterViewport(props: CenterViewProps): string {
+  const { state, activeTab, toast, lastResolution } = props;
+  const inEncounter = Boolean(state.activeCombat || state.activeNonCombat);
+
+  let bodyHtml = '';
+  if (state.activeCombat) {
+    bodyHtml = renderCombatView(props);
+  } else if (state.activeNonCombat) {
+    bodyHtml = renderNonCombatView(props);
+  } else if (lastResolution && activeTab === 'directory') {
+    bodyHtml = renderResolutionView(props);
+  } else if (activeTab === 'inventory') {
+    bodyHtml = renderInventoryTab(props);
+  } else if (activeTab === 'craft') {
+    bodyHtml = renderCraftTab(props);
+  } else if (activeTab === 'infodesk') {
+    bodyHtml = renderInfoDeskTab(props);
+  } else if (activeTab === 'shop') {
+    bodyHtml = renderShopTab(props);
+  } else {
+    bodyHtml = renderDirectoryTab(props);
+  }
+
+  const toastHtml = toast
+    ? `<div class="toast-banner ${toast.tone === 'error' ? 'error' : toast.tone === 'teal' ? 'teal' : ''}">${escapeHtml(toast.text)}</div>`
+    : '';
+
+  return `
+    <main class="pane pane-center" aria-label="Main Viewport">
+      ${renderNavTabs(activeTab, inEncounter)}
+      ${toastHtml}
+      ${bodyHtml}
+    </main>
+  `;
+}

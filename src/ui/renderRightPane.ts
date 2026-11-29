@@ -1,0 +1,129 @@
+import type { ContentRegistry } from '../content/types';
+import type { GameState } from '../engine/index';
+import { escapeHtml, formatModifiersSummary } from './helpers';
+
+export function renderRightPane(
+  state: GameState,
+  content: ContentRegistry,
+): string {
+  // Active Quest section
+  const activeQuestStates = Object.values(state.quests).filter(
+    (q) => q.status === 'active',
+  );
+  let questHtml = '';
+  if (state.quests.spritzer_gauntlet?.status === 'completed') {
+    questHtml = `
+      <div class="toast-banner teal" style="margin:0;">
+        <strong>SLICE COMPLETE!</strong><br/>
+        You survived the Spritzer Gauntlet and reached the Escalator Landing.
+      </div>
+    `;
+  } else if (activeQuestStates.length > 0) {
+    questHtml = activeQuestStates
+      .map((qs) => {
+        const def = content.quests[qs.questId];
+        if (!def) return '';
+        const bossReady =
+          Boolean(def.bossMonsterId) &&
+          qs.progress >= def.targetProgress &&
+          !qs.bossDefeated;
+        return `
+          <div style="margin-bottom:6px;">
+            <div><strong>${escapeHtml(def.name)}</strong></div>
+            <div>Progress: <strong>${qs.progress}/${def.targetProgress}</strong></div>
+            ${
+              bossReady
+                ? `<div class="tag boss" style="margin-top:4px;">BOSS READY IN ZONE!</div>`
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+  } else {
+    questHtml = `
+      <div><em>No active quest.</em><br/>Visit the <strong>[Info Desk]</strong> tab for your next mall assignment!</div>
+    `;
+  }
+
+  // Recent Drops section
+  const recentDrops = state.log
+    .filter((entry) => entry.kind === 'loot')
+    .slice(-5)
+    .reverse();
+
+  const dropsHtml =
+    recentDrops.length > 0
+      ? `<ul class="pa-log-list">${recentDrops
+          .map((d) => `<li class="log-loot">&bull; ${escapeHtml(d.message)}</li>`)
+          .join('')}</ul>`
+      : `<div><small>No loot yet. Go shake down a pigeon.</small></div>`;
+
+  // Active Buffs section
+  const buffsHtml =
+    state.buffs.length > 0
+      ? state.buffs
+          .map((b) => {
+            const mods = formatModifiersSummary(b.modifiers).join(', ');
+            return `
+              <div class="buff-row" title="${escapeHtml(mods || b.description)}">
+                <span>${escapeHtml(b.name)}</span>
+                <span>${b.remainingMinutes}m</span>
+              </div>
+            `;
+          })
+          .join('')
+      : `<div><small>No active buffs.</small></div>`;
+
+  // Mall PA Log (latest 20 entries, newest on top)
+  const paEntries = state.log.slice(-20).reverse();
+  const paHtml =
+    paEntries.length > 0
+      ? `<ul class="pa-log-list">${paEntries
+          .map(
+            (e) =>
+              `<li class="log-${e.kind}">[D${e.day}] ${escapeHtml(e.message)}</li>`,
+          )
+          .join('')}</ul>`
+      : `<div><small>Smooth jazz plays softly...</small></div>`;
+
+  return `
+    <aside class="pane pane-right" aria-label="Mall PA and Log">
+      <div class="pane-heading">
+        <span>Mall PA &amp; Log</span>
+        <span>97.7 FM</span>
+      </div>
+
+      <div class="right-section">
+        <div class="section-subhead" style="margin-top:0;">Active Quest</div>
+        ${questHtml}
+      </div>
+
+      <div class="right-section">
+        <div class="section-subhead" style="margin-top:0;">Active Buffs</div>
+        ${buffsHtml}
+      </div>
+
+      <div class="right-section">
+        <div class="section-subhead" style="margin-top:0;">Recent Drops</div>
+        ${dropsHtml}
+      </div>
+
+      <div class="right-section">
+        <div class="section-subhead" style="margin-top:0;">PA Announcements</div>
+        ${paHtml}
+      </div>
+
+      <div class="right-section">
+        <button
+          class="btn-yellow"
+          style="width:100%;"
+          data-action="rollover"
+          title="Resets Minutes to 40, clears Stomach/Liver/Jitters & 86'd, restores full HP/MP"
+        >
+          [Dev: Next Day &gt;&gt;]
+        </button>
+      </div>
+    </aside>
+  `;
+}

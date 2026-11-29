@@ -35,10 +35,25 @@
   - `tests/simulation.test.ts` — Headless end-to-end multi-day simulation across 3 seeds × 3 classes (9 full runs) playing from Level 1 through completing **Survive the Spritzer Gauntlet** using only engine APIs.
 - **Verification:** `npm test` (7 files, 33/33 tests passing) and `npm run build` pass cleanly.
 
+### Milestone 3: Playable 3-Pane UI, Hand-Drawn Wobbly-Ink SVG Art & Keyboard Controls
+- **SVG Art Pipeline (`src/ui/art/`):**
+  - `svgDefs.ts` — Shared global `<filter id="wobbly-ink">` using exact GDD Section 9 parameters (`fractalNoise`, `baseFrequency="0.03"`, `numOctaves="2"`, `scale="2.2"`) and exact 1997 mall palette constants.
+  - `heroSvg.ts` — Modular stick-figure paper-doll Hero SVG (`#layer-body`, `#layer-pants`, `#layer-shirt`, `#layer-hat`, `#layer-offhand`, `#layer-weapon`) that visibly updates for every equippable item across all 5 visible slots, plus class expressions and Beaten Up / 86'd face states.
+  - `monstersSvg.ts` — Distinct hand-drawn SVG doodles for all 10 Vertical Slice monsters (including **The Sample Cartel Don** boss), the **Feral Mall Pigeon** companion doodle, and 3 **Mall Directory** zone icons.
+- **3-Pane Receipt-Paper UI (`src/ui/`):**
+  - `styles.css` — 1997 thermal receipt-paper ruled background, exact GDD palette (`#1a1a1a`, `#fdfbf7`, `#00bfa5`, `#ff2e93`, `#ffd600`), 3-pane desktop grid stacking cleanly vertically on phone width (`<= 960px` / `<= 560px`) with zero horizontal scroll and `>= 40px` tap targets.
+  - `renderCreation.ts` — Title / character creation screen with shopper name input and 3 interactive class cards with live hero SVG previews and blurbs.
+  - `renderSidebar.ts` — Left status sidebar with live paper-doll Hero SVG, level/class, Day, Minutes/Quarters, HP/MP/XP bars, Guts/Edge/Hustle, Stomach/Liver/Jitters meters, 86'd alert, Feral Mall Pigeon card, and New Run confirmation.
+  - `renderCenter.ts` — Center viewport with `[Directory] [Inventory] [Craft] [Info Desk] [Kiosk Shop]` tabs, "You Are Here" mall directory cards, Hero vs Monster combat arena with status chips & inline combat item tray, Non-Combat choice panel, Win / Beaten Up / Escaped / 86'd resolution screens, 8-slot gear equip/unequip, consumables with inline Overdrink warning confirmation, Tier 1/2 crafting have/need & skill locks, Info Desk quests & slice completion banner, and Concourse Kiosk Shop.
+  - `renderRightPane.ts` — Right pane with Active Quest tracker, Active Buffs (`Xm`), Recent Drops, Mall PA log tape, and `[Dev: Next Day >>]` rollover button.
+  - `storage.ts` & `app.ts` — Automatic `localStorage` save/load, full click & keyboard controls (`1` Attack, `2`–`3` Skills, `4` Item tray, `5` Run Away, `Space` Adventure Again).
+- **Tests Added:**
+  - `tests/ui_art.test.ts` — Verifies exact `#wobbly-ink` filter spec, unique SVG geometry per monster and zone, paper-doll SVG updates for every visible equipment item, and clean rendering across creation, sidebars, all tabs, combat, non-combat, and 86'd states.
+- **Verification:** `src/engine/` remains 100% DOM-free. `npm test` (8 files, 37/37 tests passing) and `npm run build` (`tsc --noEmit && vite build`) pass cleanly.
+
 ## Remaining
 
-- **Milestone 3:** Build `src/ui/` 3-pane layout, mobile stacking, keyboard controls (`1`–`5`, `Space`), `localStorage` persistence, "Simulate Rollover" button, wobbly-ink SVG paper-doll hero, and procedural SVG doodles for all monsters.
-- **Milestone 4:** End-to-end playthrough verification in the full app, final balance tuning, bug fixes, and polish.
+- **Milestone 4:** End-to-end verification across full app flows, any final bug fixes or balance polish.
 
 ## Known Bugs
 
