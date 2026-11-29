@@ -96,6 +96,8 @@ export interface ActiveCombat {
   playerWonInitiative: boolean;
   enemy: CombatEnemyState;
   log: string[];
+  /** True when this fight is the player's first encounter with this monster. */
+  isNewMonster?: boolean;
 }
 
 export interface ActiveNonCombat {

@@ -11,6 +11,7 @@ import {
   getDerivedStats,
   getEffectiveMonsterAttack,
   getEffectiveMonsterDefense,
+  getMonsterPracticalHint,
   getOrganCaps,
   isCriticallyLowHp,
   listRecipesWithStatus,
@@ -151,6 +152,21 @@ function renderCombatView(props: CenterViewProps): string {
     })
     .join('');
 
+  const newMonsterBannerHtml =
+    combat.isNewMonster && monsterDef
+      ? `
+        <div class="new-monster-banner" data-new-monster="${monsterDef.id}">
+          <div class="new-monster-banner-head">
+            <span class="tag boss">NEW!</span>
+            <strong>${escapeHtml(monsterDef.name)}</strong>
+            <span class="tag el-${monsterDef.element}">${formatElementLabel(monsterDef.element)}</span>
+          </div>
+          <p class="new-monster-desc">${escapeHtml(monsterDef.description)}</p>
+          <p class="new-monster-hint"><strong>Tip:</strong> ${escapeHtml(getMonsterPracticalHint(monsterDef))}</p>
+        </div>
+      `
+      : '';
+
   return `
     <div class="combat-header">
       <span>${escapeHtml(zone?.name ?? combat.zoneId)} &mdash; Round ${combat.round}</span>
@@ -159,6 +175,7 @@ function renderCombatView(props: CenterViewProps): string {
         <span class="tag el-${enemy.element}">${formatElementLabel(enemy.element)}</span>
       </span>
     </div>
+    ${newMonsterBannerHtml}
 
     <div class="combat-stage">
       <div class="combatant-box">
@@ -837,6 +854,141 @@ function renderCraftTab(props: CenterViewProps): string {
   `;
 }
 
+export function renderNewMonsterCardBody(
+  monsterId: string,
+  content: ContentRegistry,
+): string {
+  const m = content.monsters[monsterId];
+  if (!m) return '';
+  const zoneName = content.zones[m.zoneId]?.name ?? m.zoneId;
+  return `
+    <div class="new-monster-card">
+      <div class="new-monster-card-header">
+        <span class="new-stamp">NEW!</span>
+        <div>
+          <h2 style="margin:0 0 4px;">${escapeHtml(m.name)}</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+            <span class="tag">${escapeHtml(zoneName)}</span>
+            ${m.isBoss ? '<span class="tag boss">ZONE BOSS</span>' : `<span class="tag">Lvl ${m.level}</span>`}
+            <span class="tag el-${m.element}">${formatElementLabel(m.element)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="new-monster-art">
+        ${renderMonsterSvg(m.visualKey ?? 'pigeon', m.name, m.isBoss ? 148 : 124, m.isBoss)}
+      </div>
+      <p class="new-monster-card-desc">${escapeHtml(m.description)}</p>
+      <div class="new-monster-card-hint">
+        <strong>Field Note:</strong> ${escapeHtml(getMonsterPracticalHint(m))}
+      </div>
+    </div>
+  `;
+}
+
+function renderBestiarySection(state: GameState, content: ContentRegistry): string {
+  const zones = Object.values(content.zones).sort((a, b) => a.level - b.level);
+  const allMonsterIds: string[] = [];
+  for (const z of zones) {
+    for (const id of z.monsterIds) {
+      if (!allMonsterIds.includes(id)) allMonsterIds.push(id);
+    }
+    if (z.bossMonsterId && !allMonsterIds.includes(z.bossMonsterId)) {
+      allMonsterIds.push(z.bossMonsterId);
+    }
+  }
+
+  const seenCount = allMonsterIds.filter((id) => state.seenMonsterIds.includes(id)).length;
+  const totalDefeated = Object.values(state.defeatedCounts).reduce((sum, n) => sum + n, 0);
+
+  const cardsHtml = allMonsterIds
+    .map((monsterId) => {
+      const m = content.monsters[monsterId];
+      if (!m) return '';
+      const zoneName = content.zones[m.zoneId]?.name ?? m.zoneId;
+      const isSeen = state.seenMonsterIds.includes(monsterId);
+      if (!isSeen) {
+        return `
+          <div class="bestiary-card unseen">
+            <div class="bestiary-silhouette" aria-hidden="true">?</div>
+            <div class="bestiary-info">
+              <div class="item-row-name">
+                ???
+                ${m.isBoss ? '<span class="tag boss">BOSS</span>' : ''}
+                <span class="tag">${escapeHtml(zoneName)}</span>
+              </div>
+              <p class="item-row-desc">
+                <em>Unrecorded entity. Encounter in ${escapeHtml(zoneName)} to file this sighting.</em>
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      const defeated = state.defeatedCounts[monsterId] ?? 0;
+      return `
+        <div class="bestiary-card">
+          <div class="bestiary-doodle">
+            ${renderMonsterSvg(m.visualKey ?? 'pigeon', m.name, 74, m.isBoss)}
+          </div>
+          <div class="bestiary-info">
+            <div class="item-row-name">
+              ${escapeHtml(m.name)}
+              ${m.isBoss ? '<span class="tag boss">BOSS</span>' : ''}
+              <span class="tag el-${m.element}">${formatElementLabel(m.element)}</span>
+              <span class="tag">${escapeHtml(zoneName)}</span>
+              <span class="tag teal">Defeated: ${defeated}</span>
+            </div>
+            <p class="item-row-desc">${escapeHtml(m.description)}</p>
+            <p class="bestiary-hint"><strong>Tip:</strong> ${escapeHtml(getMonsterPracticalHint(m))}</p>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="section-subhead" style="margin-top:16px;">
+      Mall Directory of Horrors (Bestiary &mdash; ${seenCount}/${allMonsterIds.length} Seen &bull; ${totalDefeated} Defeated)
+    </div>
+    <div class="bestiary-grid">${cardsHtml}</div>
+  `;
+}
+
+function renderCaseFileSection(state: GameState, content: ContentRegistry): string {
+  const totalClues = Object.values(content.quests).filter((q) => Boolean(q.clue)).length;
+  if (state.caseFileEntries.length === 0) {
+    return `
+      <div class="section-subhead" style="margin-top:16px;">
+        Case File &mdash; Mystery of the Wisher (0/${totalClues} Clues)
+      </div>
+      <p style="margin:0; font-size:12.5px;">
+        <em>No clues filed yet. Complete Information Desk quests to piece together who locked the mall.</em>
+      </p>
+    `;
+  }
+
+  const rows = state.caseFileEntries
+    .map(
+      (entry) => `
+        <div class="case-file-card">
+          <div class="item-row-name">
+            ${escapeHtml(entry.title)}
+            <span class="tag teal">Day ${entry.discoveredDay}</span>
+          </div>
+          <p class="item-row-desc">${escapeHtml(entry.clue)}</p>
+        </div>
+      `,
+    )
+    .join('');
+
+  return `
+    <div class="section-subhead" style="margin-top:16px;">
+      Case File &mdash; Mystery of the Wisher (${state.caseFileEntries.length}/${totalClues} Clues)
+    </div>
+    <div class="item-list">${rows}</div>
+  `;
+}
+
 function renderInfoDeskTab(props: CenterViewProps): string {
   const { state, content } = props;
   const quests = Object.values(content.quests);
@@ -897,6 +1049,8 @@ function renderInfoDeskTab(props: CenterViewProps): string {
       "Welcome to Anchor Store. No, the escalators aren't working. Yes, it is still October 17, 1997. Here's your paperwork."
     </p>
     <div class="item-list">${questCards}</div>
+    ${renderCaseFileSection(state, content)}
+    ${renderBestiarySection(state, content)}
   `;
 }
 

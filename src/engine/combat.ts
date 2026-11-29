@@ -176,6 +176,47 @@ export interface VictoryRewards {
 export interface CombatStepResult {
   outcome: CombatOutcome;
   rewards?: VictoryRewards;
+  monsterId?: string;
+  isNewMonster?: boolean;
+  completedQuestIds?: string[];
+}
+
+function formatElementTitle(el: Element): string {
+  switch (el) {
+    case 'grease':
+      return 'Grease';
+    case 'ac':
+      return 'A/C';
+    case 'static':
+      return 'Static';
+    case 'perfume':
+      return 'Perfume';
+    case 'cringe':
+      return 'Cringe';
+    default:
+      return 'Neutral';
+  }
+}
+
+/**
+ * Generates a practical combat hint directly from monster stats and the 5-element wheel.
+ */
+export function getMonsterPracticalHint(monster: MonsterDef): string {
+  if (monster.element === 'neutral') {
+    return monster.isBoss
+      ? 'Zone Boss with no elemental weakness — pack healing and steady skills.'
+      : 'No elemental weakness or resistance. Great target for basic attacks and Level 1 skills.';
+  }
+  const elName = formatElementTitle(monster.element);
+  const weakNames = ELEMENT_WEAKNESSES[monster.element].map(formatElementTitle).join(' & ');
+  const tactic = monster.isBoss
+    ? `Zone Boss — pack ${elName} Resistance and healing.`
+    : monster.attack >= 20
+      ? `Hits hard — equip ${elName} Resistance.`
+      : monster.defense >= 10
+        ? 'High defense — skills or weakness attacks cut right through.'
+        : `Avoid attacking with ${elName}.`;
+  return `Weak to ${weakNames} (2x dmg); resists ${elName} to 1. ${tactic}`;
 }
 
 function executeMonsterAttack(
@@ -342,12 +383,17 @@ function finalizeVictory(
     messages.push(compRes.message);
   }
 
+  // Defeated count for Bestiary (Mall Directory of Horrors)
+  state.defeatedCounts[monster.id] = (state.defeatedCounts[monster.id] ?? 0) + 1;
+
   // Quest progress
+  const completedQuestIds: string[] = [];
   const zone = content.zones[zoneId];
   if (zone?.questId) {
     const quest = content.quests[zone.questId];
     const qState = state.quests[zone.questId];
     if (quest && qState && qState.status === 'active') {
+      const wasActive = qState.status === 'active';
       const isQuestBoss = quest.bossMonsterId === monster.id;
       const qMsgs = advanceQuestProgress(
         state,
@@ -357,6 +403,9 @@ function finalizeVictory(
         isQuestBoss,
       );
       messages.push(...qMsgs);
+      if (wasActive && state.quests[zone.questId]?.status === 'completed') {
+        completedQuestIds.push(quest.id);
+      }
     }
   }
 
@@ -372,6 +421,8 @@ function finalizeVictory(
 
   return {
     outcome: 'victory',
+    monsterId: monster.id,
+    completedQuestIds,
     rewards: {
       quarters,
       droppedItemIds,
@@ -429,22 +480,36 @@ export function startCombat(
       : `${monster.name} catches you off guard!`,
   ];
 
+  const isNewMonster = !state.seenMonsterIds.includes(monster.id);
+  if (isNewMonster) {
+    state.seenMonsterIds.push(monster.id);
+  }
+
   state.activeCombat = {
     zoneId,
     round: 1,
     playerWonInitiative,
     enemy,
     log: [...messages],
+    isNewMonster,
   };
 
-  let stepResult: CombatStepResult = { outcome: 'ongoing' };
+  let stepResult: CombatStepResult = {
+    outcome: 'ongoing',
+    monsterId: monster.id,
+    isNewMonster,
+  };
 
   if (!playerWonInitiative) {
     const opening = executeMonsterAttack(state, enemy, monster, content, rng);
     messages.push(...opening.messages);
     state.activeCombat.log.push(...opening.messages);
     if (opening.playerDefeated) {
-      stepResult = finalizeDefeat(state, enemy, messages);
+      stepResult = {
+        ...finalizeDefeat(state, enemy, messages),
+        monsterId: monster.id,
+        isNewMonster,
+      };
     }
   }
 

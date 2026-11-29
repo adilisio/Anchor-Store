@@ -1002,9 +1002,138 @@ button.btn-small {
   }
 }
 
+/* NEW-Monster Inline Banner, Case File & Bestiary (Mall Directory of Horrors) */
+.new-monster-banner {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: rgba(255, 214, 0, 0.25);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--magenta);
+}
+
+.new-monster-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.new-monster-desc,
+.new-monster-hint {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+}
+
+.new-monster-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.new-stamp {
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--magenta);
+  color: #fff;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 1px;
+  border: 2.5px solid var(--ink);
+  transform: rotate(-6deg);
+  flex-shrink: 0;
+}
+
+.new-monster-art {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  margin: 8px 0;
+  background: var(--paper-alt);
+  border: 2px dashed var(--ink);
+}
+
+.new-monster-card-desc {
+  margin: 8px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.new-monster-card-hint {
+  padding: 8px 10px;
+  background: rgba(0, 191, 165, 0.14);
+  border: 2px solid var(--ink);
+  font-size: 12.5px;
+}
+
+.case-file-card {
+  padding: 10px 12px;
+  background: rgba(255, 214, 0, 0.16);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.bestiary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.bestiary-card {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.bestiary-card.unseen {
+  border-style: dashed;
+  background: var(--paper-alt);
+  opacity: 0.8;
+}
+
+.bestiary-doodle,
+.bestiary-silhouette {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  background: var(--paper-alt);
+}
+
+.bestiary-silhouette {
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--ink);
+  border-style: dashed;
+}
+
+.bestiary-hint {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
 @media (max-width: 560px) {
   .app-shell {
     padding: 6px;
+  }
+
+  .bestiary-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .bestiary-doodle,
+  .bestiary-silhouette {
+    width: 64px;
+    height: 64px;
   }
 
   .zone-card {
