@@ -291,24 +291,25 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
       bossDefeated: false,
     };
 
-    // Missing Rewind Override Tape -> engine reliably surfaces a Video Rental non-combat to earn it!
+    // Missing 3 Rewind Override Tapes -> engine reliably surfaces Video Rental non-combats to earn all 3!
     const prepBefore = checkBossRequirement(state, CONTENT.quests.rewind_cursed_tape, CONTENT);
     expect(prepBefore.met).toBe(false);
     expect(prepBefore.missingItemId).toBe('rewind_override_key');
+    expect(prepBefore.itemProgress).toEqual({ itemId: 'rewind_override_key', have: 0, need: 3 });
 
-    const ncAdv = startAdventure(state, 'video_rental', CONTENT);
-    expect(ncAdv.ok).toBe(true);
-    expect(ncAdv.data?.kind).toBe('noncombat');
+    for (let i = 0; i < 3; i++) {
+      const ncAdv = startAdventure(state, 'video_rental', CONTENT);
+      expect(ncAdv.ok).toBe(true);
+      expect(ncAdv.data?.kind).toBe('noncombat');
+      const nc = CONTENT.nonCombats[state.activeNonCombat!.nonCombatId];
+      const keyChoice = nc.choices.find(
+        (c) => c.success.items?.some((it) => it.itemId === 'rewind_override_key'),
+      )!;
+      expect(resolveNonCombatChoice(state, keyChoice.id, CONTENT).ok).toBe(true);
+    }
+    expect(state.inventory.rewind_override_key).toBe(3);
 
-    // Pick the choice that grants rewind_override_key
-    const nc = CONTENT.nonCombats[state.activeNonCombat!.nonCombatId];
-    const keyChoice = nc.choices.find(
-      (c) => c.success.items?.some((it) => it.itemId === 'rewind_override_key'),
-    )!;
-    expect(resolveNonCombatChoice(state, keyChoice.id, CONTENT).ok).toBe(true);
-    expect(state.inventory.rewind_override_key).toBeGreaterThanOrEqual(1);
-
-    // Equip +3 Static Res (RadioShack Headset) -> now both key + Static Res >= 2 are met!
+    // Equip +3 Static Res (RadioShack Headset) -> now both 3 keys + Static Res >= 2 are met!
     addItem(state, 'radioshack_headset', 1);
     equipItem(state, 'radioshack_headset', CONTENT);
     expect(checkBossRequirement(state, CONTENT.quests.rewind_cursed_tape, CONTENT).met).toBe(true);

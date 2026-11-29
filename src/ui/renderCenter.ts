@@ -525,7 +525,17 @@ function renderDirectoryTab(props: CenterViewProps): string {
         if (prep.met) {
           statusNote = `<span class="tag boss">BOSS WAITING: ${escapeHtml(content.monsters[quest.bossMonsterId]?.name ?? 'Boss')}</span>`;
         } else {
-          statusNote = `<span class="tag el-perfume">BOSS PREP: ${escapeHtml(prep.hint ?? 'Check Info Desk')}</span>`;
+          const parts: string[] = [];
+          if (prep.itemProgress && prep.itemProgress.have < prep.itemProgress.need) {
+            const kName = content.items[prep.itemProgress.itemId]?.name ?? prep.itemProgress.itemId;
+            parts.push(`${kName} ${prep.itemProgress.have}/${prep.itemProgress.need}`);
+          }
+          if (prep.missingResistance) {
+            parts.push(
+              `${formatElementLabel(prep.missingResistance.element)} Res ${prep.missingResistance.have}/${prep.missingResistance.need}`,
+            );
+          }
+          statusNote = `<span class="tag el-perfume">STEP 2 PREP: ${escapeHtml(parts.join(' • ') || (prep.hint ?? 'Check Info Desk'))}</span>`;
         }
       } else if (qState?.status === 'active' && quest) {
         statusNote = `<span class="tag teal">Quest: ${qState.progress}/${quest.targetProgress}</span>`;

@@ -176,7 +176,7 @@ export const RECIPES: Record<string, RecipeDef> = {
     ],
     requiredSkillId: 'food_court_clearance',
     description:
-      'Security Tier 3 specialty: flash-press a Breakroom Burrito with Basement Freon Frost for 10–13 Minutes, +35 HP, +5 Guts, +3 A/C & Static Res.',
+      'Security Tier 3 specialty: flash-press a Breakroom Burrito with Basement Freon Frost for 8–10 Minutes, +35 HP, +5 Guts, +3 A/C & Static Res.',
   },
   recipe_backroom_long_island: {
     id: 'recipe_backroom_long_island',
@@ -191,7 +191,7 @@ export const RECIPES: Record<string, RecipeDef> = {
     ],
     requiredSkillId: 'dumpster_mixology',
     description:
-      'Hustler Tier 3 specialty: steep a Neon Arcade Slush Cooler with a Superheated Arcade Token for 11–14 Minutes, +5 Hustle, +15% Crit & +25% Quarters.',
+      'Hustler Tier 3 specialty: steep a Neon Arcade Slush Cooler with a Superheated Arcade Token for 9–10 Minutes, +5 Hustle, +15% Crit & +25% Quarters.',
   },
   recipe_overclocked_surge_elixir: {
     id: 'recipe_overclocked_surge_elixir',
@@ -206,6 +206,6 @@ export const RECIPES: Record<string, RecipeDef> = {
     ],
     requiredSkillId: 'caffeinated_alchemy',
     description:
-      'Goth Tier 3 specialty: ionize a Jolt Cola Tallboy with a 9-Volt Static Cell for 10–12 Minutes, +35 MP, +5 Edge, +40% Spell Dmg & +3 Static Res.',
+      'Goth Tier 3 specialty: ionize a Jolt Cola Tallboy with a 9-Volt Static Cell for 8–9 Minutes, +35 MP, +5 Edge, +40% Spell Dmg & +3 Static Res.',
   },
 };

@@ -35,7 +35,7 @@ export type EquipableItemSlot =
   | 'pants'
   | 'accessory';
 
-export type WeaponKind = 'melee' | 'ranged';
+export type WeaponKind = 'melee' | 'ranged' | 'occult';
 
 export type ItemCategory =
   | 'equipment'
@@ -309,6 +309,8 @@ export interface CompanionDef {
 export interface BossRequirement {
   /** Quest key item required in inventory before the boss spawns (never consumed on loss; re-earnable via zone non-combats). */
   requiredItemId?: string;
+  /** Number of quest key items required (defaults to 1, e.g. 3 pieces). */
+  requiredItemCount?: number;
   /** Minimum elemental resistance needed to survive entering the boss lair. */
   minResistance?: {
     element: MallElement;

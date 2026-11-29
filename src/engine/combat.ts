@@ -216,10 +216,11 @@ function executeMonsterAttack(
     return { messages, playerDefeated: false };
   }
 
-  const rawDmg = Math.max(
-    1,
-    Math.round(effAtk - Math.floor(derived.effectiveStats.guts * 0.5) - derived.armor),
-  );
+  const mitigated =
+    effAtk -
+    Math.floor(derived.effectiveStats.guts * 0.4) -
+    Math.floor(derived.armor * 0.6);
+  const rawDmg = Math.max(Math.ceil(effAtk * 0.5), Math.round(mitigated));
   let finalDmg = rawDmg;
   if (enemy.element !== 'neutral') {
     const res = derived.resistances[enemy.element] ?? 0;
@@ -488,7 +489,9 @@ export function performCombatAction(
     const attackStat =
       derived.weaponKind === 'ranged'
         ? derived.effectiveStats.hustle
-        : derived.effectiveStats.guts;
+        : derived.weaponKind === 'occult'
+          ? derived.effectiveStats.edge
+          : derived.effectiveStats.guts;
     const effDef = getEffectiveMonsterDefense(enemy);
     const isCrit = rng.chance(derived.critChance);
     const hitChance = calcPhysicalHitChance(attackStat, effDef);

@@ -87,7 +87,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 3,
     equipment: {
       slot: 'weapon',
-      weaponKind: 'melee',
+      weaponKind: 'occult',
       weaponPower: 12,
       weaponElement: 'cringe',
       visualKey: 'wallet_chain',
@@ -137,7 +137,7 @@ export const ITEMS: Record<string, ItemDef> = {
     sellPrice: 6,
     equipment: {
       slot: 'weapon',
-      weaponKind: 'melee',
+      weaponKind: 'occult',
       weaponPower: 18,
       weaponElement: 'cringe',
       visualKey: 'wallet_chain',
@@ -471,8 +471,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'stomach',
       size: 1,
-      minutesMin: 2,
-      minutesMax: 3,
+      minutesMin: 1,
+      minutesMax: 1,
       healHp: 8,
     },
   },
@@ -502,8 +502,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'stomach',
       size: 2,
-      minutesMin: 5,
-      minutesMax: 6,
+      minutesMin: 3,
+      minutesMax: 4,
       healHp: 14,
       buff: {
         id: 'combo_satisfied',
@@ -554,8 +554,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'liver',
       size: 1,
-      minutesMin: 2,
-      minutesMax: 3,
+      minutesMin: 1,
+      minutesMax: 2,
     },
   },
   warm_dumpster_malt: {
@@ -583,8 +583,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'liver',
       size: 2,
-      minutesMin: 5,
-      minutesMax: 7,
+      minutesMin: 3,
+      minutesMax: 4,
       buff: {
         id: 'punch_swagger',
         name: 'Liquid Swagger',
@@ -630,8 +630,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'jitters',
       size: 1,
-      minutesMin: 2,
-      minutesMax: 3,
+      minutesMin: 1,
+      minutesMax: 1,
       healMp: 8,
       buff: {
         id: 'espresso_twitch',
@@ -668,8 +668,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'jitters',
       size: 2,
-      minutesMin: 5,
-      minutesMax: 6,
+      minutesMin: 3,
+      minutesMax: 4,
       healMp: 14,
       buff: {
         id: 'brain_freeze_focus',
@@ -850,14 +850,14 @@ export const ITEMS: Record<string, ItemDef> = {
     name: 'CRT Degaussing Wand',
     category: 'equipment',
     description:
-      'A humming magnetic coil stolen from the Electronics repair bench. Warps arcade monitors and blasts A/C ghosts with pure Static.',
+      'A humming magnetic coil stolen from the Electronics repair bench. Supercharges Goth spells while delivering reliable non-elemental bashes.',
     buyPrice: 58,
     sellPrice: 24,
     equipment: {
       slot: 'weapon',
-      weaponKind: 'melee',
+      weaponKind: 'occult',
       weaponPower: 30,
-      weaponElement: 'static',
+      weaponElement: 'neutral',
       visualKey: 'degaussing_wand',
       modifiers: { edge: 4, spellDamage: 5 },
     },
@@ -867,14 +867,14 @@ export const ITEMS: Record<string, ItemDef> = {
     name: 'Overclocked Laser-Tag Phaser',
     category: 'equipment',
     description:
-      'Illegally rewired with four extra AA batteries so the neon vest sensor screams on contact. Weaponized 1997 Cringe.',
+      'Illegally rewired with a pressurized Drakkar Noir mist nozzle strapped under the barrel—2x Perfume damage against Cringe arcade tryhards.',
     buyPrice: 60,
     sellPrice: 24,
     equipment: {
       slot: 'weapon',
       weaponKind: 'ranged',
       weaponPower: 30,
-      weaponElement: 'cringe',
+      weaponElement: 'perfume',
       visualKey: 'laser_phaser',
       modifiers: { hustle: 4, critChance: 8 },
     },
@@ -1104,8 +1104,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'stomach',
       size: 2,
-      minutesMin: 4,
-      minutesMax: 5,
+      minutesMin: 3,
+      minutesMax: 4,
       healHp: 20,
       buff: {
         id: 'burrito_grounding',
@@ -1126,8 +1126,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'stomach',
       size: 3,
-      minutesMin: 10,
-      minutesMax: 13,
+      minutesMin: 8,
+      minutesMax: 10,
       healHp: 35,
       buff: {
         id: 'triple_melt_fortress',
@@ -1152,8 +1152,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'liver',
       size: 2,
-      minutesMin: 4,
-      minutesMax: 6,
+      minutesMin: 3,
+      minutesMax: 4,
       buff: {
         id: 'neon_buzz_dodge',
         name: 'Neon Swagger',
@@ -1173,8 +1173,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'liver',
       size: 3,
-      minutesMin: 11,
-      minutesMax: 14,
+      minutesMin: 9,
+      minutesMax: 10,
       buff: {
         id: 'neon_high_roller',
         name: 'High-Score Hustler',
@@ -1199,8 +1199,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'jitters',
       size: 2,
-      minutesMin: 4,
-      minutesMax: 5,
+      minutesMin: 3,
+      minutesMax: 4,
       healMp: 22,
       buff: {
         id: 'jolt_focus',
@@ -1221,8 +1221,8 @@ export const ITEMS: Record<string, ItemDef> = {
     consumable: {
       track: 'jitters',
       size: 3,
-      minutesMin: 10,
-      minutesMax: 12,
+      minutesMin: 8,
+      minutesMax: 9,
       healMp: 35,
       buff: {
         id: 'overclocked_occult',

@@ -148,6 +148,7 @@ export function canAdventure(
 export interface BossPrepStatus {
   met: boolean;
   missingItemId?: string;
+  itemProgress?: { itemId: string; have: number; need: number };
   missingResistance?: { element: import('../content/types').MallElement; have: number; need: number };
   hint?: string;
 }
@@ -161,8 +162,14 @@ export function checkBossRequirement(
   if (!req) return { met: true };
 
   let missingItemId: string | undefined;
-  if (req.requiredItemId && getItemCount(state, req.requiredItemId) < 1) {
-    missingItemId = req.requiredItemId;
+  let itemProgress: BossPrepStatus['itemProgress'];
+  if (req.requiredItemId) {
+    const need = Math.max(1, req.requiredItemCount ?? 1);
+    const have = getItemCount(state, req.requiredItemId);
+    itemProgress = { itemId: req.requiredItemId, have, need };
+    if (have < need) {
+      missingItemId = req.requiredItemId;
+    }
   }
 
   let missingResistance: BossPrepStatus['missingResistance'];
@@ -182,11 +189,12 @@ export function checkBossRequirement(
     return {
       met: false,
       missingItemId,
+      itemProgress,
       missingResistance,
       hint: req.hint,
     };
   }
-  return { met: true };
+  return { met: true, itemProgress };
 }
 
 export function getNonCombatRate(

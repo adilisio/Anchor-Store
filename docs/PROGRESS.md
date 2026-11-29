@@ -67,6 +67,19 @@
   - Retuned Zones 4–6 quest targets so optimized 3-class simulation bots finish Zones 1–6 in **3 in-game days (~275–281 Minutes)** while preserving snappy Day-1 onboarding and >= 70% fresh Level-1 Wishing Fountain win rates.
 - **Verification:** `npm test` (**9 test files, 47/47 tests passing**) and `npm run build` (`tsc --noEmit && vite build`) pass cleanly.
 
+### Milestone 7: Rebalance Zones 4–6 (Multi-Step Quests, No Difficulty Cliff & Casual Bot)
+- **Multi-Step Zone 4–6 Quests (`src/content/quests.ts`, `src/content/types.ts`, `src/engine/adventure.ts`, `src/ui/`):**
+  - Replaced inflated grind counters (`68 / 82 / 88`) with tight **15 / 18 / 20** objectives (`Rewind the Cursed Tape`, `Beat the High Score`, `Thaw the Thermostat`).
+  - Added multi-step structure displayed in both Directory cards and the Active Quest panel: **Step 1** zone hazards (with `+3` non-combat shortcuts), **Step 2** collect **3 quest pieces** (`requiredItemCount: 3`: 3 Rewind Override Tapes / 3 Golden VIP Tokens / 3 Heated Lockbox Keys) + elemental resistance prep (`+2 Static`, `+2 Cringe`, `+4 A/C`), **Step 3** defeat the zone boss.
+- **Difficulty Curve & Elemental Visibility (`src/engine/combat.ts`, `src/content/monsters.ts`, `src/content/items.ts`):**
+  - Added `'occult'` weaponKind scaling with Edge for Goth class weapons (`cheap_wallet_chain`, `spiked_wallet_chain`, `crt_degaussing_wand`), switched `crt_degaussing_wand` to Neutral and `overclocked_laser_phaser` to Perfume so basic attacks are never self-resisted in Zones 4–6.
+  - Added a `50%` pre-resistance physical mitigation floor (`max(ceil(effAtk * 0.5), effAtk - floor(guts * 0.4) - floor(armor * 0.6))`) so Elemental Resistance always visibly reduces incoming elemental hits (e.g. Basement Santa hits drop from `21.0` dmg at `0 Res` to `6.0` dmg at `+8 A/C Res`).
+  - Added shirt & pants drop chances to Zones 2–4 monsters and boosted Zone 4–6 resistance/weapon drop rates (`18–24%`) so drop-only players gear up naturally.
+  - Retuned Zones 4–6 monster HP/ATK/DEF so bare starter-gear Level 5 Security wins **51.1%** of regular Arcade fights (eliminating the 0/10 cliff) while reasonably geared characters win **91–100%** across Zones 4–6 and fresh Level-1 Wishing Fountain stays **>= 70%** per class.
+- **3-Day Optimal Pacing & Casual Drop-Only Simulation (`tests/simulation.test.ts`):**
+  - Balanced XP/substat pacing and non-GDD filler consumable yields so **Optimal** bots finish Zones 1–6 in **3 days (median 210–216 Minutes)** across all 3 classes (5 seeds each), and **Casual drop-only** bots (no shop purchases, naive drops & consumables, basic attacks + Level 1 skill only) finish all 6 quests in **3–4 days (median 3 days, 208–220 Minutes)** — well under the `<= 10` day target.
+- **Verification:** `npm test` (**9 test files, 53/53 tests passing**) and `npm run build` (`tsc --noEmit && vite build`) pass cleanly.
+
 ## How to Play
 
 1. **Create a Shopper:** Pick a name and choose **Security** (Guts / Tank / Food), **Goth** (Edge / Static & Bleed spells / Buzz), or **Hustler** (Hustle / Ranged Crit, Blind & Loot / Booze). You start with a starter weapon equipped, 2 Band-Aids, a class consumable, 40 Minutes, 20 Quarters, and **Clear the Drain** already active.
@@ -88,7 +101,7 @@
 2. **Exact Cap-Only Overdrink Rule (Milestone 5):** Per Milestone 5 spec, an overdrink (Nightcap of any size) is permitted **only when `current liver === maxLiver`** (e.g., 10/10, or 13/13 after Laminated Fake ID). Overshooting cap while below cap (such as drinking size 3 at 8/10) is rejected. The Liver meter clamps to `maxLiver + 1` (`11/10` or `14/13`) once overdrunk and locks adventuring until rollover.
 3. **Substat-to-Stat Scaling:** Starting characters begin at `6` prime / `4` off-stats (`0` substats). Base stat points scale as `startingBase + floor(sqrt(substats))`, aligning smoothly with `(L - 1)^2 * 10` level thresholds (~3 base stat gain per level).
 4. **Substat Distribution on Monster Kill:** Split 50% to the player's prime stat (rounded up) and 25% to each off-stat.
-5. **Critical Hits & Monster Retaliation:** Player crit chance is `clamp(5 + floor(hustle * 0.5) + critBonus, 0, 95)` for `2x` base damage (always hits). Monster hit chance uses player Hustle as defense (`-20%` when Blinded); raw damage is mitigated by `floor(guts * 0.5) + armor` before elemental resistance.
+5. **Critical Hits, Weapon Scaling & Monster Retaliation:** Player crit chance is `clamp(5 + floor(hustle * 0.5) + critBonus, 0, 95)` for `2x` base damage (always hits). Melee weapons scale with Guts, ranged weapons with Hustle, and occult weapons (wallet chains & CRT wands) with Edge. Monster hit chance uses player Hustle as defense (`-20%` when Blinded); raw damage is mitigated by `floor(guts * 0.4) + floor(armor * 0.6)` with a `50%` pre-resistance floor so Elemental Resistance always makes a clear, visible difference.
 6. **Status Effect Durations & Limits:** `Cited` (-25% monster Atk & Def) and `Spritz & Swipe`'s -15% Def shred last the rest of combat without stacking; `Spritz & Swipe` steals loot once per combat; `Marked` (+50% next attack damage) consumes on the next damaging hit; `Bleed` ticks at end of round before enemy retaliation.
 7. **Companion Weight Curve:** Active companions gain 1 XP per combat victory (`weight = clamp(1 + floor(xp / 2), 1, 20)`).
 8. **Buff Duration Timing:** Buffs count in Minutes (adventures) and tick down by 1 when an adventure concludes; newly granted non-combat buffs start at full duration.

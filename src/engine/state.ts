@@ -152,7 +152,7 @@ export interface DerivedStats {
   effectiveStats: Record<StatName, number>;
   maxHp: number;
   maxMp: number;
-  weaponKind: 'melee' | 'ranged';
+  weaponKind: 'melee' | 'ranged' | 'occult';
   weaponPower: number;
   weaponElement: import('../content/types').Element;
   initiativeBonus: number;

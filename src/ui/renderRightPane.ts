@@ -1,6 +1,6 @@
 import type { ContentRegistry } from '../content/types';
-import type { GameState } from '../engine/index';
-import { escapeHtml, formatModifiersSummary } from './helpers';
+import { checkBossRequirement, type GameState } from '../engine/index';
+import { escapeHtml, formatElementLabel, formatModifiersSummary } from './helpers';
 
 export function renderRightPane(
   state: GameState,
@@ -23,17 +23,37 @@ export function renderRightPane(
       .map((qs) => {
         const def = content.quests[qs.questId];
         if (!def) return '';
+        const prep = checkBossRequirement(state, def, content);
         const bossReady =
           Boolean(def.bossMonsterId) &&
           qs.progress >= def.targetProgress &&
-          !qs.bossDefeated;
+          !qs.bossDefeated &&
+          prep.met;
+        const prepLines: string[] = [];
+        if (def.bossRequirement) {
+          if (prep.itemProgress) {
+            const kName = content.items[prep.itemProgress.itemId]?.name ?? prep.itemProgress.itemId;
+            prepLines.push(`${kName}: ${prep.itemProgress.have}/${prep.itemProgress.need}`);
+          }
+          if (def.bossRequirement.minResistance) {
+            const el = def.bossRequirement.minResistance.element;
+            const need = def.bossRequirement.minResistance.amount;
+            const have = prep.missingResistance ? prep.missingResistance.have : need;
+            prepLines.push(`${formatElementLabel(el)} Res: ${Math.min(have, need)}/${need}`);
+          }
+        }
         return `
           <div style="margin-bottom:6px;">
             <div><strong>${escapeHtml(def.name)}</strong></div>
-            <div>Progress: <strong>${qs.progress}/${def.targetProgress}</strong></div>
+            <div>Step 1 (Hazards): <strong>${qs.progress}/${def.targetProgress}</strong></div>
+            ${
+              prepLines.length > 0
+                ? `<div><small>Step 2 (Prep): ${escapeHtml(prepLines.join(' • '))}</small></div>`
+                : ''
+            }
             ${
               bossReady
-                ? `<div class="tag boss" style="margin-top:4px;">BOSS READY IN ZONE!</div>`
+                ? `<div class="tag boss" style="margin-top:4px;">STEP 3: BOSS READY IN ZONE!</div>`
                 : ''
             }
           </div>

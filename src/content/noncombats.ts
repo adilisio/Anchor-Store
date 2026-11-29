@@ -294,13 +294,13 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
         success: {
           description:
             'Your deadpan perfectionism hypnotizes two Fragrance Clerks into inspecting the display table while you slip calmly past the counter.',
-          substats: { edge: 12 },
+          substats: { guts: 1, edge: 1, hustle: 1 },
           questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
         },
         failure: {
           description:
             'Your fold creases are slightly asymmetrical, drawing suspicious glares, though you still edge closer to the escalator.',
-          substats: { edge: 6 },
+          substats: { edge: 1 },
           questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
         },
       },
@@ -340,11 +340,11 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
     choices: [
       {
         id: 'rewind_bin_tapes',
-        label: 'Rewind a stack of returned tapes (Hustle check: 12)',
+        label: 'Rewind a stack of returned tapes (Hustle check: 12 — Override Tape + 1 Progress)',
         statCheck: { stat: 'hustle', difficulty: 12 },
         success: {
           description:
-            'You feed six cassettes through the red sports-car rewinder in record time, pacifying the restless static in the aisles and recovering a Rewind Override Tape.',
+            'You feed six cassettes through the red sports-car rewinder in record time, pacifying the aisle (+1 progress) and recovering a Rewind Override Tape.',
           quarters: 22,
           items: [
             { itemId: 'magnetic_tape_spool', quantity: 1 },
@@ -354,30 +354,30 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
         },
         failure: {
           description:
-            'One cassette jams halfway and spits out three feet of tape, though you still pull a Rewind Override Tape from the bin.',
+            'One cassette jams halfway and spits out three feet of tape, though you still pull a Rewind Override Tape from the bin (+1 progress).',
           items: [
             { itemId: 'magnetic_tape_spool', quantity: 1 },
             { itemId: 'rewind_override_key', quantity: 1 },
           ],
-          substats: { hustle: 10 },
+          substats: { hustle: 4 },
           questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
         },
       },
       {
         id: 'inspect_crt_monitor',
-        label: 'Tune the buzzing CRT monitor behind the desk (Edge check: 12)',
+        label: 'Tune the buzzing CRT monitor behind the desk (Edge check: 12 — +3 Quest Progress)',
         statCheck: { stat: 'edge', difficulty: 12 },
         success: {
           description:
-            'You slap the side of the Zenith monitor with occult precision. The snow snaps into focus, revealing a hidden stash of 9-Volt Static Cells.',
-          substats: { edge: 16 },
+            'You slap the side of the Zenith monitor with occult precision (+3 progress). The snow snaps into focus, revealing 9-Volt Static Cells.',
+          substats: { guts: 1, edge: 2, hustle: 1 },
           items: [{ itemId: 'static_battery_cell', quantity: 2 }],
-          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 3 },
         },
         failure: {
           description:
             'The monitor zaps your fingertips lightly, leaving your hair standing on end and your Edge slightly sharper.',
-          substats: { edge: 10 },
+          substats: { edge: 2 },
           items: [{ itemId: 'static_battery_cell', quantity: 1 }],
         },
       },
@@ -391,7 +391,7 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
             { itemId: 'microwave_burrito', quantity: 1 },
             { itemId: 'jolt_cola_tallboy', quantity: 1 },
           ],
-          substats: { guts: 8 },
+          substats: { guts: 3 },
         },
       },
     ],
@@ -405,10 +405,10 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
     choices: [
       {
         id: 'fake_zip_code',
-        label: 'Give a convincing fake ZIP code to the automated register',
+        label: 'Give a convincing fake ZIP code to the register (Override Tape + 1 Progress)',
         success: {
           description:
-            'You type "90210" with deadpan authority. The register chimes approvingly, spits out quarters, and ejects a Rewind Override Tape.',
+            'You type "90210" with deadpan authority. The register chimes approvingly (+1 progress), spits out quarters, and ejects a Rewind Override Tape.',
           quarters: 20,
           items: [{ itemId: 'rewind_override_key', quantity: 1 }],
           questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
@@ -428,7 +428,7 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
       },
       {
         id: 'ground_yourself',
-        label: 'Clip an anti-static wrist strap to the counter',
+        label: 'Clip an anti-static wrist strap to the counter (+3 Static Res buff)',
         success: {
           description:
             'A clean blue spark pops off your knuckles, leaving you blissfully insulated against Video Rental static.',
@@ -446,7 +446,7 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
               resistances: { static: 3 },
             },
           },
-          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 2 },
         },
       },
     ],
@@ -515,11 +515,11 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
     choices: [
       {
         id: 'nudge_cabinet',
-        label: 'Give the cabinet a tactical shoulder check (Guts check: 15)',
+        label: 'Give the cabinet a tactical shoulder check (Guts check: 15 — VIP Token + 1 Progress)',
         statCheck: { stat: 'guts', difficulty: 15 },
         success: {
           description:
-            'You bump the cabinet at the exact millisecond the claw closes—without tripping the tilt sensor! Out tumbles a Golden VIP Token and Superheated Arcade Tokens.',
+            'You bump the cabinet at the exact millisecond the claw closes—without tripping the tilt sensor! Out tumbles a Golden VIP Token and Superheated Arcade Tokens (+1 progress).',
           items: [
             { itemId: 'melted_arcade_token', quantity: 2 },
             { itemId: 'vip_arcade_token', quantity: 1 },
@@ -528,30 +528,30 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
         },
         failure: {
           description:
-            'The claw drops the plushie two inches from the chute, yet knocks a gleaming Golden VIP Token straight down the return slot.',
+            'The claw drops the plushie two inches from the chute, yet knocks a gleaming Golden VIP Token straight down the return slot (+1 progress).',
           items: [
             { itemId: 'neon_carpet_lint', quantity: 1 },
             { itemId: 'vip_arcade_token', quantity: 1 },
           ],
-          substats: { guts: 12 },
+          substats: { guts: 4 },
           questProgress: { questId: 'beat_the_high_score', amount: 1 },
         },
       },
       {
         id: 'time_claw_voltage',
-        label: 'Calculate the claw payout voltage cycle (Edge check: 15)',
+        label: 'Calculate the claw payout voltage cycle (Edge check: 15 — +3 Progress)',
         statCheck: { stat: 'edge', difficulty: 15 },
         success: {
           description:
-            'After watching three tries, you crack the exact 1-in-12 grip cycle and yank a Thermos of Sbarro Grease someone left on top straight into your bag.',
-          substats: { edge: 18 },
+            'After watching three tries, you crack the exact 1-in-12 grip cycle (+3 progress) and yank a Thermos of Sbarro Grease straight into your bag.',
+          substats: { guts: 1, edge: 2, hustle: 1 },
           items: [{ itemId: 'grease_grenade', quantity: 1 }],
-          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+          questProgress: { questId: 'beat_the_high_score', amount: 3 },
         },
         failure: {
           description:
             'Your math was off by one cycle, leaving you wiser and slightly more cynical.',
-          substats: { edge: 12 },
+          substats: { edge: 2 },
         },
       },
       {
@@ -575,22 +575,22 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
     choices: [
       {
         id: 'bank_shot_100',
-        label: 'Bank-shot the 100-point pocket (Hustle check: 15)',
+        label: 'Bank-shot the 100-point pocket (Hustle check: 15 — VIP Token + 1 Progress)',
         statCheck: { stat: 'hustle', difficulty: 15 },
         success: {
           description:
-            'Nothing but net! Nine consecutive wooden balls rattle into the 100-point hole, dropping a Golden VIP Token straight from the prize chute.',
+            'Nothing but net! Nine consecutive wooden balls rattle into the 100-point hole (+1 progress), dropping a Golden VIP Token straight from the prize chute.',
           quarters: 30,
           items: [{ itemId: 'vip_arcade_token', quantity: 1 }],
-          substats: { hustle: 16 },
+          substats: { guts: 1, edge: 1, hustle: 2 },
           questProgress: { questId: 'beat_the_high_score', amount: 1 },
         },
         failure: {
           description:
-            'You bounce two balls off the chicken wire, yet the glitching ticket counter still spits out a Golden VIP Token.',
+            'You bounce two balls off the chicken wire, yet the glitching ticket counter still spits out a Golden VIP Token (+1 progress).',
           quarters: 12,
           items: [{ itemId: 'vip_arcade_token', quantity: 1 }],
-          substats: { hustle: 10 },
+          substats: { hustle: 3 },
           questProgress: { questId: 'beat_the_high_score', amount: 1 },
         },
       },
@@ -608,7 +608,7 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
       },
       {
         id: 'absorb_arcade_zone',
-        label: 'Enter the blacklight flow state',
+        label: 'Enter the blacklight flow state (+3 Cringe Res buff)',
         success: {
           description:
             'The chiptune bassline syncs with your heartbeat. Cringe and Static bounce right off your windbreaker.',
@@ -625,7 +625,7 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
               resistances: { cringe: 3 },
             },
           },
-          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+          questProgress: { questId: 'beat_the_high_score', amount: 2 },
         },
       },
     ],
@@ -643,11 +643,11 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
     choices: [
       {
         id: 'pry_frozen_crate',
-        label: 'Pry open a frost-sealed clearance crate (Guts check: 18)',
-        statCheck: { stat: 'guts', difficulty: 18 },
+        label: 'Pry open a frost-sealed clearance crate (Guts check: 17 — Lockbox Key + 1 Progress)',
+        statCheck: { stat: 'guts', difficulty: 17 },
         success: {
           description:
-            'With a sharp metallic snap you pop the frozen crate open, snagging a Thermos of Sbarro Grease and a Heated Lockbox Key tucked inside the maintenance clip.',
+            'With a sharp metallic snap you pop the frozen crate open (+1 progress), snagging a Thermos of Sbarro Grease and a Heated Lockbox Key.',
           quarters: 35,
           items: [
             { itemId: 'grease_grenade', quantity: 1 },
@@ -657,20 +657,20 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
         },
         failure: {
           description:
-            'The lid stays frosted shut, though you still chip a Heated Lockbox Key free from the outer ice sheet.',
+            'The lid stays frosted shut, though you still chip a Heated Lockbox Key free from the outer ice sheet (+1 progress).',
           items: [{ itemId: 'thermostat_prybar', quantity: 1 }],
-          substats: { guts: 16 },
+          substats: { guts: 5 },
           questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
         },
       },
       {
         id: 'rewire_defroster',
-        label: 'Jump-start the basement defroster relay (Edge check: 18)',
-        statCheck: { stat: 'edge', difficulty: 18 },
+        label: 'Jump-start the basement defroster relay (Edge check: 17 — +3 Progress + A/C Res)',
+        statCheck: { stat: 'edge', difficulty: 17 },
         success: {
           description:
-            'Orange heating coils flicker to life overhead! Frost sheets crash off the rafters while warm air pushes you closer to the master thermostat.',
-          substats: { edge: 20 },
+            'Orange heating coils flicker to life overhead! Frost sheets crash off the rafters (+3 progress) while warm air pushes you closer to the master thermostat.',
+          substats: { edge: 6 },
           buff: {
             id: 'defroster_warmth',
             name: 'Defroster Aura',
@@ -683,13 +683,13 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
               resistances: { ac: 4 },
             },
           },
-          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 3 },
         },
         failure: {
           description:
-            'The relay coughs one warm puff before clicking off, giving you a brief thaw and steady progress.',
-          substats: { edge: 14 },
-          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+            'The relay coughs one warm puff before clicking off, giving you a brief thaw and steady progress (+2 progress).',
+          substats: { edge: 4 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 2 },
         },
       },
       {
@@ -715,35 +715,35 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
     choices: [
       {
         id: 'unplug_display',
-        label: 'Yank the giant 220-volt snow-machine plug',
+        label: 'Yank the giant 220-volt snow-machine plug (Lockbox Key + 1 Progress)',
         success: {
           description:
-            'The roaring fake-snow blower wheezes to a halt, dropping a Heated Lockbox Key right beside the service ramp.',
+            'The roaring fake-snow blower wheezes to a halt (+1 progress), dropping a Heated Lockbox Key right beside the service ramp.',
           items: [{ itemId: 'thermostat_prybar', quantity: 1 }],
-          substats: { guts: 12, edge: 12, hustle: 12 },
+          substats: { guts: 3, edge: 3, hustle: 3 },
           questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
         },
       },
       {
         id: 'duck_icy_draft',
-        label: 'Slip beneath the whistling ceiling vent (Hustle check: 18)',
-        statCheck: { stat: 'hustle', difficulty: 18 },
+        label: 'Slip beneath the whistling ceiling vent (Hustle check: 17 — +3 Progress)',
+        statCheck: { stat: 'hustle', difficulty: 17 },
         success: {
           description:
-            'You weave cleanly between sub-zero gusts, scooping up a dropped roll of quarters from a tipped donation Santa kettle.',
+            'You weave cleanly between sub-zero gusts (+3 progress), scooping up a dropped roll of quarters from a tipped donation Santa kettle.',
           quarters: 38,
-          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 3 },
         },
         failure: {
           description:
-            'An icy gust freezes your bangs upright, though you still muscle through to the next aisle.',
+            'An icy gust freezes your bangs upright, though you still muscle through to the next aisle (+2 progress).',
           quarters: 16,
-          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 2 },
         },
       },
       {
         id: 'wrap_in_tinsel',
-        label: 'Insulate your jacket with surplus foil tinsel',
+        label: 'Insulate your jacket with surplus foil tinsel (+4 A/C Res buff)',
         success: {
           description:
             'You look like a walking 1997 Christmas tree, and you have never been warmer in your life.',
@@ -759,7 +759,7 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
               resistances: { ac: 4 },
             },
           },
-          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 2 },
         },
       },
     ],
