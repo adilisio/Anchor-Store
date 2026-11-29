@@ -9,7 +9,7 @@ import type { DerivedStats, GameState } from './state';
 import {
   STARTING_OFF_STAT,
   STARTING_PRIME_STAT,
-  SLICE_MAX_LEVEL,
+  CAMPAIGN_MAX_LEVEL,
   appendLog,
   createEmptyResistances,
   getActiveCompanionWeight,
@@ -50,7 +50,7 @@ export function substatsRequiredForLevel(level: number): number {
 
 export function levelFromMainSubstats(
   mainSubstats: number,
-  maxLevel = SLICE_MAX_LEVEL,
+  maxLevel = CAMPAIGN_MAX_LEVEL,
 ): number {
   const safe = Math.max(0, mainSubstats);
   const rawLevel = Math.floor(Math.sqrt(safe / 10)) + 1;

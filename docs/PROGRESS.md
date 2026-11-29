@@ -30,6 +30,29 @@
   - Added a compact sticky `.mobile-status-strip` at the top on narrow viewports (`<= 960px`) showing Name, Level/Class, HP, MP, Minutes, Quarters, and Stomach/Liver/Jitters organs at all times.
 - **Verification:** `npm test` (**9 test files, 44/44 tests passing**, incl. 70%+ L1 win-rate test, 9 multi-day class simulations, and E2E feature tests) and `npm run build` (`tsc --noEmit && vite build`) pass cleanly.
 
+### Milestone 5: Zones 4–6, Level 6 Cap, L6 Passives, Organ Upgrade & Save Migration
+- **Level Cap 6 & Save Migration (`src/engine/state.ts`, `src/engine/leveling.ts`):**
+  - Replaced `SLICE_MAX_LEVEL` with `CAMPAIGN_MAX_LEVEL = 6` and bumped `SAVE_VERSION` from `1` to `2`.
+  - Added `migrateState` (run inside `deserializeState`) + `syncMigratedState` (called on app boot) so existing v1 `localStorage` saves (`maxLevel: 4`) seamlessly upgrade to `maxLevel: 6`, recalculate level from banked substats, preserve all progress, and unlock `video_rental` if `spritzer_gauntlet` was already finished.
+- **Level 6 Class Passives (`src/content/skills.ts`):**
+  - Security: **Polyester Uniform** (`+25% Max HP`, `+2 Grease & A/C Res`).
+  - Goth: **Dead Inside** (`+25% Max MP`, `+2 Static & Cringe Res`).
+  - Hustler: **Smooth Talker** (`+15% Crit`, `+15% Dodge`, `+20% Quarters`, `+15% Item Drops`).
+  - All passives apply automatically inside `getDerivedStats`.
+- **Zones 4–6, 12 New Monsters (incl. 3 New Bosses), 7 New Non-Combats & Quests:**
+  - **Zone 4 (`video_rental`, Lvl 4, Static):** Quest *Rewind the Cursed Tape*; monsters *Unrewound VHS Wraith*, *CRT Snow Golem*, *RadioShack Battery Hoarder*, Boss *The Late-Fee Lich*; 2 non-combats; exclusive ingredients (`magnetic_tape_spool`, `static_battery_cell`).
+  - **Zone 5 (`the_arcade`, Lvl 5, Static/Cringe):** Quest *Beat the High Score*; monsters *Sticky-Joystick Lurker*, *Token Goblin*, *Laser-Tag Tryhard*, Boss *A.S.S. (The High-Score Monarch)*; 2 regular non-combats + the one-time Level 5 Organ Upgrade non-combat (*The Propped-Open Service Corridor*); exclusive ingredients (`neon_carpet_lint`, `melted_arcade_token`).
+  - **Zone 6 (`clearance_basement`, Lvl 6, A/C):** Quest *Thaw the Thermostat*; monsters *Blasting Vent Specter*, *Animatronic Mall Santa*, *Frostbitten Stock Clerk*, Boss *The Lockbox Thermostat Warden*; 2 non-combats; exclusive ingredients (`freon_frost_shard`, `clearance_tag_roll`). Completing *Thaw the Thermostat* shows *"To be continued at the Novelty Wing..."*.
+- **New Gear, Tier 3 Recipes & Second Shop (`items.ts`, `recipes.ts`, `shops.ts`):**
+  - Added 2+ new equipment items per visible slot (12 new gear pieces + 4 new accessories: Pager, Walkman, Puka Shells, Keyring variants) with strong Static/Cringe/A/C resistances and elemental weapons.
+  - Added second shop `electronics_counter` (**RadioShack & Basement Surplus**), unlocked when `video_rental` opens.
+  - Added new Tier 1/2 consumables, 3 new combat items, 2 universal combat recipes, and 3 **Tier 3 class recipes** (`Triple-Decker Clearance Melt`, `Backroom Neon Long Island`, `Overclocked 9-Volt Surge Elixir`) unlocked by each class's Level 2 skill.
+- **Exact Cap-Only Overdrink Rule (`src/engine/organs.ts`):**
+  - Overdrinking is now allowed **only when `current liver === maxLiver`** (at cap); drinking a booze that would overshoot cap while below cap is rejected. Displayed Liver clamps cleanly to `maxLiver + 1` (`getDisplayedLiver`).
+- **Tests & Balance:**
+  - Extended `tests/content_integrity.test.ts`, `tests/leveling.test.ts` (L6 passives + v1->v2 migration), `tests/organs.test.ts` (cap-only overdrink + Fake ID clamp), `tests/e2e_features.test.ts` (Tier 3 crafting + L5 Organ Upgrade + campaign end), and `tests/simulation.test.ts` (5 seeded full Zones 1–6 runs per class: Security median 2 days / 153m, Goth median 2 days / 158m, Hustler median 2 days / 153m).
+  - **Verification:** `npm test` (**9 test files, 46/46 tests passing**) and `npm run build` pass cleanly.
+
 ## How to Play
 
 1. **Create a Shopper:** Pick a name and choose **Security** (Guts / Tank / Food), **Goth** (Edge / Static & Bleed spells / Buzz), or **Hustler** (Hustle / Ranged Crit, Blind & Loot / Booze). You start with a starter weapon equipped, 2 Band-Aids, a class consumable, 40 Minutes, 20 Quarters, and **Clear the Drain** already active.
@@ -39,19 +62,21 @@
 5. **Nightcap & Rollover:** At 10/10 Liver you may drink one final high-yield **Nightcap** booze to gain its Minutes, which triggers **86'd / Passed Out in the Ball Pit** until rollover. Click **`[Dev: Next Day >>]`** in the right pane to simulate daily rollover (resets Minutes to 40, organs to 0/0/0, HP/MP to full).
 6. **Beat the Vertical Slice:** Reach Level 2 (unlocking Tier 2 class crafting), complete **Clear the Drain** to open **The Food Court** (Grease zone), defeat **The Sample Cartel Don** boss to open the **Department Store Ground Floor** (Perfume zone), and finish **Survive the Spritzer Gauntlet**!
 
-## Known Issues & Limitations (Vertical Slice Scope)
+## Known Issues & Limitations (Current Build: Zones 1–6)
 
-- **Vertical Slice Cap:** Progression caps at **Level 4** and covers the first 3 zones (Wishing Fountain, Food Court, Department Store Ground Floor). Zones 4–9, Level 6–10 skills, the Level 5 organ-upgrade quest, Ascension ("Be Kind, Rewind"), and leaderboards are planned for post-slice milestones.
-- **Companions:** **Feral Mall Pigeon** is unlockable and active in the slice; the other 4 GDD companions exist in the content registry as data only.
-- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`) with a manual `[Dev: Next Day >>]` rollover button rather than a server-side midnight cron.
+- **Milestone 6 Art Pending:** The 12 new Zone 4–6 monsters, 3 new zone icons, and new Zone 4–6 gear variants currently reuse placeholder/shared SVG silhouettes until Milestone 6 adds bespoke doodles and UI polish.
+- **Campaign Cap (Level 6 / Zones 1–6):** Progression currently caps at **Level 6** and ends after **Thaw the Thermostat** (*"To be continued at the Novelty Wing..."*). Zones 7–9 (Novelty Wing, Service Corridors, Escalator Tower + Brad Sterling), Level 8–10 skills, Ascension ("Be Kind, Rewind"), and leaderboards are planned for later milestones.
+- **Companions:** **Feral Mall Pigeon** is unlockable and active; the other 4 GDD companions exist in the content registry as data only.
+- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 2`) with a manual `[Dev: Next Day >>]` rollover button.
 
 ## Design Decisions (Where GDD Was Silent)
 
-1. **Substat-to-Stat Scaling:** Starting characters begin at `6` prime / `4` off-stats (`0` substats). Base stat points scale as `startingBase + floor(sqrt(substats))`, aligning smoothly with `(L - 1)^2 * 10` level thresholds (~3 base stat gain per level).
-2. **Substat Distribution on Monster Kill:** Split 50% to the player's prime stat (rounded up) and 25% to each off-stat.
-3. **Booze Overdrink Rule:** While `liver <= maxLiver` (up to 10/10), one final drink pushing `liver > maxLiver` succeeds, grants its Minutes and buffs, sets `passedOut = true`, and locks further booze and adventuring until rollover.
-4. **Critical Hits & Monster Retaliation:** Player crit chance is `clamp(5 + floor(hustle * 0.5) + critBonus, 0, 95)` for `2x` base damage (always hits). Monster hit chance uses player Hustle as defense (`-20%` when Blinded); raw damage is mitigated by `floor(guts * 0.5) + armor` before elemental resistance.
-5. **Status Effect Durations & Limits:** `Cited` (-25% monster Atk & Def) and `Spritz & Swipe`'s -15% Def shred last the rest of combat without stacking; `Spritz & Swipe` steals loot once per combat; `Marked` (+50% next attack damage) consumes on the next damaging hit; `Bleed` ticks at end of round before enemy retaliation.
-6. **Companion Weight Curve:** Active companions gain 1 XP per combat victory (`weight = clamp(1 + floor(xp / 2), 1, 20)`).
-7. **Buff Duration Timing:** Buffs count in Minutes (adventures) and tick down by 1 when an adventure concludes; newly granted non-combat buffs start at full duration.
-8. **Daytime Recovery & Low-HP Guard:** Sitting on the Fountain Rim costs 1 Minute to restore 50% Max HP (min 12) and 50% Max MP (min 8) and clear Beaten Up; Adventure Again is disabled while Beaten Up (1 HP) to prevent accidental 1-HP loops.
+1. **Level 5 Organ Upgrade Placement (Milestone 5):** The GDD places the Level 5 Organ Upgrade side quest in the Service Corridors (Zone 8), which is not built yet. Decision: at Level 5, a priority one-time non-combat in **The Arcade & Neon Carpet** (`propped_service_door` — *"The Propped-Open Service Corridor"*) reveals an ajar Service Corridor door offering the exact one-time choice of **Stretch-Waist Khakis** (`+3` Max Stomach), **Laminated Fake ID** (`+3` Max Liver), or **Cracked Surge Cooler** (`+3` Max Jitters).
+2. **Exact Cap-Only Overdrink Rule (Milestone 5):** Per Milestone 5 spec, an overdrink (Nightcap of any size) is permitted **only when `current liver === maxLiver`** (e.g., 10/10, or 13/13 after Laminated Fake ID). Overshooting cap while below cap (such as drinking size 3 at 8/10) is rejected. The Liver meter clamps to `maxLiver + 1` (`11/10` or `14/13`) once overdrunk and locks adventuring until rollover.
+3. **Substat-to-Stat Scaling:** Starting characters begin at `6` prime / `4` off-stats (`0` substats). Base stat points scale as `startingBase + floor(sqrt(substats))`, aligning smoothly with `(L - 1)^2 * 10` level thresholds (~3 base stat gain per level).
+4. **Substat Distribution on Monster Kill:** Split 50% to the player's prime stat (rounded up) and 25% to each off-stat.
+5. **Critical Hits & Monster Retaliation:** Player crit chance is `clamp(5 + floor(hustle * 0.5) + critBonus, 0, 95)` for `2x` base damage (always hits). Monster hit chance uses player Hustle as defense (`-20%` when Blinded); raw damage is mitigated by `floor(guts * 0.5) + armor` before elemental resistance.
+6. **Status Effect Durations & Limits:** `Cited` (-25% monster Atk & Def) and `Spritz & Swipe`'s -15% Def shred last the rest of combat without stacking; `Spritz & Swipe` steals loot once per combat; `Marked` (+50% next attack damage) consumes on the next damaging hit; `Bleed` ticks at end of round before enemy retaliation.
+7. **Companion Weight Curve:** Active companions gain 1 XP per combat victory (`weight = clamp(1 + floor(xp / 2), 1, 20)`).
+8. **Buff Duration Timing:** Buffs count in Minutes (adventures) and tick down by 1 when an adventure concludes; newly granted non-combat buffs start at full duration.
+9. **Daytime Recovery & Low-HP Guard:** Sitting on the Fountain Rim costs 1 Minute to restore 50% Max HP (min 12) and 50% Max MP (min 8) and clear Beaten Up; Adventure Again is disabled while Beaten Up (1 HP) to prevent accidental 1-HP loops.

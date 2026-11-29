@@ -220,6 +220,7 @@ export interface NonCombatOutcome {
   substats?: Partial<Record<StatName, number>>;
   minutes?: number;
   organCost?: { track: OrganTrack; amount: number };
+  organUpgrade?: { track: OrganTrack; bonus: number; label: string };
   healHp?: number;
   healMp?: number;
   buff?: BuffDef;
@@ -248,6 +249,10 @@ export interface NonCombatDef {
   description: string;
   /** Optional condition: only trigger once per run. */
   oncePerRun?: boolean;
+  /** Optional minimum character level to trigger this non-combat. */
+  minLevel?: number;
+  /** If true, triggers reliably once as soon as minLevel is met in this zone. */
+  priorityAtMinLevel?: boolean;
   choices: NonCombatChoice[];
 }
 
@@ -331,6 +336,8 @@ export interface ShopDef {
   id: string;
   name: string;
   description: string;
+  /** Optional zone ID that must be unlocked before this shop opens. */
+  unlockZoneId?: string;
   items: ShopItemEntry[];
 }
 

@@ -60,6 +60,20 @@ export const SKILLS: Record<string, SkillDef> = {
         'You click your ballpoint pen with devastating bureaucracy and hand over a pink carbon-copy citation.',
     },
   },
+  polyester_uniform: {
+    id: 'polyester_uniform',
+    name: 'Polyester Uniform',
+    playerClass: 'security',
+    unlockLevel: 6,
+    type: 'passive',
+    mpCost: 0,
+    description:
+      'Flame-retardant 1997 mall-cop armor: +25% Max HP and +2 Resistance to Grease and A/C.',
+    passiveModifiers: {
+      maxHpPct: 25,
+      resistances: { grease: 2, ac: 2 },
+    },
+  },
 
   // =========================================================================
   // GOTH (Edge / Buzz)
@@ -119,6 +133,20 @@ export const SKILLS: Record<string, SkillDef> = {
       flavorHit: 'You whip three feet of chrome wallet chain in a painfully dramatic flourish',
     },
   },
+  dead_inside: {
+    id: 'dead_inside',
+    name: 'Dead Inside',
+    playerClass: 'goth',
+    unlockLevel: 6,
+    type: 'passive',
+    mpCost: 0,
+    description:
+      'Weaponized emotional detachment: +25% Max MP and +2 Resistance to Static and Cringe.',
+    passiveModifiers: {
+      maxMpPct: 25,
+      resistances: { static: 2, cringe: 2 },
+    },
+  },
 
   // =========================================================================
   // HUSTLER (Hustle / Booze)
@@ -175,6 +203,22 @@ export const SKILLS: Record<string, SkillDef> = {
       defShredPct: 15,
       stealsLoot: true,
       flavorHit: 'You mist them point-blank with bootleg Drakkar Noir and dip their pockets',
+    },
+  },
+  smooth_talker: {
+    id: 'smooth_talker',
+    name: 'Smooth Talker',
+    playerClass: 'hustler',
+    unlockLevel: 6,
+    type: 'passive',
+    mpCost: 0,
+    description:
+      'Effortless 1997 mall charm: +15% Crit Chance, +15% Dodge, +20% Quarters, and +15% Item Drops.',
+    passiveModifiers: {
+      critChance: 15,
+      dodgeChance: 15,
+      quartersPct: 20,
+      itemDropPct: 15,
     },
   },
 };

@@ -1,20 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { CONTENT } from '../src/content/index';
 import {
+  CAMPAIGN_MAX_LEVEL,
+  SAVE_VERSION,
   awardSubstats,
   calcBaseMaxHp,
   calcBaseMaxMp,
   createNewCharacter,
+  deserializeState,
   getDerivedStats,
   getPrimeStat,
   levelFromMainSubstats,
+  serializeState,
   substatsRequiredForLevel,
+  syncMigratedState,
   addItem,
   equipItem,
   addOrRefreshBuff,
 } from '../src/engine/index';
 import { createTestContent } from './fixtures';
 
-describe('Stats, HP/MP formulas, and Leveling', () => {
+describe('Stats, HP/MP formulas, Level 6 Cap, L6 Passives & Save Migration', () => {
   const content = createTestContent();
 
   it('maps each class to its GDD prime stat', () => {
@@ -23,12 +29,14 @@ describe('Stats, HP/MP formulas, and Leveling', () => {
     expect(getPrimeStat('hustler')).toBe('hustle');
   });
 
-  it('implements exact (L - 1)^2 * 10 leveling thresholds and Level 4 slice cap', () => {
+  it('implements exact (L - 1)^2 * 10 leveling thresholds and Level 6 campaign cap', () => {
+    expect(CAMPAIGN_MAX_LEVEL).toBe(6);
     expect(substatsRequiredForLevel(1)).toBe(0);
     expect(substatsRequiredForLevel(2)).toBe(10);
     expect(substatsRequiredForLevel(3)).toBe(40);
     expect(substatsRequiredForLevel(4)).toBe(90);
     expect(substatsRequiredForLevel(5)).toBe(160);
+    expect(substatsRequiredForLevel(6)).toBe(250);
     expect(substatsRequiredForLevel(10)).toBe(810);
 
     expect(levelFromMainSubstats(0)).toBe(1);
@@ -38,8 +46,12 @@ describe('Stats, HP/MP formulas, and Leveling', () => {
     expect(levelFromMainSubstats(40)).toBe(3);
     expect(levelFromMainSubstats(89)).toBe(3);
     expect(levelFromMainSubstats(90)).toBe(4);
-    // Slice cap defaults to Level 4
-    expect(levelFromMainSubstats(250)).toBe(4);
+    expect(levelFromMainSubstats(159)).toBe(4);
+    expect(levelFromMainSubstats(160)).toBe(5);
+    expect(levelFromMainSubstats(249)).toBe(5);
+    expect(levelFromMainSubstats(250)).toBe(6);
+    // Campaign cap defaults to Level 6
+    expect(levelFromMainSubstats(500)).toBe(6);
     // Higher cap works when passed explicitly
     expect(levelFromMainSubstats(810, 10)).toBe(10);
   });
@@ -56,31 +68,107 @@ describe('Stats, HP/MP formulas, and Leveling', () => {
     expect(calcBaseMaxMp(6, 'goth')).toBe(Math.floor(14 * 1.5)); // 21
   });
 
-  it('unlocks class skills at Levels 1, 2, and 4 and caps at Level 4', () => {
-    const sec = createNewCharacter({ name: 'Paul', playerClass: 'security' }, content);
+  it('unlocks class skills at Levels 1, 2, 4, and 6 and caps at Level 6', () => {
+    const sec = createNewCharacter({ name: 'Paul', playerClass: 'security' }, CONTENT);
     expect(sec.level).toBe(1);
     expect(sec.learnedSkillIds).toEqual(['maglite_bonk']);
 
-    // Reach Level 2 (10 Guts substats)
-    const r2 = awardSubstats(sec, { guts: 10 }, content);
+    // Level 2 (10 Guts substats)
+    const r2 = awardSubstats(sec, { guts: 10 }, CONTENT);
     expect(r2.leveledUp).toBe(true);
     expect(r2.newLevel).toBe(2);
     expect(sec.learnedSkillIds).toContain('food_court_clearance');
 
-    // Reach Level 3 (40 Guts substats) - no new skill at Level 3
-    const r3 = awardSubstats(sec, { guts: 30 }, content);
+    // Level 3 (40) - no new skill
+    const r3 = awardSubstats(sec, { guts: 30 }, CONTENT);
     expect(r3.newLevel).toBe(3);
     expect(r3.unlockedSkillNames).toEqual([]);
 
-    // Reach Level 4 (90 Guts substats)
-    const r4 = awardSubstats(sec, { guts: 50 }, content);
+    // Level 4 (90)
+    const r4 = awardSubstats(sec, { guts: 50 }, CONTENT);
     expect(r4.newLevel).toBe(4);
     expect(sec.learnedSkillIds).toContain('write_a_citation');
 
-    // Substats beyond 160 remain capped at Level 4
-    const rCap = awardSubstats(sec, { guts: 200 }, content);
+    // Level 6 (250) -> Polyester Uniform
+    const r6 = awardSubstats(sec, { guts: 160 }, CONTENT);
+    expect(r6.newLevel).toBe(6);
+    expect(sec.learnedSkillIds).toContain('polyester_uniform');
+
+    // Substats beyond 360 remain capped at Level 6
+    const rCap = awardSubstats(sec, { guts: 300 }, CONTENT);
     expect(rCap.leveledUp).toBe(false);
-    expect(sec.level).toBe(4);
+    expect(sec.level).toBe(6);
+  });
+
+  it('applies all three Level 6 passive skills cleanly in derived stats', () => {
+    // 1. Security L6: Polyester Uniform (+25% Max HP, +2 Grease & A/C res)
+    const sec = createNewCharacter({ name: 'Paul', playerClass: 'security' }, CONTENT);
+    awardSubstats(sec, { guts: 249 }, CONTENT); // L5 right before L6
+    const secBefore = getDerivedStats(sec, CONTENT);
+    awardSubstats(sec, { guts: 1 }, CONTENT); // Hits L6 (250)
+    expect(sec.learnedSkillIds).toContain('polyester_uniform');
+    const secAfter = getDerivedStats(sec, CONTENT);
+    const expectedBaseHp = calcBaseMaxHp(secAfter.effectiveStats.guts, 'security');
+    expect(secAfter.maxHp).toBe(Math.floor(expectedBaseHp * 1.25));
+    expect(secAfter.maxHp).toBeGreaterThan(secBefore.maxHp);
+    expect(secAfter.resistances.grease).toBe(secBefore.resistances.grease + 2);
+    expect(secAfter.resistances.ac).toBe(secBefore.resistances.ac + 2);
+
+    // 2. Goth L6: Dead Inside (+25% Max MP, +2 Static & Cringe res)
+    const goth = createNewCharacter({ name: 'Raven', playerClass: 'goth' }, CONTENT);
+    awardSubstats(goth, { edge: 249 }, CONTENT);
+    const gothBefore = getDerivedStats(goth, CONTENT);
+    awardSubstats(goth, { edge: 1 }, CONTENT);
+    expect(goth.learnedSkillIds).toContain('dead_inside');
+    const gothAfter = getDerivedStats(goth, CONTENT);
+    const expectedBaseMp = calcBaseMaxMp(gothAfter.effectiveStats.edge, 'goth');
+    expect(gothAfter.maxMp).toBe(Math.floor(expectedBaseMp * 1.25));
+    expect(gothAfter.maxMp).toBeGreaterThan(gothBefore.maxMp);
+    expect(gothAfter.resistances.static).toBe(gothBefore.resistances.static + 2);
+    expect(gothAfter.resistances.cringe).toBe(gothBefore.resistances.cringe + 2);
+
+    // 3. Hustler L6: Smooth Talker (+15% Crit, +15% Dodge, +20% Quarters, +15% Item Drops)
+    const hus = createNewCharacter({ name: 'Vince', playerClass: 'hustler' }, CONTENT);
+    awardSubstats(hus, { hustle: 249 }, CONTENT);
+    const husBefore = getDerivedStats(hus, CONTENT);
+    awardSubstats(hus, { hustle: 1 }, CONTENT);
+    expect(hus.learnedSkillIds).toContain('smooth_talker');
+    const husAfter = getDerivedStats(hus, CONTENT);
+    expect(husAfter.critChance).toBe(husBefore.critChance + 15);
+    expect(husAfter.dodgeChance).toBe(husBefore.dodgeChance + 15);
+    expect(husAfter.quartersPct).toBe(husBefore.quartersPct + 20);
+    expect(husAfter.itemDropPct).toBe(husBefore.itemDropPct + 15);
+  });
+
+  it('migrates v1 saves (maxLevel=4) to v2 (maxLevel=6) while preserving all progress', () => {
+    const legacy = createNewCharacter({ name: 'OldSave', playerClass: 'goth' }, CONTENT);
+    // Simulate a v1 save capped at level 4 with 260 banked Edge substats and Spritzer Gauntlet done
+    legacy.version = 1;
+    legacy.maxLevel = 4;
+    legacy.level = 4;
+    legacy.substats.edge = 260;
+    legacy.quarters = 123;
+    legacy.unlockedZoneIds = ['wishing_fountain', 'food_court', 'dept_store'];
+    legacy.quests = {
+      clear_the_drain: { questId: 'clear_the_drain', status: 'completed', progress: 4, bossDefeated: false },
+      break_sample_cartel: { questId: 'break_sample_cartel', status: 'completed', progress: 5, bossDefeated: true },
+      spritzer_gauntlet: { questId: 'spritzer_gauntlet', status: 'completed', progress: 6, bossDefeated: false },
+    };
+    // Remove v2-only field to mimic raw v1 JSON
+    const rawObj = JSON.parse(serializeState(legacy)) as Record<string, unknown>;
+    delete rawObj.organUpgradeChosen;
+
+    const loaded = deserializeState(JSON.stringify(rawObj));
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.maxLevel).toBe(6);
+    expect(loaded.level).toBe(6);
+    expect(loaded.quarters).toBe(123);
+    expect(loaded.organUpgradeChosen).toBeNull();
+    expect(loaded.unlockedZoneIds).toContain('video_rental');
+
+    syncMigratedState(loaded, CONTENT);
+    expect(loaded.learnedSkillIds).toContain('dead_inside');
+    expect(loaded.quests.rewind_cursed_tape?.status).toBe('active');
   });
 
   it('applies equipment and active buff modifiers to derived stats', () => {

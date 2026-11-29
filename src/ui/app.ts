@@ -14,6 +14,7 @@ import {
   resolveNonCombatChoice,
   restAtFountain,
   startAdventure,
+  syncMigratedState,
   unequipItem,
   type GameState,
 } from '../engine/index';
@@ -44,6 +45,10 @@ export class AnchorStoreApp {
   constructor(root: HTMLElement) {
     this.root = root;
     this.state = loadGameState();
+    if (this.state) {
+      syncMigratedState(this.state, CONTENT);
+      saveGameState(this.state);
+    }
     this.bindEvents();
     this.render();
   }

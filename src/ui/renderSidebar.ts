@@ -1,6 +1,7 @@
 import type { ContentRegistry } from '../content/types';
 import {
   getDerivedStats,
+  getDisplayedLiver,
   getOrganCaps,
   getPrimeStat,
   substatsRequiredForLevel,
@@ -25,6 +26,7 @@ export function renderMobileStatusStrip(
 ): string {
   const derived = getDerivedStats(state, content);
   const caps = getOrganCaps(state);
+  const shownLiver = getDisplayedLiver(state);
   const hpLow = state.beatenUp || state.hp <= Math.max(2, Math.floor(derived.maxHp * 0.25));
 
   return `
@@ -39,7 +41,7 @@ export function renderMobileStatusStrip(
         <span class="mobile-pill ${state.minutes <= 5 ? 'hp-low' : ''}">Min ${state.minutes}</span>
         <span class="mobile-pill quarters">${state.quarters}Q</span>
         <span class="mobile-pill">F ${state.organs.stomach}/${caps.stomach}</span>
-        <span class="mobile-pill ${state.passedOut ? 'hp-low' : ''}">L ${state.organs.liver}/${caps.liver}${state.passedOut ? " 86'd" : ''}</span>
+        <span class="mobile-pill ${state.passedOut ? 'hp-low' : ''}">L ${shownLiver}/${caps.liver}${state.passedOut ? " 86'd" : ''}</span>
         <span class="mobile-pill">J ${state.organs.jitters}/${caps.jitters}</span>
       </div>
     </div>
@@ -192,8 +194,8 @@ export function renderLeftSidebar(
       </div>
 
       <div class="bar-block">
-        <div class="bar-header"><span>Liver (Booze)</span><span>${state.organs.liver} / ${caps.liver}${state.passedOut ? ' (86\'d)' : ''}</span></div>
-        <div class="bar-track"><div class="bar-fill organ-liver" style="width:${pct(Math.min(state.organs.liver, caps.liver), caps.liver)}%"></div></div>
+        <div class="bar-header"><span>Liver (Booze)</span><span>${getDisplayedLiver(state)} / ${caps.liver}${state.passedOut ? " (86'd)" : ''}</span></div>
+        <div class="bar-track"><div class="bar-fill organ-liver" style="width:${pct(Math.min(getDisplayedLiver(state), caps.liver), caps.liver)}%"></div></div>
       </div>
 
       <div class="bar-block">

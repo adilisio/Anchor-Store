@@ -139,7 +139,8 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
 
     // Complete Clear the Drain + reach Level 2 -> Food Court unlocks & Break the Sample Cartel auto-activates
     awardSubstats(state, { edge: 15 }, CONTENT);
-    state.quests.clear_the_drain.progress = 3;
+    state.quests.clear_the_drain.progress =
+      CONTENT.quests.clear_the_drain.targetProgress - 1;
     state.activeNonCombat = {
       zoneId: 'wishing_fountain',
       nonCombatId: 'coin_fountain_standoff',
@@ -170,7 +171,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
     expect(state.unlockedZoneIds).toContain('dept_store');
     expect(state.quests.spritzer_gauntlet?.status).toBe('active');
 
-    // Finish Spritzer Gauntlet -> renders Vertical Slice Conquered banner in Info Desk
+    // Finish Spritzer Gauntlet -> unlocks Video Rental & Electronics
     state.quests.spritzer_gauntlet.progress =
       CONTENT.quests.spritzer_gauntlet.targetProgress - 1;
     state.activeNonCombat = {
@@ -179,18 +180,56 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
     };
     resolveNonCombatChoice(state, 'compliment_vest', CONTENT);
     expect(state.quests.spritzer_gauntlet.status).toBe('completed');
+    expect(state.unlockedZoneIds).toContain('video_rental');
+
+    // Finish Thaw the Thermostat -> renders "To be continued at the Novelty Wing..." banner
+    state.quests.thaw_the_thermostat = {
+      questId: 'thaw_the_thermostat',
+      status: 'completed',
+      progress: 6,
+      bossDefeated: true,
+    };
 
     const infoDeskHtml = renderCenterViewport({
       state,
       content: CONTENT,
       activeTab: 'infodesk',
-      lastZoneId: 'dept_store',
+      lastZoneId: 'clearance_basement',
       toast: null,
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: null,
       lastResolution: null,
     });
-    expect(infoDeskHtml).toContain('VERTICAL SLICE CONQUERED!');
+    expect(infoDeskHtml).toContain('To be continued at the Novelty Wing...');
+  });
+
+  it('unlocks Tier 3 crafting via Level 2 class skill and triggers one-time Level 5 Organ Upgrade in Arcade', () => {
+    const goth = createNewCharacter({ name: 'Raven', playerClass: 'goth', seed: 44 }, CONTENT);
+    awardSubstats(goth, { edge: 160 }, CONTENT); // Level 5 (learns Caffeinated Alchemy)
+    goth.unlockedZoneIds.push('video_rental', 'the_arcade');
+
+    // Tier 3 Buzz recipe unlocked by Level 2 skill Caffeinated Alchemy
+    addItem(goth, 'jolt_cola_tallboy', 1);
+    addItem(goth, 'static_battery_cell', 1);
+    expect(getRecipeStatus(goth, 'recipe_overclocked_surge_elixir', CONTENT)?.canCraft).toBe(true);
+    expect(craftRecipe(goth, 'recipe_overclocked_surge_elixir', CONTENT).ok).toBe(true);
+    expect(goth.inventory.overclocked_surge_elixir).toBe(1);
+
+    // First adventure in Arcade at Level 5 triggers Propped-Open Service Corridor
+    const adv = startAdventure(goth, 'the_arcade', CONTENT);
+    expect(adv.ok).toBe(true);
+    expect(adv.data?.kind).toBe('noncombat');
+    expect(adv.data?.nonCombatId).toBe('propped_service_door');
+
+    const pick = resolveNonCombatChoice(goth, 'take_surge_cooler', CONTENT);
+    expect(pick.ok).toBe(true);
+    expect(goth.organUpgradeChosen).toBe('jitters');
+    expect(goth.organUpgrades.jitters).toBe(3);
+
+    // Won't trigger again once completed
+    const adv2 = startAdventure(goth, 'the_arcade', CONTENT);
+    expect(adv2.ok).toBe(true);
+    expect(adv2.data?.nonCombatId).not.toBe('propped_service_door');
   });
 
   it('guards Adventure Again while Beaten Up (1 HP) and lets player recover via Fountain Rim bench', () => {

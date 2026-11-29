@@ -783,4 +783,552 @@ export const ITEMS: Record<string, ItemDef> = {
       'Glazed, skewered, and aggressively lukewarm. The backbone of the Food Court shadow economy.',
     sellPrice: 3,
   },
+
+  // =========================================================================
+  // ZONES 4-6 EQUIPMENT (2+ NEW ITEMS PER VISIBLE SLOT + 4 ACCESSORIES)
+  // =========================================================================
+  // Hats (+2)
+  radioshack_headset: {
+    id: 'radioshack_headset',
+    name: 'RadioShack Demo Headset',
+    category: 'equipment',
+    description:
+      'Orange-foam headphones wired to an empty cassette deck. Grounds stray CRT discharges right through your sideburns.',
+    buyPrice: 48,
+    sellPrice: 20,
+    equipment: {
+      slot: 'hat',
+      visualKey: 'bucket_hat',
+      modifiers: {
+        edge: 3,
+        armor: 2,
+        resistances: { static: 3, cringe: 1 },
+      },
+    },
+  },
+  clearance_fleece_beanie: {
+    id: 'clearance_fleece_beanie',
+    name: 'Clearance Fleece Beanie',
+    category: 'equipment',
+    description:
+      'Marked down from $14.99 to $2.47 in the basement bins. Keeps your skull frost-free under sub-zero HVAC vents.',
+    buyPrice: 64,
+    sellPrice: 26,
+    equipment: {
+      slot: 'hat',
+      visualKey: 'visor',
+      modifiers: {
+        guts: 2,
+        hustle: 2,
+        armor: 3,
+        maxHp: 6,
+        resistances: { ac: 4 },
+      },
+    },
+  },
+
+  // Weapons (+4)
+  fryer_skimmer_mace: {
+    id: 'fryer_skimmer_mace',
+    name: 'Grease-Coated Fryer Skimmer',
+    category: 'equipment',
+    description:
+      'Heavy steel food-court basket caked in thermal shortening. Sizzles straight through Static wraiths and Basement frost.',
+    buyPrice: 54,
+    sellPrice: 22,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'melee',
+      weaponPower: 30,
+      weaponElement: 'grease',
+      visualKey: 'maglite',
+      modifiers: { guts: 3, flatDamage: 3 },
+    },
+  },
+  crt_degaussing_wand: {
+    id: 'crt_degaussing_wand',
+    name: 'CRT Degaussing Wand',
+    category: 'equipment',
+    description:
+      'A humming magnetic coil stolen from the Electronics repair bench. Warps arcade monitors and blasts A/C ghosts with pure Static.',
+    buyPrice: 58,
+    sellPrice: 24,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'melee',
+      weaponPower: 30,
+      weaponElement: 'static',
+      visualKey: 'wallet_chain',
+      modifiers: { edge: 4, spellDamage: 5 },
+    },
+  },
+  overclocked_laser_phaser: {
+    id: 'overclocked_laser_phaser',
+    name: 'Overclocked Laser-Tag Phaser',
+    category: 'equipment',
+    description:
+      'Illegally rewired with four extra AA batteries so the neon vest sensor screams on contact. Weaponized 1997 Cringe.',
+    buyPrice: 60,
+    sellPrice: 24,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'ranged',
+      weaponPower: 30,
+      weaponElement: 'cringe',
+      visualKey: 'laser_pointer',
+      modifiers: { hustle: 4, critChance: 8 },
+    },
+  },
+  space_heater_cannon: {
+    id: 'space_heater_cannon',
+    name: 'Basement Space-Heater Launcher',
+    category: 'equipment',
+    description:
+      'A glowing orange coil heater bolted to a leaf blower. Fires concentrated blasts of Grease-warm exhaust across sub-zero aisles.',
+    buyPrice: 82,
+    sellPrice: 32,
+    equipment: {
+      slot: 'weapon',
+      weaponKind: 'ranged',
+      weaponPower: 34,
+      weaponElement: 'grease',
+      visualKey: 'price_gun',
+      modifiers: { hustle: 4, guts: 2, critChance: 6, flatDamage: 3 },
+    },
+  },
+
+  // Off-Hands (+2)
+  crt_glass_buckler: {
+    id: 'crt_glass_buckler',
+    name: 'Shattered CRT Glass Buckler',
+    category: 'equipment',
+    description:
+      'Two inches of leaded Trinitron curved glass strapped to your forearm. Stops static arcs and freezing drafts cold.',
+    buyPrice: 52,
+    sellPrice: 20,
+    equipment: {
+      slot: 'offhand',
+      visualKey: 'clipboard',
+      modifiers: {
+        guts: 2,
+        armor: 3,
+        maxHp: 6,
+        resistances: { static: 3, ac: 2 },
+      },
+    },
+  },
+  arcade_strategy_guide: {
+    id: 'arcade_strategy_guide',
+    name: 'Dog-Eared Strategy Guide',
+    category: 'equipment',
+    description:
+      'Every Mortal Kombat II fatality underlined in neon highlighter. Grants uncanny arcade reflexes and occult Edge.',
+    buyPrice: 56,
+    sellPrice: 22,
+    equipment: {
+      slot: 'offhand',
+      visualKey: 'vhs_tape',
+      modifiers: {
+        edge: 3,
+        hustle: 2,
+        spellDamage: 4,
+        resistances: { static: 2, cringe: 2 },
+      },
+    },
+  },
+
+  // Shirts (+2)
+  neon_arcade_windbreaker: {
+    id: 'neon_arcade_windbreaker',
+    name: '90s Neon Arcade Windbreaker',
+    category: 'equipment',
+    description:
+      'Crinkles louder than a bag of SunChips with every step. Its Jazz-Cup zigzag pattern confuses both tryhards and CRT golems.',
+    buyPrice: 60,
+    sellPrice: 24,
+    equipment: {
+      slot: 'shirt',
+      visualKey: 'kiosk_vest',
+      modifiers: {
+        hustle: 3,
+        edge: 2,
+        armor: 2,
+        dodgeChance: 10,
+        resistances: { static: 2, cringe: 2 },
+      },
+    },
+  },
+  clearance_down_parka: {
+    id: 'clearance_down_parka',
+    name: 'Clearance Rack Down Parka',
+    category: 'equipment',
+    description:
+      'Puffy winter armor still sporting an anti-theft ink tag on the cuff. Laughs in the face of the Clearance Basement vents.',
+    buyPrice: 72,
+    sellPrice: 28,
+    equipment: {
+      slot: 'shirt',
+      visualKey: 'security_polo',
+      modifiers: {
+        guts: 3,
+        armor: 4,
+        maxHp: 12,
+        resistances: { ac: 4, grease: 1 },
+      },
+    },
+  },
+
+  // Pants (+2)
+  ripstop_cargo_pants: {
+    id: 'ripstop_cargo_pants',
+    name: 'Oversized Ripstop Cargo Pants',
+    category: 'equipment',
+    description:
+      'Fourteen velcro pockets stuffed with AA batteries, token receipts, and rubber static straps.',
+    buyPrice: 54,
+    sellPrice: 22,
+    equipment: {
+      slot: 'pants',
+      visualKey: 'jnco_jeans',
+      modifiers: {
+        guts: 2,
+        hustle: 2,
+        armor: 2,
+        itemDropPct: 15,
+        resistances: { static: 2, cringe: 1 },
+      },
+    },
+  },
+  basement_thermal_pants: {
+    id: 'basement_thermal_pants',
+    name: 'Basement Thermal Flannel Pants',
+    category: 'equipment',
+    description:
+      'Double-lined plaid wool rescued from the frozen stockroom. Zero style points, maximum frostbite survival.',
+    buyPrice: 66,
+    sellPrice: 26,
+    equipment: {
+      slot: 'pants',
+      visualKey: 'khakis',
+      modifiers: {
+        guts: 2,
+        edge: 2,
+        armor: 3,
+        maxHp: 8,
+        resistances: { ac: 3, static: 1 },
+      },
+    },
+  },
+
+  // Accessories (+4 — Pager, Walkman, Puka Shells, Mall Keyring upgrades)
+  gold_clip_pager: {
+    id: 'gold_clip_pager',
+    name: 'Executive Gold-Clip Pager',
+    category: 'equipment',
+    description:
+      'Two-way alphanumeric pager reserved for regional mall managers. Vibrates three seconds before enemies even swing.',
+    buyPrice: 46,
+    sellPrice: 18,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        hustle: 2,
+        initiative: 15,
+        resistances: { static: 2 },
+      },
+    },
+  },
+  mega_bass_walkman: {
+    id: 'mega_bass_walkman',
+    name: 'Mega-Bass Sports Walkman',
+    category: 'equipment',
+    description:
+      'Bright yellow waterproof cassette player rattling with bass boost cranked to 11. Insulates your brain from static and sub-zero muzak.',
+    buyPrice: 50,
+    sellPrice: 20,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        edge: 3,
+        maxMp: 10,
+        resistances: { static: 3, ac: 2 },
+      },
+    },
+  },
+  blacklight_puka_shells: {
+    id: 'blacklight_puka_shells',
+    name: 'Blacklight Puka Shells',
+    category: 'equipment',
+    description:
+      'Fluorescent arcade-carpet shells that glow blinding magenta under UV tubes. Token Goblins immediately respect the drip.',
+    sellPrice: 22,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        hustle: 2,
+        edge: 2,
+        quartersPct: 15,
+        resistances: { cringe: 3 },
+      },
+    },
+  },
+  master_basement_keyring: {
+    id: 'master_basement_keyring',
+    name: 'Master Basement Keyring',
+    category: 'equipment',
+    description:
+      'Sixty-two chilled brass maintenance keys clanking with cold authority. Opens stockroom lockboxes and shields against A/C drafts.',
+    sellPrice: 24,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        guts: 2,
+        armor: 2,
+        itemDropPct: 15,
+        resistances: { ac: 3 },
+      },
+    },
+  },
+
+  // =========================================================================
+  // ZONES 4-6 CONSUMABLES (TIER 1/2 + TIER 3 CLASS RECIPES) & COMBAT ITEMS
+  // =========================================================================
+  microwave_burrito: {
+    id: 'microwave_burrito',
+    name: 'Breakroom Microwave Burrito',
+    category: 'food',
+    description:
+      'Molten lava on both ends and solid permafrost in the center. Strangely grounding against Video Rental static.',
+    buyPrice: 22,
+    sellPrice: 6,
+    consumable: {
+      track: 'stomach',
+      size: 2,
+      minutesMin: 4,
+      minutesMax: 5,
+      healHp: 20,
+      buff: {
+        id: 'burrito_grounding',
+        name: 'Thermal Grounding',
+        description: '+2 Static Res, +2 Guts',
+        durationMinutes: 8,
+        modifiers: { guts: 2, resistances: { static: 2 } },
+      },
+    },
+  },
+  triple_decker_mall_melt: {
+    id: 'triple_decker_mall_melt',
+    name: 'Triple-Decker Clearance Melt',
+    category: 'food',
+    description:
+      'Tier 3 Security feast: a Breakroom Burrito pressed inside a glazed pretzel and flash-chilled with basement frost. Unstoppable bulk.',
+    sellPrice: 24,
+    consumable: {
+      track: 'stomach',
+      size: 3,
+      minutesMin: 10,
+      minutesMax: 13,
+      healHp: 35,
+      buff: {
+        id: 'triple_melt_fortress',
+        name: 'Mall-Cop Fortress',
+        description: '+5 Guts, +3 A/C Res, +3 Static Res',
+        durationMinutes: 12,
+        modifiers: {
+          guts: 5,
+          resistances: { ac: 3, static: 3 },
+        },
+      },
+    },
+  },
+  arcade_slush_cooler: {
+    id: 'arcade_slush_cooler',
+    name: 'Neon Arcade Slush Cooler',
+    category: 'booze',
+    description:
+      'Suspiciously bright magenta cocktail smuggled into the Skee-Ball lane in a souvenir cup. Numbs second-hand Cringe.',
+    buyPrice: 24,
+    sellPrice: 7,
+    consumable: {
+      track: 'liver',
+      size: 2,
+      minutesMin: 4,
+      minutesMax: 6,
+      buff: {
+        id: 'neon_buzz_dodge',
+        name: 'Neon Swagger',
+        description: '+2 Hustle, +2 Cringe Res',
+        durationMinutes: 8,
+        modifiers: { hustle: 2, resistances: { cringe: 2 } },
+      },
+    },
+  },
+  backroom_neon_long_island: {
+    id: 'backroom_neon_long_island',
+    name: 'Backroom Neon Long Island',
+    category: 'booze',
+    description:
+      'Tier 3 Hustler nightcap: five contraband syrups shaken over a superheated Arcade Token until it glows in the dark.',
+    sellPrice: 26,
+    consumable: {
+      track: 'liver',
+      size: 3,
+      minutesMin: 11,
+      minutesMax: 14,
+      buff: {
+        id: 'neon_high_roller',
+        name: 'High-Score Hustler',
+        description: '+5 Hustle, +15% Crit, +25% Quarters',
+        durationMinutes: 12,
+        modifiers: {
+          hustle: 5,
+          critChance: 15,
+          quartersPct: 25,
+        },
+      },
+    },
+  },
+  jolt_cola_tallboy: {
+    id: 'jolt_cola_tallboy',
+    name: 'Jolt Cola Tallboy',
+    category: 'buzz',
+    description:
+      'All the sugar and twice the caffeine, warm from the back of the RadioShack mini-fridge. Restores serious MP.',
+    buyPrice: 22,
+    sellPrice: 6,
+    consumable: {
+      track: 'jitters',
+      size: 2,
+      minutesMin: 4,
+      minutesMax: 5,
+      healMp: 22,
+      buff: {
+        id: 'jolt_focus',
+        name: 'Double-Caffeine Edge',
+        description: '+2 Edge, +15% Spell Dmg',
+        durationMinutes: 8,
+        modifiers: { edge: 2, spellDamagePct: 15 },
+      },
+    },
+  },
+  overclocked_surge_elixir: {
+    id: 'overclocked_surge_elixir',
+    name: 'Overclocked 9-Volt Surge Elixir',
+    category: 'buzz',
+    description:
+      'Tier 3 Goth concoction: Jolt Cola ionized with a 9-Volt Static Cell. Your hair floats three inches off your forehead.',
+    sellPrice: 26,
+    consumable: {
+      track: 'jitters',
+      size: 3,
+      minutesMin: 10,
+      minutesMax: 12,
+      healMp: 35,
+      buff: {
+        id: 'overclocked_occult',
+        name: 'Overclocked Occult',
+        description: '+5 Edge, +40% Spell Dmg, +3 Static Res',
+        durationMinutes: 12,
+        modifiers: {
+          edge: 5,
+          spellDamagePct: 40,
+          resistances: { static: 3 },
+        },
+      },
+    },
+  },
+
+  // Zones 4-6 Combat Items
+  grease_grenade: {
+    id: 'grease_grenade',
+    name: 'Thermos of Sbarro Grease',
+    category: 'combat',
+    description:
+      'Pressurized stainless thermos brimming with molten pizza oil. Deals heavy Grease damage—2x effective against Static and A/C.',
+    buyPrice: 22,
+    sellPrice: 8,
+    combatEffect: {
+      damage: 28,
+      damageElement: 'grease',
+      flavorUse: 'You pop the thermos lid and splash blistering Sbarro Grease!',
+    },
+  },
+  static_capacitor: {
+    id: 'static_capacitor',
+    name: 'Overcharged 9-Volt Capacitor',
+    category: 'combat',
+    description:
+      'Salvaged from a buzzing CRT television. Unleashes a cracking Static arc—2x effective against Cringe and A/C.',
+    buyPrice: 22,
+    sellPrice: 8,
+    combatEffect: {
+      damage: 28,
+      damageElement: 'static',
+      flavorUse: 'You discharge an Overcharged 9-Volt Capacitor with a blinding blue snap!',
+    },
+  },
+  security_trauma_kit: {
+    id: 'security_trauma_kit',
+    name: 'Security First-Aid Kit',
+    category: 'combat',
+    description:
+      'Industrial-grade metal box stocked with extra-large bandages and smelling salts. Restores 36 HP and 14 MP in combat.',
+    buyPrice: 20,
+    sellPrice: 8,
+    combatEffect: {
+      healHp: 36,
+      healMp: 14,
+      flavorUse: 'You crack open the Security First-Aid Kit and patch yourself up mid-fight.',
+    },
+  },
+
+  // Zones 4-6 Exclusive Crafting Ingredients
+  magnetic_tape_spool: {
+    id: 'magnetic_tape_spool',
+    name: 'Degaussed Tape Spool',
+    category: 'ingredient',
+    description:
+      'Tangled brown VHS ribbon salvaged from Video Rental. Hums softly with forgotten late-fee energy.',
+    sellPrice: 5,
+  },
+  static_battery_cell: {
+    id: 'static_battery_cell',
+    name: '9-Volt Static Cell',
+    category: 'ingredient',
+    description:
+      'An aggressively tingling RadioShack battery pack. Key catalyst for Tier 3 Buzz alchemy and static bombs.',
+    sellPrice: 6,
+  },
+  neon_carpet_lint: {
+    id: 'neon_carpet_lint',
+    name: 'Glowing Neon Carpet Lint',
+    category: 'ingredient',
+    description:
+      'A tuft of magenta-and-teal Arcade carpet fuzz that refuses to stop glowing even in pitch darkness.',
+    sellPrice: 5,
+  },
+  melted_arcade_token: {
+    id: 'melted_arcade_token',
+    name: 'Superheated Arcade Token',
+    category: 'ingredient',
+    description:
+      'Brass token fused warm by a 14-hour Mortal Kombat II win streak. Key catalyst for Tier 3 Booze mixology.',
+    sellPrice: 6,
+  },
+  freon_frost_shard: {
+    id: 'freon_frost_shard',
+    name: 'Basement Freon Frost',
+    category: 'ingredient',
+    description:
+      'Crystalline HVAC ice chipped straight off the Clearance Basement ductwork. Keeps Tier 3 feasts absurdly crisp.',
+    sellPrice: 6,
+  },
+  clearance_tag_roll: {
+    id: 'clearance_tag_roll',
+    name: '90%-Off Clearance Ribbon',
+    category: 'ingredient',
+    description:
+      'A blazing yellow spool of discount stickers rescued from the frozen Anchor Store stockroom.',
+    sellPrice: 5,
+  },
 };

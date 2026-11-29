@@ -11,11 +11,11 @@ export function renderRightPane(
     (q) => q.status === 'active',
   );
   let questHtml = '';
-  if (state.quests.spritzer_gauntlet?.status === 'completed') {
+  if (state.quests.thaw_the_thermostat?.status === 'completed') {
     questHtml = `
       <div class="toast-banner teal" style="margin:0;">
-        <strong>SLICE COMPLETE!</strong><br/>
-        You survived the Spritzer Gauntlet and reached the Escalator Landing.
+        <strong>BASEMENT THAWED!</strong><br/>
+        You conquered Zones 1–6. <em>To be continued at the Novelty Wing...</em>
       </div>
     `;
   } else if (activeQuestStates.length > 0) {

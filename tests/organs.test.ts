@@ -6,13 +6,14 @@ import {
   canConsumeItem,
   consumeItem,
   createNewCharacter,
+  getDisplayedLiver,
   getOrganCaps,
   performRollover,
   startAdventure,
 } from '../src/engine/index';
 import { createTestContent } from './fixtures';
 
-describe('Organ Rules (10/10/10) & Overdrink / 86d Lockout', () => {
+describe('Organ Rules (10/10/10) & Exact Cap Overdrink / 86d Lockout', () => {
   const content = createTestContent();
 
   it('enforces hard cap of 10 on Food (Stomach)', () => {
@@ -60,35 +61,48 @@ describe('Organ Rules (10/10/10) & Overdrink / 86d Lockout', () => {
     expect(state.organs.jitters).toBe(9);
   });
 
-  it('allows one Booze overdrink to 11 (or nightcap), grants Minutes, and locks adventuring until rollover', () => {
+  it('blocks overdrinking before cap (e.g. 8/10 + size 3 or 9/10 + size 2), and allows Nightcap ONLY at liver === maxLiver', () => {
     const state = createNewCharacter({ name: 'Vince', playerClass: 'hustler', seed: 3 }, content);
-    addItem(state, 'dumpster_malt', 5); // size 2 -> 10/10
-    addItem(state, 'tiny_nip', 2); // size 1 -> 11/10 overdrink
+    addItem(state, 'dumpster_malt', 6); // size 2
+    addItem(state, 'contraband_margarita', 2); // size 3
+    addItem(state, 'tiny_nip', 2); // size 1
 
-    for (let i = 0; i < 5; i++) {
-      const res = consumeItem(state, 'dumpster_malt', content);
-      expect(res.ok).toBe(true);
-      expect(res.data!.overdrunk).toBe(false);
+    // Fill to 8/10 Liver
+    for (let i = 0; i < 4; i++) {
+      expect(consumeItem(state, 'dumpster_malt', content).ok).toBe(true);
     }
+    expect(state.organs.liver).toBe(8);
+
+    // At 8/10, size-3 Margarita would overshoot cap while NOT at cap -> REJECTED!
+    const preCapOvershoot = canConsumeItem(state, content.items.contraband_margarita);
+    expect(preCapOvershoot.allowed).toBe(false);
+    expect(consumeItem(state, 'contraband_margarita', content).ok).toBe(false);
+
+    // At 9/10, size-2 Malt would overshoot cap while NOT at cap -> REJECTED!
+    expect(consumeItem(state, 'tiny_nip', content).ok).toBe(true);
+    expect(state.organs.liver).toBe(9);
+    expect(canConsumeItem(state, content.items.dumpster_malt).allowed).toBe(false);
+
+    // Reach exact 10/10 cap
+    expect(consumeItem(state, 'tiny_nip', content).ok).toBe(true);
     expect(state.organs.liver).toBe(10);
     expect(state.passedOut).toBe(false);
     expect(canAdventure(state, 'wishing_fountain', content).allowed).toBe(true);
 
-    const minsBeforeOverdrink = state.minutes;
-
-    // Overdrink to 11: succeeds, grants Minutes, sets passedOut = true
-    const over = consumeItem(state, 'tiny_nip', content);
+    // Now at 10/10 cap, size-3 Nightcap Margarita IS allowed, grants full Minutes, clamps liver to 11 (maxLiver + 1), sets 86'd!
+    const minsBefore = state.minutes;
+    const over = consumeItem(state, 'contraband_margarita', content);
     expect(over.ok).toBe(true);
     expect(over.data!.overdrunk).toBe(true);
-    expect(over.data!.minutesGained).toBe(2);
-    expect(state.minutes).toBe(minsBeforeOverdrink + 2);
+    expect(over.data!.minutesGained).toBeGreaterThanOrEqual(8);
+    expect(over.data!.minutesGained).toBeLessThanOrEqual(10);
+    expect(state.minutes).toBe(minsBefore + over.data!.minutesGained);
     expect(state.organs.liver).toBe(11);
+    expect(getDisplayedLiver(state)).toBe(11);
     expect(state.passedOut).toBe(true);
 
     // Further drinking is blocked
-    const secondOver = consumeItem(state, 'tiny_nip', content);
-    expect(secondOver.ok).toBe(false);
-    expect(state.organs.liver).toBe(11);
+    expect(consumeItem(state, 'contraband_margarita', content).ok).toBe(false);
 
     // Adventuring is locked until rollover
     const advBlocked = startAdventure(state, 'wishing_fountain', content);
@@ -102,25 +116,22 @@ describe('Organ Rules (10/10/10) & Overdrink / 86d Lockout', () => {
     expect(canAdventure(state, 'wishing_fountain', content).allowed).toBe(true);
   });
 
-  it('supports high-yield Nightcap drink at 10/10 Liver', () => {
+  it('respects organ cap upgrades including Laminated Fake ID (+3 Liver -> overdrink at 13/13 -> displays 14)', () => {
     const state = createNewCharacter({ name: 'Vince', playerClass: 'hustler', seed: 4 }, content);
-    state.organs.liver = 10;
-    addItem(state, 'contraband_margarita', 1); // size 3, 8-10 Minutes
+    applyOrganUpgrade(state, 'liver', 3);
+    expect(getOrganCaps(state)).toEqual({ stomach: 10, liver: 13, jitters: 10 });
 
-    const minsBefore = state.minutes;
-    const res = consumeItem(state, 'contraband_margarita', content);
-    expect(res.ok).toBe(true);
-    expect(res.data!.overdrunk).toBe(true);
-    expect(res.data!.minutesGained).toBeGreaterThanOrEqual(8);
-    expect(res.data!.minutesGained).toBeLessThanOrEqual(10);
-    expect(state.minutes).toBe(minsBefore + res.data!.minutesGained);
-    expect(state.organs.liver).toBe(13);
+    state.organs.liver = 12;
+    addItem(state, 'dumpster_malt', 1); // size 2 -> blocked at 12/13
+    expect(canConsumeItem(state, content.items.dumpster_malt).allowed).toBe(false);
+
+    state.organs.liver = 13; // exact cap
+    const check = canConsumeItem(state, content.items.dumpster_malt);
+    expect(check.allowed).toBe(true);
+    expect(check.willOverdrink).toBe(true);
+    expect(consumeItem(state, 'dumpster_malt', content).ok).toBe(true);
+    expect(state.organs.liver).toBe(14);
+    expect(getDisplayedLiver(state)).toBe(14);
     expect(state.passedOut).toBe(true);
-  });
-
-  it('respects organ cap upgrades', () => {
-    const state = createNewCharacter({ name: 'Paul', playerClass: 'security' }, content);
-    applyOrganUpgrade(state, 'stomach', 3);
-    expect(getOrganCaps(state)).toEqual({ stomach: 13, liver: 10, jitters: 10 });
   });
 });

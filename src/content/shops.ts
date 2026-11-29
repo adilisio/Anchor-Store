@@ -37,4 +37,35 @@ export const SHOPS: Record<string, ShopDef> = {
       { itemId: 'icee_slush_bomb', price: 16 },
     ],
   },
+  electronics_counter: {
+    id: 'electronics_counter',
+    name: 'RadioShack & Basement Surplus',
+    description:
+      'A buzzing back-wing counter stocked with leaded CRT shields, space-heater cannons, Static/A/C insulation, and high-tier breakroom rations. Opens once you unlock Video Rental.',
+    unlockZoneId: 'video_rental',
+    items: [
+      // Zones 4-6 Equipment Upgrades
+      { itemId: 'fryer_skimmer_mace', price: 54 },
+      { itemId: 'crt_degaussing_wand', price: 58 },
+      { itemId: 'overclocked_laser_phaser', price: 60 },
+      { itemId: 'space_heater_cannon', price: 82 },
+      { itemId: 'radioshack_headset', price: 48 },
+      { itemId: 'clearance_fleece_beanie', price: 64 },
+      { itemId: 'crt_glass_buckler', price: 52 },
+      { itemId: 'arcade_strategy_guide', price: 56 },
+      { itemId: 'neon_arcade_windbreaker', price: 60 },
+      { itemId: 'clearance_down_parka', price: 72 },
+      { itemId: 'ripstop_cargo_pants', price: 54 },
+      { itemId: 'basement_thermal_pants', price: 66 },
+      { itemId: 'gold_clip_pager', price: 46 },
+      { itemId: 'mega_bass_walkman', price: 50 },
+      // Mid/Late Consumables & Combat Items
+      { itemId: 'microwave_burrito', price: 22 },
+      { itemId: 'arcade_slush_cooler', price: 24 },
+      { itemId: 'jolt_cola_tallboy', price: 22 },
+      { itemId: 'grease_grenade', price: 22 },
+      { itemId: 'static_capacitor', price: 22 },
+      { itemId: 'security_trauma_kit', price: 20 },
+    ],
+  },
 };

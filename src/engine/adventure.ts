@@ -7,6 +7,7 @@ import {
   addOrRefreshBuff,
   advanceQuestProgress,
   appendLog,
+  applyOrganUpgrade,
   syncEligibleQuests,
   tickBuffs,
   unlockCompanion,
@@ -173,6 +174,37 @@ export function startAdventure(
   state.minutes -= 1;
   state.totalMinutesSpent += 1;
 
+  // Filter eligible non-combats (respecting oncePerRun, minLevel, and one-time organUpgrade)
+  const eligibleNonCombats = zone.nonCombatIds.filter((ncId) => {
+    const nc = content.nonCombats[ncId];
+    if (!nc) return false;
+    if (nc.oncePerRun && state.completedNonCombatIds.includes(ncId)) return false;
+    if (nc.minLevel && state.level < nc.minLevel) return false;
+    if (
+      state.organUpgradeChosen !== null &&
+      nc.choices.some((c) => Boolean(c.success.organUpgrade))
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  // Priority one-time non-combat (e.g. Level 5 Propped-Open Service Corridor in the Arcade)
+  const priorityNcId = eligibleNonCombats.find(
+    (ncId) => content.nonCombats[ncId]?.priorityAtMinLevel,
+  );
+  if (priorityNcId) {
+    state.activeNonCombat = { zoneId, nonCombatId: priorityNcId };
+    const nc = content.nonCombats[priorityNcId];
+    const msg = `Non-Combat Encounter: ${nc.title}`;
+    appendLog(state, msg, 'info');
+    return {
+      ok: true,
+      messages: [msg],
+      data: { kind: 'noncombat', nonCombatId: priorityNcId },
+    };
+  }
+
   // Check if the zone's active quest is ready to spawn its boss
   if (zone.questId) {
     const quest = content.quests[zone.questId];
@@ -196,14 +228,6 @@ export function startAdventure(
   }
 
   const rng = new SeededRng(state.rngState);
-
-  // Filter eligible non-combats
-  const eligibleNonCombats = zone.nonCombatIds.filter((ncId) => {
-    const nc = content.nonCombats[ncId];
-    if (!nc) return false;
-    if (nc.oncePerRun && state.completedNonCombatIds.includes(ncId)) return false;
-    return true;
-  });
 
   const ncRate = getNonCombatRate(state, zoneId, content);
   const triggerNonCombat = eligibleNonCombats.length > 0 && rng.chance(ncRate);
@@ -253,8 +277,15 @@ function applyNonCombatOutcome(
   appendLog(state, outcome.description, 'info');
 
   if (outcome.organCost) {
-    state.organs[outcome.organCost.track] += outcome.organCost.amount;
     const caps = getOrganCaps(state);
+    if (
+      outcome.organCost.track === 'liver' &&
+      state.organs.liver === caps.liver
+    ) {
+      state.organs.liver = caps.liver + 1;
+    } else {
+      state.organs[outcome.organCost.track] += outcome.organCost.amount;
+    }
     if (
       outcome.organCost.track === 'liver' &&
       state.organs.liver > caps.liver
@@ -265,6 +296,15 @@ function applyNonCombatOutcome(
       messages.push(msg);
       appendLog(state, msg, 'organ');
     }
+  }
+
+  if (outcome.organUpgrade && state.organUpgradeChosen === null) {
+    const { track, bonus, label } = outcome.organUpgrade;
+    applyOrganUpgrade(state, track, bonus);
+    state.organUpgradeChosen = track;
+    const msg = `Run Organ Upgrade: ${label} (+${bonus} Max ${track})!`;
+    messages.push(msg);
+    appendLog(state, msg, 'quest');
   }
 
   if (outcome.minutes && outcome.minutes !== 0) {

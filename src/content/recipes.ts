@@ -127,4 +127,85 @@ export const RECIPES: Record<string, RecipeDef> = {
     description:
       'Goth Level 2 specialty: reduce Flat Can of Surge with Crushed Pixy Dust for 7–8 Minutes, +20 MP, and +25% Spell Damage.',
   },
+
+  // =========================================================================
+  // ZONES 4-6 COMBAT RECIPES (TIER 1 — Universal Utility)
+  // =========================================================================
+  recipe_grease_grenade: {
+    id: 'recipe_grease_grenade',
+    name: 'Thermos of Sbarro Grease',
+    tier: 1,
+    track: 'combat',
+    outputItemId: 'grease_grenade',
+    outputQuantity: 1,
+    ingredients: [
+      { itemId: 'grease_packet', quantity: 1 },
+      { itemId: 'magnetic_tape_spool', quantity: 1 },
+    ],
+    description:
+      'Wrap a pressurized Grease Packet in Degaussed Tape for a 28-damage Grease bomb (2x vs Static and A/C).',
+  },
+  recipe_static_capacitor: {
+    id: 'recipe_static_capacitor',
+    name: 'Overcharged 9-Volt Capacitor',
+    tier: 1,
+    track: 'combat',
+    outputItemId: 'static_capacitor',
+    outputQuantity: 1,
+    ingredients: [
+      { itemId: 'static_battery_cell', quantity: 1 },
+      { itemId: 'neon_carpet_lint', quantity: 1 },
+    ],
+    description:
+      'Rub Glowing Neon Carpet Lint against a 9-Volt Static Cell for a 28-damage Static zap (2x vs Cringe and A/C).',
+  },
+
+  // =========================================================================
+  // TIER 3 CLASS RECIPES (Unlocked by Level 2 Class Skills + Zones 4-6 Ingredients)
+  // =========================================================================
+  recipe_triple_decker_melt: {
+    id: 'recipe_triple_decker_melt',
+    name: 'Triple-Decker Clearance Melt',
+    tier: 3,
+    track: 'stomach',
+    outputItemId: 'triple_decker_mall_melt',
+    outputQuantity: 1,
+    ingredients: [
+      { itemId: 'microwave_burrito', quantity: 1 },
+      { itemId: 'freon_frost_shard', quantity: 1 },
+    ],
+    requiredSkillId: 'food_court_clearance',
+    description:
+      'Security Tier 3 specialty: flash-press a Breakroom Burrito with Basement Freon Frost for 10–13 Minutes, +35 HP, +5 Guts, +3 A/C & Static Res.',
+  },
+  recipe_backroom_long_island: {
+    id: 'recipe_backroom_long_island',
+    name: 'Backroom Neon Long Island',
+    tier: 3,
+    track: 'liver',
+    outputItemId: 'backroom_neon_long_island',
+    outputQuantity: 1,
+    ingredients: [
+      { itemId: 'arcade_slush_cooler', quantity: 1 },
+      { itemId: 'melted_arcade_token', quantity: 1 },
+    ],
+    requiredSkillId: 'dumpster_mixology',
+    description:
+      'Hustler Tier 3 specialty: steep a Neon Arcade Slush Cooler with a Superheated Arcade Token for 11–14 Minutes, +5 Hustle, +15% Crit & +25% Quarters.',
+  },
+  recipe_overclocked_surge_elixir: {
+    id: 'recipe_overclocked_surge_elixir',
+    name: 'Overclocked 9-Volt Surge Elixir',
+    tier: 3,
+    track: 'jitters',
+    outputItemId: 'overclocked_surge_elixir',
+    outputQuantity: 1,
+    ingredients: [
+      { itemId: 'jolt_cola_tallboy', quantity: 1 },
+      { itemId: 'static_battery_cell', quantity: 1 },
+    ],
+    requiredSkillId: 'caffeinated_alchemy',
+    description:
+      'Goth Tier 3 specialty: ionize a Jolt Cola Tallboy with a 9-Volt Static Cell for 10–12 Minutes, +35 MP, +5 Edge, +40% Spell Dmg & +3 Static Res.',
+  },
 };

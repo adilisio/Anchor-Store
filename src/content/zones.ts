@@ -53,4 +53,62 @@ export const ZONES: Record<string, ZoneDef> = {
     nonCombatIds: ['drakkar_noir_fogbank', 'clearance_rack_labyrinth'],
     questId: 'spritzer_gauntlet',
   },
+  video_rental: {
+    id: 'video_rental',
+    name: 'Video Rental & Electronics',
+    level: 4,
+    dominantElement: 'static',
+    description:
+      'Rows of glowing CRT demo walls, miles of unrewound VHS cassettes, and RadioShack aisles crackling with channel-3 static.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 15,
+    monsterIds: [
+      'unrewound_vhs_wraith',
+      'crt_snow_golem',
+      'radioshack_battery_hoarder',
+    ],
+    bossMonsterId: 'late_fee_lich',
+    nonCombatIds: ['new_release_wall', 'radioshack_demo_table'],
+    questId: 'rewind_cursed_tape',
+  },
+  the_arcade: {
+    id: 'the_arcade',
+    name: 'The Arcade & Neon Carpet',
+    level: 5,
+    dominantElement: 'cringe',
+    description:
+      'Blacklight geometric carpet, pounding Mortal Kombat II attract screens, sticky joysticks, and a suspiciously propped-open Service Corridor door.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 15,
+    monsterIds: [
+      'sticky_joystick_lurker',
+      'token_goblin',
+      'laser_tag_tryhard',
+    ],
+    bossMonsterId: 'arcade_high_score_king',
+    nonCombatIds: [
+      'propped_service_door',
+      'claw_machine_rigged',
+      'skee_ball_showdown',
+    ],
+    questId: 'beat_the_high_score',
+  },
+  clearance_basement: {
+    id: 'clearance_basement',
+    name: 'Anchor Store Clearance Basement',
+    level: 6,
+    dominantElement: 'ac',
+    description:
+      'A sub-zero cavernous stockroom beneath the main anchor store where forgotten holiday animatronics and roaring A/C vents guard the master thermostat.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 15,
+    monsterIds: [
+      'blasting_vent_specter',
+      'animatronic_mall_santa',
+      'frostbitten_stock_clerk',
+    ],
+    bossMonsterId: 'thermostat_warden',
+    nonCombatIds: ['walk_in_stockroom', 'holiday_storage_aisle'],
+    questId: 'thaw_the_thermostat',
+  },
 };

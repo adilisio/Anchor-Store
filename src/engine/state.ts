@@ -14,14 +14,17 @@ import {
   awardSubstats,
   distributeTotalSubstats,
   getDerivedStats,
+  getPrimeStat,
+  levelFromMainSubstats,
   syncVitalsToMax,
   unlockEligibleSkills,
 } from './leveling';
 
 export const GAME_TITLE = "Anchor Store '97";
+export const SAVE_VERSION = 2;
 export const DAILY_MINUTES = 40;
 export const BASE_ORGAN_CAP = 10;
-export const SLICE_MAX_LEVEL = 4;
+export const CAMPAIGN_MAX_LEVEL = 6;
 export const BASE_NON_COMBAT_RATE = 15;
 export const MAX_COMPANION_WEIGHT = 20;
 export const COMPANION_XP_PER_LB = 2;
@@ -123,6 +126,8 @@ export interface GameState {
   mp: number;
   organs: OrganState;
   organUpgrades: OrganUpgrades;
+  /** Records which one-time Level 5 organ upgrade was chosen (null if not yet taken). */
+  organUpgradeChosen: OrganTrack | null;
   /** True once Liver exceeds maxLiver (86'd / Passed Out in the Ball Pit). */
   passedOut: boolean;
   beatenUp: boolean;
@@ -244,7 +249,7 @@ export function createNewCharacter(
     .map((z) => z.id);
 
   const state: GameState = {
-    version: 1,
+    version: SAVE_VERSION,
     name: options.name.trim() || 'Mallrat',
     playerClass: options.playerClass,
     day: 1,
@@ -252,12 +257,13 @@ export function createNewCharacter(
     totalMinutesSpent: 0,
     quarters: options.startingQuarters ?? 20,
     level: 1,
-    maxLevel: options.maxLevel ?? SLICE_MAX_LEVEL,
+    maxLevel: options.maxLevel ?? CAMPAIGN_MAX_LEVEL,
     substats: { guts: 0, edge: 0, hustle: 0 },
     hp: 1,
     mp: 1,
     organs: { stomach: 0, liver: 0, jitters: 0 },
     organUpgrades: { stomach: 0, liver: 0, jitters: 0 },
+    organUpgradeChosen: null,
     passedOut: false,
     beatenUp: false,
     equipment: createEmptyEquipment(),
@@ -729,6 +735,14 @@ export function buyShopItem(
   if (!shop) {
     return { ok: false, error: `Unknown shop: ${shopId}`, messages: [] };
   }
+  if (shop.unlockZoneId && !state.unlockedZoneIds.includes(shop.unlockZoneId)) {
+    const zName = content.zones[shop.unlockZoneId]?.name ?? shop.unlockZoneId;
+    return {
+      ok: false,
+      error: `${shop.name} unlocks once you reach ${zName}.`,
+      messages: [],
+    };
+  }
   const entry = shop.items.find((e) => e.itemId === itemId);
   if (!entry) {
     return { ok: false, error: 'That item is not sold here.', messages: [] };
@@ -759,7 +773,49 @@ export function applyOrganUpgrade(
   state.organUpgrades[track] += bonus;
 }
 
-// --- Serialization ---
+// --- Serialization & Save Migration ---
+
+export function migrateState(raw: GameState): GameState {
+  const migrated: GameState = { ...raw };
+
+  if (typeof migrated.version !== 'number' || migrated.version < SAVE_VERSION) {
+    // v1 -> v2 migration: lift level cap 4 -> 6, add organUpgradeChosen, unlock Video Rental if Spritzer Gauntlet done
+    migrated.maxLevel = Math.max(migrated.maxLevel ?? 4, CAMPAIGN_MAX_LEVEL);
+    if (migrated.organUpgradeChosen === undefined) {
+      migrated.organUpgradeChosen = null;
+    }
+    const prime = getPrimeStat(migrated.playerClass);
+    const recalculatedLevel = levelFromMainSubstats(
+      migrated.substats[prime],
+      migrated.maxLevel,
+    );
+    if (recalculatedLevel > migrated.level) {
+      migrated.level = recalculatedLevel;
+    }
+    if (
+      migrated.quests?.spritzer_gauntlet?.status === 'completed' &&
+      !migrated.unlockedZoneIds.includes('video_rental')
+    ) {
+      migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'video_rental'];
+    }
+    migrated.version = SAVE_VERSION;
+  }
+
+  return migrated;
+}
+
+/**
+ * Call after loading a save into the app to unlock any newly eligible skills/quests
+ * resulting from a save migration.
+ */
+export function syncMigratedState(
+  state: GameState,
+  content: ContentRegistry,
+): void {
+  unlockEligibleSkills(state, content);
+  syncEligibleQuests(state, content);
+  syncVitalsToMax(state, content);
+}
 
 export function serializeState(state: GameState): string {
   return JSON.stringify(state);
@@ -770,5 +826,5 @@ export function deserializeState(json: string): GameState {
   if (!parsed || typeof parsed !== 'object' || typeof parsed.version !== 'number') {
     throw new Error('Invalid Anchor Store save state');
   }
-  return parsed;
+  return migrateState(parsed);
 }

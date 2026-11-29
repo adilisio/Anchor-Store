@@ -140,14 +140,20 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     }
   });
 
-  it('meets all Vertical Slice scope requirements from GDD & Brief', () => {
-    // 3 zones + Sample Cartel Don boss
+  it('meets all Zones 1-6 campaign requirements from GDD & Milestone 5 spec', () => {
+    // 6 zones + 4 bosses
     expect(Object.keys(CONTENT.zones).sort()).toEqual([
+      'clearance_basement',
       'dept_store',
       'food_court',
+      'the_arcade',
+      'video_rental',
       'wishing_fountain',
     ]);
     expect(CONTENT.monsters.sample_cartel_don?.isBoss).toBe(true);
+    expect(CONTENT.monsters.late_fee_lich?.isBoss).toBe(true);
+    expect(CONTENT.monsters.arcade_high_score_king?.isBoss).toBe(true);
+    expect(CONTENT.monsters.thermostat_warden?.isBoss).toBe(true);
 
     // Every zone is reachable via quest unlocks from default-unlocked zones
     const reachableZones = new Set(
@@ -177,20 +183,20 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     for (const zId of Object.keys(CONTENT.zones)) {
       expect(reachableZones.has(zId), `Zone ${zId} is unreachable`).toBe(true);
     }
-    expect(completedQuests.has('spritzer_gauntlet')).toBe(true);
+    expect(completedQuests.has('thaw_the_thermostat')).toBe(true);
 
-    // All 9 slice skills (Levels 1, 2, 4 per class)
+    // All 12 skills (Levels 1, 2, 4, 6 per class)
     const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
-    expect(Object.keys(CONTENT.skills)).toHaveLength(9);
+    expect(Object.keys(CONTENT.skills)).toHaveLength(12);
     for (const cls of classes) {
       const levels = Object.values(CONTENT.skills)
         .filter((s) => s.playerClass === cls)
         .map((s) => s.unlockLevel)
         .sort((a, b) => a - b);
-      expect(levels).toEqual([1, 2, 4]);
+      expect(levels).toEqual([1, 2, 4, 6]);
     }
 
-    // 2-3+ equipment items per visible slot + accessories
+    // 5+ equipment items per visible slot (original 3 + 2+ new) + 9 accessories
     const slots: EquipableItemSlot[] = [
       'hat',
       'weapon',
@@ -203,7 +209,7 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
       const count = Object.values(CONTENT.items).filter(
         (i) => i.category === 'equipment' && i.equipment?.slot === slot,
       ).length;
-      expect(count, `Expected >= 2 items for slot ${slot}`).toBeGreaterThanOrEqual(2);
+      expect(count, `Expected >= 5 items for slot ${slot}`).toBeGreaterThanOrEqual(5);
     }
 
     // Food, Booze, and Buzz consumables with valid Minute ranges
@@ -211,7 +217,7 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
       const items = Object.values(CONTENT.items).filter(
         (i) => i.consumable?.track === track,
       );
-      expect(items.length).toBeGreaterThanOrEqual(3);
+      expect(items.length).toBeGreaterThanOrEqual(5);
       for (const item of items) {
         expect(item.consumable!.size).toBeGreaterThanOrEqual(1);
         expect(item.consumable!.minutesMin).toBeGreaterThanOrEqual(1);
@@ -221,14 +227,34 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
       }
     }
 
-    // Tier 1 and Tier 2 recipes present (including all 3 class Tier 2 recipes)
+    // Tier 1, Tier 2, and Tier 3 recipes present (all 3 class Tier 2 & Tier 3 recipes)
     const tier1 = Object.values(CONTENT.recipes).filter((r) => r.tier === 1);
     const tier2 = Object.values(CONTENT.recipes).filter((r) => r.tier === 2);
-    expect(tier1.length).toBeGreaterThanOrEqual(3);
+    const tier3 = Object.values(CONTENT.recipes).filter((r) => r.tier === 3);
+    expect(tier1.length).toBeGreaterThanOrEqual(5);
     expect(tier2.length).toBeGreaterThanOrEqual(3);
-    for (const r of tier2) {
+    expect(tier3.length).toBeGreaterThanOrEqual(3);
+    for (const r of [...tier2, ...tier3]) {
       expect(r.requiredSkillId).toBeDefined();
     }
+
+    // Level 5 Organ Upgrade non-combat exists in Arcade with all 3 choices
+    const organNc = CONTENT.nonCombats.propped_service_door;
+    expect(organNc).toBeDefined();
+    expect(organNc.zoneId).toBe('the_arcade');
+    expect(organNc.minLevel).toBe(5);
+    expect(organNc.oncePerRun).toBe(true);
+    expect(organNc.choices.map((c) => c.success.organUpgrade?.track).sort()).toEqual([
+      'jitters',
+      'liver',
+      'stomach',
+    ]);
+
+    // Two shops (Concourse Kiosk + Video Rental Electronics Counter)
+    expect(Object.keys(CONTENT.shops).sort()).toEqual([
+      'concourse_kiosk',
+      'electronics_counter',
+    ]);
 
     // Feral Mall Pigeon + remaining 4 GDD companions present as data
     expect(CONTENT.companions.feral_mall_pigeon).toBeDefined();

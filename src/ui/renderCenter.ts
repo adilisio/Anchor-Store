@@ -634,7 +634,7 @@ function renderCraftTab(props: CenterViewProps): string {
   return `
     <div class="section-subhead">Breakroom &amp; Back-Alley Crafting</div>
     <p style="margin-top:0; font-size:12.5px;">
-      Tier 1 recipes are open to all shoppers. Tier 2 specialty recipes unlock via your class's Level 2 skill.
+      Tier 1 recipes are open to all shoppers. Tier 2 and Tier 3 specialty recipes unlock via your class's Level 2 skill.
     </p>
     <div class="item-list">${rows}</div>
   `;
@@ -643,15 +643,15 @@ function renderCraftTab(props: CenterViewProps): string {
 function renderInfoDeskTab(props: CenterViewProps): string {
   const { state, content } = props;
   const quests = Object.values(content.quests);
-  const allDone = state.quests.spritzer_gauntlet?.status === 'completed';
+  const allDone = state.quests.thaw_the_thermostat?.status === 'completed';
 
   const victoryBanner = allDone
     ? `
       <div class="encounter-panel victory" style="margin-bottom:12px;">
-        <h2 style="margin:0 0 6px;">VERTICAL SLICE CONQUERED!</h2>
+        <h2 style="margin:0 0 6px;">CLEARANCE BASEMENT THAWED!</h2>
         <p style="margin:0;">
           The Information Desk clerk slowly claps twice without looking up from a 1997 TV Guide.
-          "Congrats, ${escapeHtml(state.name)}. You cleared the Fountain, broke the Sample Cartel, and survived the Spritzer Gauntlet in ${state.day} day(s) and ${state.totalMinutesSpent} Minutes."
+          "Congrats, ${escapeHtml(state.name)}. You cleared Zones 1–6 and thawed the Thermostat in ${state.day} day(s) and ${state.totalMinutesSpent} Minutes. <strong>To be continued at the Novelty Wing...</strong>"
         </p>
       </div>
     `
@@ -713,65 +713,88 @@ function renderInfoDeskTab(props: CenterViewProps): string {
 
 function renderShopTab(props: CenterViewProps): string {
   const { state, content } = props;
-  const shop = content.shops.concourse_kiosk;
+  const shops = Object.values(content.shops);
 
-  const rows = shop.items
-    .map((entry) => {
-      const item = content.items[entry.itemId];
-      if (!item) return '';
-      const owned = state.inventory[item.id] ?? 0;
-      const equipped = Object.values(state.equipment).includes(item.id);
-      const canAfford = state.quarters >= entry.price;
-
-      const pills: string[] = [];
-      if (item.equipment) {
-        if (item.equipment.weaponPower) {
-          pills.push(`Power ${item.equipment.weaponPower} (${item.equipment.weaponKind})`);
-        }
-        pills.push(...formatModifiersSummary(item.equipment.modifiers));
-      } else if (item.consumable) {
-        pills.push(`${item.consumable.minutesMin}–${item.consumable.minutesMax}m`);
-        pills.push(`Size ${item.consumable.size}`);
-        if (item.consumable.healHp) pills.push(`+${item.consumable.healHp} HP`);
-        if (item.consumable.healMp) pills.push(`+${item.consumable.healMp} MP`);
-      } else if (item.combatEffect) {
-        if (item.combatEffect.damage) {
-          pills.push(`${item.combatEffect.damage} ${formatElementLabel(item.combatEffect.damageElement ?? 'neutral')} Dmg`);
-        }
-        if (item.combatEffect.healHp) pills.push(`+${item.combatEffect.healHp} HP`);
+  const sections = shops
+    .map((shop) => {
+      const unlocked =
+        !shop.unlockZoneId || state.unlockedZoneIds.includes(shop.unlockZoneId);
+      if (!unlocked) {
+        const zName = content.zones[shop.unlockZoneId!]?.name ?? shop.unlockZoneId;
+        return `
+          <div class="section-subhead">${escapeHtml(shop.name)} <span class="tag">LOCKED</span></div>
+          <p style="margin-top:0; font-size:12.5px;">
+            <em>Unlocks once you reach <strong>${escapeHtml(zName ?? '')}</strong>.</em>
+          </p>
+        `;
       }
 
-      return `
-        <div class="item-row">
-          <div class="item-row-info">
-            <div class="item-row-name">
-              ${escapeHtml(item.name)}
-              <span class="tag">${item.category}</span>
-              ${equipped ? '<span class="tag teal">EQUIPPED</span>' : ''}
-              ${owned > 0 ? `<span class="tag">Owned: ${owned}</span>` : ''}
+      const rows = shop.items
+        .map((entry) => {
+          const item = content.items[entry.itemId];
+          if (!item) return '';
+          const owned = state.inventory[item.id] ?? 0;
+          const equipped = Object.values(state.equipment).includes(item.id);
+          const canAfford = state.quarters >= entry.price;
+
+          const pills: string[] = [];
+          if (item.equipment) {
+            if (item.equipment.weaponPower) {
+              pills.push(
+                `Power ${item.equipment.weaponPower} (${item.equipment.weaponKind}, ${formatElementLabel(item.equipment.weaponElement ?? 'neutral')})`,
+              );
+            }
+            pills.push(...formatModifiersSummary(item.equipment.modifiers));
+          } else if (item.consumable) {
+            pills.push(`${item.consumable.minutesMin}–${item.consumable.minutesMax}m`);
+            pills.push(`Size ${item.consumable.size}`);
+            if (item.consumable.healHp) pills.push(`+${item.consumable.healHp} HP`);
+            if (item.consumable.healMp) pills.push(`+${item.consumable.healMp} MP`);
+          } else if (item.combatEffect) {
+            if (item.combatEffect.damage) {
+              pills.push(
+                `${item.combatEffect.damage} ${formatElementLabel(item.combatEffect.damageElement ?? 'neutral')} Dmg`,
+              );
+            }
+            if (item.combatEffect.healHp) pills.push(`+${item.combatEffect.healHp} HP`);
+            if (item.combatEffect.healMp) pills.push(`+${item.combatEffect.healMp} MP`);
+          }
+
+          return `
+            <div class="item-row">
+              <div class="item-row-info">
+                <div class="item-row-name">
+                  ${escapeHtml(item.name)}
+                  <span class="tag">${item.category}</span>
+                  ${equipped ? '<span class="tag teal">EQUIPPED</span>' : ''}
+                  ${owned > 0 ? `<span class="tag">Owned: ${owned}</span>` : ''}
+                </div>
+                <p class="item-row-desc">${escapeHtml(item.description)}</p>
+                <div class="mod-pills">${pills.map((p) => `<span class="tag">${escapeHtml(p)}</span>`).join('')}</div>
+              </div>
+              <button
+                class="btn-yellow btn-small"
+                data-action="buy-item"
+                data-shop-id="${shop.id}"
+                data-item-id="${item.id}"
+                ${canAfford ? '' : 'disabled'}
+              >
+                Buy (${entry.price}Q)
+              </button>
             </div>
-            <p class="item-row-desc">${escapeHtml(item.description)}</p>
-            <div class="mod-pills">${pills.map((p) => `<span class="tag">${escapeHtml(p)}</span>`).join('')}</div>
-          </div>
-          <button
-            class="btn-yellow btn-small"
-            data-action="buy-item"
-            data-shop-id="${shop.id}"
-            data-item-id="${item.id}"
-            ${canAfford ? '' : 'disabled'}
-          >
-            Buy (${entry.price}Q)
-          </button>
-        </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="section-subhead">${escapeHtml(shop.name)} &mdash; You have ${state.quarters} Quarters</div>
+        <p style="margin-top:0; font-size:12.5px;">${escapeHtml(shop.description)}</p>
+        <div class="item-list">${rows}</div>
       `;
     })
     .join('');
 
-  return `
-    <div class="section-subhead">${escapeHtml(shop.name)} &mdash; You have ${state.quarters} Quarters</div>
-    <p style="margin-top:0; font-size:12.5px;">${escapeHtml(shop.description)}</p>
-    <div class="item-list">${rows}</div>
-  `;
+  return sections;
 }
 
 export function renderCenterViewport(props: CenterViewProps): string {

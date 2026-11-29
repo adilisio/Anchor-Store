@@ -306,4 +306,367 @@ export const MONSTERS: Record<string, MonsterDef> = {
       'The Aggressive Fragrance Clerk runs out of tester strips and retreats behind the marble counter.',
     visualKey: 'fragrance_clerk',
   },
+
+  // =========================================================================
+  // ZONE 4: VIDEO RENTAL & ELECTRONICS (Lvl 4 — Static)
+  // =========================================================================
+  unrewound_vhs_wraith: {
+    id: 'unrewound_vhs_wraith',
+    name: 'Unrewound VHS Wraith',
+    zoneId: 'video_rental',
+    level: 4,
+    element: 'static',
+    maxHp: 52,
+    attack: 21,
+    defense: 13,
+    initiative: 11,
+    quartersMin: 18,
+    quartersMax: 26,
+    substats: 8,
+    drops: [
+      { itemId: 'magnetic_tape_spool', chance: 55 },
+      { itemId: 'jolt_cola_tallboy', chance: 28 },
+      { itemId: 'radioshack_headset', chance: 10 },
+    ],
+    description:
+      'A shrieking tangle of loose magnetic cassette ribbon trailing out of an empty "Independence Day" clam-shell case. Despises anyone who skips the FBI warning.',
+    attackMessages: [
+      'The Unrewound VHS Wraith whips a razor-thin strand of tracking distortion across your shins',
+      'The Unrewound VHS Wraith blasts deafening end-credits static directly into your ears',
+      'The Unrewound VHS Wraith tangles your ankles in unrewound tape',
+    ],
+    defeatMessage:
+      'The Unrewound VHS Wraith clicks loudly, auto-rewinds into its plastic case, and drops into the return slot.',
+    visualKey: 'vhs_wraith',
+  },
+  crt_snow_golem: {
+    id: 'crt_snow_golem',
+    name: 'CRT Snow Golem',
+    zoneId: 'video_rental',
+    level: 4,
+    element: 'static',
+    maxHp: 58,
+    attack: 23,
+    defense: 14,
+    initiative: 9,
+    quartersMin: 20,
+    quartersMax: 28,
+    substats: 9,
+    drops: [
+      { itemId: 'static_battery_cell', chance: 45 },
+      { itemId: 'microwave_burrito', chance: 28 },
+      { itemId: 'crt_glass_buckler', chance: 10 },
+    ],
+    description:
+      'Three stacked 27-inch Trinitron floor models fused together by channel-3 snow. Smells intensely of warm ozone and dust.',
+    attackMessages: [
+      'The CRT Snow Golem discharges a crackling blue arc of degaussing static',
+      'The CRT Snow Golem slams a 90-pound curved glass tube into your shoulder',
+      'The CRT Snow Golem hums at 15.7 kHz until your fillings vibrate',
+    ],
+    defeatMessage:
+      'The CRT Snow Golem collapses into a white horizontal line and blinks out with a tiny pop.',
+    visualKey: 'crt_golem',
+  },
+  radioshack_battery_hoarder: {
+    id: 'radioshack_battery_hoarder',
+    name: 'RadioShack Battery Hoarder',
+    zoneId: 'video_rental',
+    level: 4,
+    element: 'static',
+    maxHp: 54,
+    attack: 22,
+    defense: 13,
+    initiative: 12,
+    quartersMin: 20,
+    quartersMax: 30,
+    substats: 9,
+    drops: [
+      { itemId: 'static_battery_cell', chance: 55 },
+      { itemId: 'magnetic_tape_spool', chance: 35 },
+      { itemId: 'gold_clip_pager', chance: 12 },
+    ],
+    description:
+      'Clutching a lifetime supply of Battery-of-the-Month punch cards and demanding your phone number and ZIP code before you even buy a fuse.',
+    attackMessages: [
+      'The RadioShack Battery Hoarder pelts you with leaking D-cell blister packs',
+      'The RadioShack Battery Hoarder zaps your knuckles with a daisy-chained 9-volt baton',
+      'The RadioShack Battery Hoarder demands your home ZIP code at painful volume',
+    ],
+    defeatMessage:
+      'The RadioShack Battery Hoarder retreats behind the solder-wick display clutching his punch cards.',
+    visualKey: 'battery_hoarder',
+  },
+  late_fee_lich: {
+    id: 'late_fee_lich',
+    name: 'The Late-Fee Lich',
+    zoneId: 'video_rental',
+    level: 4,
+    element: 'static',
+    maxHp: 95,
+    attack: 27,
+    defense: 16,
+    initiative: 12,
+    quartersMin: 50,
+    quartersMax: 65,
+    substats: 26,
+    isBoss: true,
+    drops: [
+      { itemId: 'crt_degaussing_wand', chance: 100 },
+      { itemId: 'static_battery_cell', chance: 100 },
+      { itemId: 'security_trauma_kit', chance: 100 },
+    ],
+    description:
+      'An undead blue-vested shift manager levitating above the drop-box behind a glowing barcode scanner and a 40-foot dot-matrix ledger of compounded $3.50 rewind penalties.',
+    attackMessages: [
+      'The Late-Fee Lich scans your forehead with a blistering red laser for $147.50 in overdue static',
+      'The Late-Fee Lich lashes you with a spectral whip of tractor-feed receipt paper',
+      'The Late-Fee Lich summons a howling vortex of unrewound "Titanic" two-tape sets',
+    ],
+    defeatMessage:
+      'The Late-Fee Lich stamps "WAIVED — ONE TIME COURTESY" across his own forehead and dissolves into blue snow.',
+    visualKey: 'late_fee_lich',
+  },
+
+  // =========================================================================
+  // ZONE 5: THE ARCADE & NEON CARPET (Lvl 5 — Static / Cringe)
+  // =========================================================================
+  sticky_joystick_lurker: {
+    id: 'sticky_joystick_lurker',
+    name: 'Sticky-Joystick Lurker',
+    zoneId: 'the_arcade',
+    level: 5,
+    element: 'static',
+    maxHp: 64,
+    attack: 26,
+    defense: 16,
+    initiative: 12,
+    quartersMin: 24,
+    quartersMax: 34,
+    substats: 10,
+    drops: [
+      { itemId: 'neon_carpet_lint', chance: 55 },
+      { itemId: 'jolt_cola_tallboy', chance: 30 },
+      { itemId: 'ripstop_cargo_pants', chance: 10 },
+    ],
+    description:
+      'A hunched creature fused permanently to a Street Fighter II control panel by seventeen layers of spilled cherry ICEE and static grime.',
+    attackMessages: [
+      'The Sticky-Joystick Lurker mashes a frantic quarter-circle shock straight through the coin door',
+      'The Sticky-Joystick Lurker flings a glob of glowing neon-carpet soda sludge',
+      'The Sticky-Joystick Lurker yells "MY QUARTER WAS UP NEXT!" with ear-splitting static',
+    ],
+    defeatMessage:
+      'The Sticky-Joystick Lurker loses its combo rhythm and slinks behind the Cruis’n USA cabinet.',
+    visualKey: 'joystick_lurker',
+  },
+  token_goblin: {
+    id: 'token_goblin',
+    name: 'Token Goblin',
+    zoneId: 'the_arcade',
+    level: 5,
+    element: 'cringe',
+    maxHp: 66,
+    attack: 27,
+    defense: 16,
+    initiative: 14,
+    quartersMin: 28,
+    quartersMax: 40,
+    substats: 11,
+    drops: [
+      { itemId: 'melted_arcade_token', chance: 55 },
+      { itemId: 'arcade_slush_cooler', chance: 30 },
+      { itemId: 'blacklight_puka_shells', chance: 12 },
+    ],
+    description:
+      'A twitchy gremlin in an oversized change-machine apron who hovers inches behind players waiting to snatch forgotten prize tickets.',
+    attackMessages: [
+      'The Token Goblin whips a braided ribbon of 200 Skee-Ball tickets across your face',
+      'The Token Goblin tries to sell you a slightly chewed slap bracelet for four tokens',
+      'The Token Goblin pelts you with scorching-hot brass arcade tokens',
+    ],
+    defeatMessage:
+      'The Token Goblin drops a jingling handful of prize tokens and dives under the coin-pusher.',
+    visualKey: 'token_goblin',
+  },
+  laser_tag_tryhard: {
+    id: 'laser_tag_tryhard',
+    name: 'Laser-Tag Tryhard',
+    zoneId: 'the_arcade',
+    level: 5,
+    element: 'cringe',
+    maxHp: 70,
+    attack: 28,
+    defense: 17,
+    initiative: 14,
+    quartersMin: 26,
+    quartersMax: 38,
+    substats: 11,
+    drops: [
+      { itemId: 'neon_carpet_lint', chance: 45 },
+      { itemId: 'melted_arcade_token', chance: 40 },
+      { itemId: 'neon_arcade_windbreaker', chance: 10 },
+    ],
+    description:
+      'Twenty-four years old, wearing tactical fingerless gloves, combat-rolling across blacklight carpet to tag ten-year-olds. Radiates unbearable Cringe.',
+    attackMessages: [
+      'The Laser-Tag Tryhard performs an unnecessary tuck-and-roll and yells "TANGO DOWN!"',
+      'The Laser-Tag Tryhard blinds you with his glowing neon chest harness while quoting action movies',
+      'The Laser-Tag Tryhard fires a triple-burst of aggressively awkward sportsmanship',
+    ],
+    defeatMessage:
+      'The Laser-Tag Tryhard blames lag on the arena fog machine and storms toward the snack counter.',
+    visualKey: 'laser_tryhard',
+  },
+  arcade_high_score_king: {
+    id: 'arcade_high_score_king',
+    name: 'A.S.S. (The High-Score Monarch)',
+    zoneId: 'the_arcade',
+    level: 5,
+    element: 'cringe',
+    maxHp: 120,
+    attack: 32,
+    defense: 19,
+    initiative: 14,
+    quartersMin: 65,
+    quartersMax: 85,
+    substats: 32,
+    isBoss: true,
+    drops: [
+      { itemId: 'arcade_strategy_guide', chance: 100 },
+      { itemId: 'melted_arcade_token', chance: 100 },
+      { itemId: 'security_trauma_kit', chance: 100 },
+    ],
+    description:
+      'Reigning holder of the top ten slots on every cabinet in the Arcade. Wears a backlit crown of prize tickets, twin sweatbands, and an aura of weaponized 1997 bragging.',
+    attackMessages: [
+      'A.S.S. executes a frame-perfect sweep kick while explaining frame data nobody asked about',
+      'A.S.S. blinds you with an unsolicited demonstration of his 1996 regional trophy',
+      'A.S.S. unleashes a blazing neon combo of pure second-hand embarrassment',
+    ],
+    defeatMessage:
+      'The cabinet chimes "NEW HIGH SCORE!" as A.S.S.’s glowing crown flickers out and drops to the neon carpet.',
+    visualKey: 'high_score_king',
+  },
+
+  // =========================================================================
+  // ZONE 6: ANCHOR STORE CLEARANCE BASEMENT (Lvl 6 — A/C)
+  // =========================================================================
+  blasting_vent_specter: {
+    id: 'blasting_vent_specter',
+    name: 'Blasting Vent Specter',
+    zoneId: 'clearance_basement',
+    level: 6,
+    element: 'ac',
+    maxHp: 78,
+    attack: 31,
+    defense: 19,
+    initiative: 15,
+    quartersMin: 30,
+    quartersMax: 44,
+    substats: 16,
+    drops: [
+      { itemId: 'freon_frost_shard', chance: 55 },
+      { itemId: 'microwave_burrito', chance: 28 },
+      { itemId: 'clearance_fleece_beanie', chance: 10 },
+    ],
+    description:
+      'A howling column of sub-zero conditioned air pouring endlessly from a rusted basement ceiling louver. Freezes hairspray solid in 1.4 seconds.',
+    attackMessages: [
+      'The Blasting Vent Specter blasts you with a gale of 48-degree retail air conditioning',
+      'The Blasting Vent Specter rattles frozen ceiling tiles straight down onto your head',
+      'The Blasting Vent Specter chills your spine with whistling ductwork reverb',
+    ],
+    defeatMessage:
+      'The Blasting Vent Specter shrieks up the galvanized shaft and bangs the damper shut.',
+    visualKey: 'vent_specter',
+  },
+  animatronic_mall_santa: {
+    id: 'animatronic_mall_santa',
+    name: 'Animatronic Mall Santa',
+    zoneId: 'clearance_basement',
+    level: 6,
+    element: 'ac',
+    maxHp: 86,
+    attack: 33,
+    defense: 20,
+    initiative: 12,
+    quartersMin: 32,
+    quartersMax: 46,
+    substats: 18,
+    drops: [
+      { itemId: 'freon_frost_shard', chance: 45 },
+      { itemId: 'clearance_tag_roll', chance: 50 },
+      { itemId: 'basement_thermal_pants', chance: 10 },
+    ],
+    description:
+      'Stored prematurely in the Clearance Basement since January 1997. Its frost-rimed pneumatic jaw still clicks "HO... HO... HO..." at half speed.',
+    attackMessages: [
+      'The Animatronic Mall Santa swings a frost-crusted velvet sack full of display bricks',
+      'The Animatronic Mall Santa exhales a pneumatic puff of liquid-cold peppermint mist',
+      'The Animatronic Mall Santa locks onto you with twitching fiberglass eyes and delivers an icy high-five',
+    ],
+    defeatMessage:
+      'The Animatronic Mall Santa slumps sideways into a cardboard sleigh, its cassette loop winding down to a groan.',
+    visualKey: 'animatronic_santa',
+  },
+  frostbitten_stock_clerk: {
+    id: 'frostbitten_stock_clerk',
+    name: 'Frostbitten Stock Clerk',
+    zoneId: 'clearance_basement',
+    level: 6,
+    element: 'ac',
+    maxHp: 82,
+    attack: 32,
+    defense: 19,
+    initiative: 14,
+    quartersMin: 32,
+    quartersMax: 46,
+    substats: 18,
+    drops: [
+      { itemId: 'clearance_tag_roll', chance: 55 },
+      { itemId: 'freon_frost_shard', chance: 40 },
+      { itemId: 'master_basement_keyring', chance: 14 },
+    ],
+    description:
+      'Sent downstairs on October 17, 1997 to "check the back for a size 10" and never seen again. Wields an ice-encrusted box cutter and an endless pallet jack.',
+    attackMessages: [
+      'The Frostbitten Stock Clerk rams a frost-rimmed pallet jack straight at your ankles',
+      'The Frostbitten Stock Clerk pelts you with rock-hard clearance wool sweaters',
+      'The Frostbitten Stock Clerk whispers "Let me check the back..." in a bone-chilling draft',
+    ],
+    defeatMessage:
+      'The Frostbitten Stock Clerk mutters "We’re out of stock" and glides back behind the shelving units.',
+    visualKey: 'stock_clerk',
+  },
+  thermostat_warden: {
+    id: 'thermostat_warden',
+    name: 'The Lockbox Thermostat Warden',
+    zoneId: 'clearance_basement',
+    level: 6,
+    element: 'ac',
+    maxHp: 155,
+    attack: 38,
+    defense: 22,
+    initiative: 15,
+    quartersMin: 80,
+    quartersMax: 100,
+    substats: 45,
+    isBoss: true,
+    drops: [
+      { itemId: 'clearance_down_parka', chance: 100 },
+      { itemId: 'master_basement_keyring', chance: 100 },
+      { itemId: 'freon_frost_shard', chance: 100 },
+    ],
+    description:
+      'A towering galvanized-steel HVAC sentinel guarding the basement master dial behind a yellowed plastic tamper-proof lockbox bolted at 54°F by Brad Sterling’s decree.',
+    attackMessages: [
+      'The Lockbox Thermostat Warden unleashes a hurricane of Arctic Freon exhaust',
+      'The Lockbox Thermostat Warden slams you with a frosted copper condenser coil',
+      'The Lockbox Thermostat Warden clicks the dial down to 49°F, coating the floor in razor-sharp rime',
+    ],
+    defeatMessage:
+      'The plastic lockbox shatters! You crank the Basement Thermostat to a glorious 72°F as warm air floods the Anchor Store.',
+    visualKey: 'thermostat_warden',
+  },
 };

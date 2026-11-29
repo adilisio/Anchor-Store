@@ -28,6 +28,14 @@ export function getOrganCaps(state: GameState): OrganCaps {
   };
 }
 
+/**
+ * Clamps displayed Liver meter to maxLiver + 1 (e.g. 11/10 or 14/13 after Fake ID).
+ */
+export function getDisplayedLiver(state: GameState): number {
+  const caps = getOrganCaps(state);
+  return Math.min(state.organs.liver, caps.liver + 1);
+}
+
 export interface ConsumeCheckResult {
   allowed: boolean;
   willOverdrink: boolean;
@@ -35,13 +43,13 @@ export interface ConsumeCheckResult {
 }
 
 /**
- * Organ rules (GDD Section 3 & Brief):
+ * Organ rules (GDD Section 3 & Milestone 5 spec):
  * - Stomach (Food): hard cap at maxStomach (10 + upgrades).
  * - Jitters (Buzz): hard cap at maxJitters (10 + upgrades).
- * - Liver (Booze): cap at maxLiver (10 + upgrades), with ONE allowed overdrink
- *   while liver <= maxLiver (pushing liver > maxLiver, e.g. 10 -> 11 or nightcap).
- *   Once liver > maxLiver (86'd / Passed Out in the Ball Pit), no further booze
- *   can be consumed and adventuring is locked until rollover.
+ * - Liver (Booze): normal drinking must fit within maxLiver (liver + size <= maxLiver).
+ *   An overdrink (Nightcap of any size) is allowed ONLY when current liver === maxLiver
+ *   (at cap), pushing liver to maxLiver + 1 (clamped) and triggering 86'd / Passed Out
+ *   in the Ball Pit until rollover.
  */
 export function canConsumeItem(
   state: GameState,
@@ -82,7 +90,7 @@ export function canConsumeItem(
     return { allowed: true, willOverdrink: false };
   }
 
-  // Booze / Liver overdrink logic
+  // Booze / Liver overdrink logic: overdrink allowed ONLY when liver === maxLiver
   if (state.passedOut || state.organs.liver > caps.liver) {
     return {
       allowed: false,
@@ -92,9 +100,19 @@ export function canConsumeItem(
     };
   }
 
-  const nextLiver = state.organs.liver + size;
-  const willOverdrink = nextLiver > caps.liver;
-  return { allowed: true, willOverdrink };
+  if (state.organs.liver === caps.liver) {
+    return { allowed: true, willOverdrink: true };
+  }
+
+  if (state.organs.liver + size > caps.liver) {
+    return {
+      allowed: false,
+      willOverdrink: false,
+      reason: `Too big before cap! Needs ${size} Liver (${state.organs.liver}/${caps.liver}). Fill to ${caps.liver}/${caps.liver} first for a Nightcap overdrink.`,
+    };
+  }
+
+  return { allowed: true, willOverdrink: false };
 }
 
 export function canPayOrganCost(
@@ -130,10 +148,17 @@ export function canPayOrganCost(
       reason: "Already 86'd / Passed Out in the Ball Pit.",
     };
   }
-  return {
-    allowed: true,
-    willOverdrink: state.organs.liver + amount > caps.liver,
-  };
+  if (state.organs.liver === caps.liver) {
+    return { allowed: true, willOverdrink: true };
+  }
+  if (state.organs.liver + amount > caps.liver) {
+    return {
+      allowed: false,
+      willOverdrink: false,
+      reason: `Not enough Liver space (${state.organs.liver}/${caps.liver}).`,
+    };
+  }
+  return { allowed: true, willOverdrink: false };
 }
 
 export interface ConsumeResultData {
@@ -172,8 +197,13 @@ export function consumeItem(
     spec.minutesMax > 0 ? rng.int(spec.minutesMin, spec.minutesMax) : 0;
   state.rngState = rng.getState();
 
+  const caps = getOrganCaps(state);
   removeItem(state, itemId, 1);
-  state.organs[spec.track] += spec.size;
+  if (spec.track === 'liver' && check.willOverdrink) {
+    state.organs.liver = caps.liver + 1;
+  } else {
+    state.organs[spec.track] += spec.size;
+  }
   state.minutes += minutesGained;
 
   const messages: string[] = [];
@@ -217,7 +247,6 @@ export function consumeItem(
     if (mpRestored > 0) messages.push(`Restored ${mpRestored} MP.`);
   }
 
-  const caps = getOrganCaps(state);
   let overdrunk = false;
   if (spec.track === 'liver' && state.organs.liver > caps.liver) {
     state.passedOut = true;

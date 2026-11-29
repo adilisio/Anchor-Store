@@ -327,4 +327,421 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
       },
     ],
   },
+
+  // =========================================================================
+  // ZONE 4: VIDEO RENTAL & ELECTRONICS (2)
+  // =========================================================================
+  new_release_wall: {
+    id: 'new_release_wall',
+    title: 'The Empty "New Releases" Wall',
+    zoneId: 'video_rental',
+    description:
+      'Forty-eight identical empty boxes of "Men in Black" stare down from the carpeted display wall. Behind the counter, a high-speed VHS rewinder shaped like a red sports car whirs ominously.',
+    choices: [
+      {
+        id: 'rewind_bin_tapes',
+        label: 'Rewind a stack of returned tapes (Hustle check: 12)',
+        statCheck: { stat: 'hustle', difficulty: 12 },
+        success: {
+          description:
+            'You feed six cassettes through the red sports-car rewinder in record time, pacifying the restless static in the aisles and pocketing stray late-fee quarters.',
+          quarters: 22,
+          items: [{ itemId: 'magnetic_tape_spool', quantity: 1 }],
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+        failure: {
+          description:
+            'One cassette jams halfway and spits out three feet of tape, though you still untangle enough to advance your rewind quota.',
+          items: [{ itemId: 'magnetic_tape_spool', quantity: 1 }],
+          substats: { hustle: 10 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+      },
+      {
+        id: 'inspect_crt_monitor',
+        label: 'Tune the buzzing CRT monitor behind the desk (Edge check: 12)',
+        statCheck: { stat: 'edge', difficulty: 12 },
+        success: {
+          description:
+            'You slap the side of the Zenith monitor with occult precision. The snow snaps into focus, revealing a hidden stash of 9-Volt Static Cells.',
+          substats: { edge: 16 },
+          items: [{ itemId: 'static_battery_cell', quantity: 2 }],
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+        failure: {
+          description:
+            'The monitor zaps your fingertips lightly, leaving your hair standing on end and your Edge slightly sharper.',
+          substats: { edge: 10 },
+          items: [{ itemId: 'static_battery_cell', quantity: 1 }],
+        },
+      },
+      {
+        id: 'raid_employee_drawer',
+        label: 'Check the breakroom snack drawer behind the popcorn warmer',
+        success: {
+          description:
+            'Jackpot: an untouched Breakroom Microwave Burrito and a warm Jolt Cola Tallboy left by the Friday-night clerk.',
+          items: [
+            { itemId: 'microwave_burrito', quantity: 1 },
+            { itemId: 'jolt_cola_tallboy', quantity: 1 },
+          ],
+          substats: { guts: 8 },
+        },
+      },
+    ],
+  },
+  radioshack_demo_table: {
+    id: 'radioshack_demo_table',
+    title: 'The RadioShack Demo Counter',
+    zoneId: 'video_rental',
+    description:
+      'An unattended counter buzzes with RC monster trucks, loose copper alligator clips, and a glowing oscilloscope displaying the mall’s exact 60 Hz curse frequency.',
+    choices: [
+      {
+        id: 'fake_zip_code',
+        label: 'Give a convincing fake ZIP code to the automated register',
+        success: {
+          description:
+            'You type "90210" with deadpan authority. The register chimes approvingly, spits out a handful of change, and prints a rewind override voucher.',
+          quarters: 20,
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+      },
+      {
+        id: 'salvage_electronics',
+        label: 'Salvage spare parts from the clearance bin',
+        success: {
+          description:
+            'You scoop up a fresh 9-Volt Static Cell and an Overcharged 9-Volt Capacitor tucked behind the CB radio antennas.',
+          items: [
+            { itemId: 'static_battery_cell', quantity: 1 },
+            { itemId: 'static_capacitor', quantity: 1 },
+          ],
+        },
+      },
+      {
+        id: 'ground_yourself',
+        label: 'Clip an anti-static wrist strap to the counter',
+        success: {
+          description:
+            'A clean blue spark pops off your knuckles, leaving you blissfully insulated against Video Rental static.',
+          healHp: 20,
+          healMp: 15,
+          buff: {
+            id: 'grounded_static',
+            name: 'ESD Grounded',
+            description: '+3 Static Resistance, +2 All Stats',
+            durationMinutes: 10,
+            modifiers: {
+              guts: 2,
+              edge: 2,
+              hustle: 2,
+              resistances: { static: 3 },
+            },
+          },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+      },
+    ],
+  },
+
+  // =========================================================================
+  // ZONE 5: THE ARCADE & NEON CARPET (2 Regular + Level 5 Organ Upgrade NC)
+  // =========================================================================
+  propped_service_door: {
+    id: 'propped_service_door',
+    title: 'The Propped-Open Service Corridor',
+    zoneId: 'the_arcade',
+    oncePerRun: true,
+    minLevel: 5,
+    priorityAtMinLevel: true,
+    description:
+      'Behind the glowing row of Mortal Kombat II cabinets, a heavy steel "EMPLOYEES ONLY — SERVICE CORRIDORS" door sits wedged ajar with a cinderblock. Inside a buzzing janitor locker sit three legendary contraband capacity boosters—you only have time to grab ONE before the alarm trips.',
+    choices: [
+      {
+        id: 'take_stretch_khakis',
+        label: 'Grab Stretch-Waist Khakis (+3 Max Stomach for this run)',
+        success: {
+          description:
+            'You slip on the legendary elastic-gusseted Stretch-Waist Khakis. Your daily Food capacity expands permanently by +3 Stomach for this run!',
+          organUpgrade: {
+            track: 'stomach',
+            bonus: 3,
+            label: 'Stretch-Waist Khakis',
+          },
+        },
+      },
+      {
+        id: 'take_fake_id',
+        label: 'Grab Laminated Fake ID (+3 Max Liver for this run)',
+        success: {
+          description:
+            'You pocket a suspiciously convincing Laminated Fake ID declaring you born in 1971. Your daily Booze capacity expands permanently by +3 Liver for this run!',
+          organUpgrade: {
+            track: 'liver',
+            bonus: 3,
+            label: 'Laminated Fake ID',
+          },
+        },
+      },
+      {
+        id: 'take_surge_cooler',
+        label: 'Grab Cracked Surge Cooler (+3 Max Jitters for this run)',
+        success: {
+          description:
+            'You hoist the humming Cracked Surge Cooler over your shoulder. Your daily Buzz capacity expands permanently by +3 Jitters for this run!',
+          organUpgrade: {
+            track: 'jitters',
+            bonus: 3,
+            label: 'Cracked Surge Cooler',
+          },
+        },
+      },
+    ],
+  },
+  claw_machine_rigged: {
+    id: 'claw_machine_rigged',
+    title: 'The Rigged Beanie-Baby Claw Machine',
+    zoneId: 'the_arcade',
+    description:
+      'A glowing glass crane stuffed with suspiciously rare 1997 plushies clicks gently in the corner. The claw grip looks legally dubious, yet a shiny arcade keycard dangles from the top prize.',
+    choices: [
+      {
+        id: 'nudge_cabinet',
+        label: 'Give the cabinet a tactical shoulder check (Guts check: 15)',
+        statCheck: { stat: 'guts', difficulty: 15 },
+        success: {
+          description:
+            'You bump the cabinet at the exact millisecond the claw closes—without tripping the tilt sensor! Out tumbles a Superheated Arcade Token and a chunk of high-score leaderboard progress.',
+          items: [{ itemId: 'melted_arcade_token', quantity: 2 }],
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+        failure: {
+          description:
+            'The claw drops the prize two inches from the chute, as foretold by prophecy, though you salvage some neon carpet lint and Guts practice.',
+          items: [{ itemId: 'neon_carpet_lint', quantity: 1 }],
+          substats: { guts: 12 },
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+      },
+      {
+        id: 'time_claw_voltage',
+        label: 'Calculate the claw payout voltage cycle (Edge check: 15)',
+        statCheck: { stat: 'edge', difficulty: 15 },
+        success: {
+          description:
+            'After watching three tries, you crack the exact 1-in-12 grip cycle and yank a Thermos of Sbarro Grease someone left on top straight into your bag.',
+          substats: { edge: 18 },
+          items: [{ itemId: 'grease_grenade', quantity: 1 }],
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+        failure: {
+          description:
+            'Your math was off by one cycle, leaving you wiser and slightly more cynical.',
+          substats: { edge: 12 },
+        },
+      },
+      {
+        id: 'check_coin_return',
+        label: 'Sweep the coin return trays down the whole aisle',
+        success: {
+          description:
+            'You harvest a glittering haul of forgotten Quarters and an untouched Neon Arcade Slush Cooler.',
+          quarters: 28,
+          items: [{ itemId: 'arcade_slush_cooler', quantity: 1 }],
+        },
+      },
+    ],
+  },
+  skee_ball_showdown: {
+    id: 'skee_ball_showdown',
+    title: 'Midnight Skee-Ball Alley',
+    zoneId: 'the_arcade',
+    description:
+      'Nine wooden Skee-Ball lanes rattle in unison under pulsing UV bulbs. The ticket dispenser at Lane 4 is spitting out ribbons nonstop while two Token Goblins argue over the 100-point ring.',
+    choices: [
+      {
+        id: 'bank_shot_100',
+        label: 'Bank-shot the 100-point pocket (Hustle check: 15)',
+        statCheck: { stat: 'hustle', difficulty: 15 },
+        success: {
+          description:
+            'Nothing but net! Nine consecutive wooden balls rattle into the 100-point hole, rocketing your name up the Arcade scoreboard.',
+          quarters: 30,
+          substats: { hustle: 16 },
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+        failure: {
+          description:
+            'You bounce two balls off the chicken wire, drawing polite golf claps and modest scoreboard progress.',
+          quarters: 12,
+          substats: { hustle: 10 },
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+      },
+      {
+        id: 'redeem_tickets',
+        label: 'Trade a fistful of stray tickets at the prize booth',
+        success: {
+          description:
+            'The bored prize-booth teen slides you a Security First-Aid Kit and a Superheated Arcade Token without counting.',
+          items: [
+            { itemId: 'security_trauma_kit', quantity: 1 },
+            { itemId: 'melted_arcade_token', quantity: 1 },
+          ],
+        },
+      },
+      {
+        id: 'absorb_arcade_zone',
+        label: 'Enter the blacklight flow state',
+        success: {
+          description:
+            'The chiptune bassline syncs with your heartbeat. Cringe and Static bounce right off your windbreaker.',
+          healHp: 22,
+          healMp: 18,
+          buff: {
+            id: 'arcade_flow',
+            name: 'Insert Coin Flow',
+            description: '+3 Cringe Res, +10% Crit, +2 Hustle',
+            durationMinutes: 10,
+            modifiers: {
+              hustle: 2,
+              critChance: 10,
+              resistances: { cringe: 3 },
+            },
+          },
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+      },
+    ],
+  },
+
+  // =========================================================================
+  // ZONE 6: ANCHOR STORE CLEARANCE BASEMENT (2)
+  // =========================================================================
+  walk_in_stockroom: {
+    id: 'walk_in_stockroom',
+    title: 'The Sub-Zero Stockroom',
+    zoneId: 'clearance_basement',
+    description:
+      'Floor-to-ceiling steel shelving vanishes into rolling clouds of 46-degree condensation. Icicles hang off a "75% OFF AUTUMN OUTERWEAR" banner beside a frosted breaker panel.',
+    choices: [
+      {
+        id: 'pry_frozen_crate',
+        label: 'Pry open a frost-sealed clearance crate (Guts check: 18)',
+        statCheck: { stat: 'guts', difficulty: 18 },
+        success: {
+          description:
+            'With a sharp metallic snap you pop the frozen crate open, snagging a Thermos of Sbarro Grease left by maintenance and clearing the icy access aisle.',
+          quarters: 35,
+          items: [{ itemId: 'grease_grenade', quantity: 1 }],
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+        failure: {
+          description:
+            'The lid stays frosted shut, though chipping the ice off the ductwork still weakens the basement chill.',
+          substats: { guts: 16 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+      {
+        id: 'rewire_defroster',
+        label: 'Jump-start the basement defroster relay (Edge check: 18)',
+        statCheck: { stat: 'edge', difficulty: 18 },
+        success: {
+          description:
+            'Orange heating coils flicker to life overhead! Frost sheets crash off the rafters while warm air pushes you closer to the master thermostat.',
+          substats: { edge: 20 },
+          buff: {
+            id: 'defroster_warmth',
+            name: 'Defroster Aura',
+            description: '+4 A/C Resistance, +3 All Stats',
+            durationMinutes: 10,
+            modifiers: {
+              guts: 3,
+              edge: 3,
+              hustle: 3,
+              resistances: { ac: 4 },
+            },
+          },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+        failure: {
+          description:
+            'The relay coughs one warm puff before clicking off, giving you a brief thaw and steady progress.',
+          substats: { edge: 14 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+      {
+        id: 'harvest_basement_stash',
+        label: 'Harvest Basement Freon Frost and clearance supplies',
+        success: {
+          description:
+            'You chip off two pristine crystals of Basement Freon Frost and grab a Security First-Aid Kit from the wall bracket.',
+          items: [
+            { itemId: 'freon_frost_shard', quantity: 2 },
+            { itemId: 'security_trauma_kit', quantity: 1 },
+          ],
+        },
+      },
+    ],
+  },
+  holiday_storage_aisle: {
+    id: 'holiday_storage_aisle',
+    title: 'Out-of-Season Holiday Storage',
+    zoneId: 'clearance_basement',
+    description:
+      'Sixteen unplugged animatronic elves and a towering frosted-pine display block the service ramp toward the master HVAC wall. Frost creeps across the linoleum.',
+    choices: [
+      {
+        id: 'unplug_display',
+        label: 'Yank the giant 220-volt snow-machine plug',
+        success: {
+          description:
+            'The roaring fake-snow blower wheezes to a halt, exposing a clear shortcut straight toward the Thermostat Warden’s chamber.',
+          substats: { guts: 12, edge: 12, hustle: 12 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+      {
+        id: 'duck_icy_draft',
+        label: 'Slip beneath the whistling ceiling vent (Hustle check: 18)',
+        statCheck: { stat: 'hustle', difficulty: 18 },
+        success: {
+          description:
+            'You weave cleanly between sub-zero gusts, scooping up a dropped roll of quarters from a tipped donation Santa kettle.',
+          quarters: 38,
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+        failure: {
+          description:
+            'An icy gust freezes your bangs upright, though you still muscle through to the next aisle.',
+          quarters: 16,
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+      {
+        id: 'wrap_in_tinsel',
+        label: 'Insulate your jacket with surplus foil tinsel',
+        success: {
+          description:
+            'You look like a walking 1997 Christmas tree, and you have never been warmer in your life.',
+          healHp: 30,
+          healMp: 20,
+          buff: {
+            id: 'tinsel_insulation',
+            name: 'Tinsel-Wrapped Warmth',
+            description: '+4 A/C Resistance, +3 Armor',
+            durationMinutes: 10,
+            modifiers: {
+              armor: 3,
+              resistances: { ac: 4 },
+            },
+          },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+    ],
+  },
 };
