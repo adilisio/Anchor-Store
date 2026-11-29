@@ -342,10 +342,13 @@ export function renderCampaignEndScreen(
           <h2 style="margin:0 0 6px;">THE CLEARANCE BASEMENT IS THAWED!</h2>
           <p style="margin:0 0 6px;">
             The Lockbox Thermostat Warden is scrap metal, the basement dial reads a glorious 72&deg;F,
-            and Brad Sterling's grip on the lower mall has cracked.
+            and the Wisher's grip on the lower mall has cracked.
+          </p>
+          <p style="margin:0 0 4px;">
+            <strong>Someone upstairs is still making a wish.</strong>
           </p>
           <p style="margin:0;">
-            <strong>To be continued at the Novelty Wing...</strong>
+            <em>To be continued at the Novelty Wing...</em>
           </p>
         </div>
       </div>

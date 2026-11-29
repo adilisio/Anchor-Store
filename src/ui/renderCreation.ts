@@ -96,8 +96,8 @@ export function renderCreationScreen(
         <div class="banner-stamp">SUBURBAN MALL TIME-LOOP RECEIPT #101797</div>
         <h1>ANCHOR STORE '97</h1>
         <p class="creation-tagline">
-          It is eternally <strong>Friday, October 17, 1997</strong>. Brad Sterling's wish welded the security gates shut.
-          Pick your mall archetype, manage 40 Minutes a day, and fight your way past the Spritzer Gauntlet.
+          It is eternally <strong>Friday, October 17, 1997</strong>. Someone's wish welded the security gates shut&mdash;and you're trapped inside too.
+          Every lock you break brings the mall closer to closing time and the way out.
         </p>
       </div>
 

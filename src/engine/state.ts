@@ -697,6 +697,22 @@ export function completeQuest(
     const res = unlockCompanion(state, def.unlocksCompanionId, content);
     messages.push(...res.messages);
   }
+  if (def.clue) {
+    if (content.items[def.clue.itemId]) {
+      addItem(state, def.clue.itemId, 1);
+    }
+    if (!state.caseFileEntries.some((e) => e.questId === def.id)) {
+      state.caseFileEntries.push({
+        id: `clue_${def.id}`,
+        questId: def.id,
+        title: def.clue.title,
+        clue: def.clue.summary,
+        clueItemId: def.clue.itemId,
+        discoveredDay: state.day,
+      });
+    }
+    messages.push(`Case File Clue Added: ${def.clue.title} — ${def.clue.summary}`);
+  }
 
   for (const m of messages) {
     appendLog(state, m, 'quest');

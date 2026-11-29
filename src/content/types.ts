@@ -320,6 +320,12 @@ export interface BossRequirement {
   hint: string;
 }
 
+export interface QuestClue {
+  itemId: string;
+  title: string;
+  summary: string;
+}
+
 export interface QuestDef {
   id: string;
   name: string;
@@ -341,6 +347,8 @@ export interface QuestDef {
   rewardItems?: { itemId: string; quantity: number }[];
   rewardSubstats?: number;
   unlocksCompanionId?: string;
+  /** Mystery clue item & Case File note unlocked upon quest completion. */
+  clue?: QuestClue;
 }
 
 export interface ShopItemEntry {

@@ -413,7 +413,7 @@ export const ITEMS: Record<string, ItemDef> = {
     name: 'Puka Shell Necklace',
     category: 'equipment',
     description:
-      'Strung from genuine faux-Pacific shells bought next to the Sunglass Hut. Brad Sterling wears three of these.',
+      'Strung from genuine faux-Pacific shells bought next to the Sunglass Hut. Rumor says whoever made the wish wears three of these at once.',
     sellPrice: 12,
     equipment: {
       slot: 'accessory',
@@ -1355,5 +1355,51 @@ export const ITEMS: Record<string, ItemDef> = {
     category: 'quest',
     description:
       'A brass HVAC maintenance key wrapped in warm defroster wire. Cracks open The Lockbox Thermostat Warden’s chamber in the Clearance Basement.',
+  },
+
+  // =========================================================================
+  // CASE FILE CLUE ITEMS (Zones 1-6 — Mystery of the Wisher)
+  // =========================================================================
+  clue_frosted_hair_gel: {
+    id: 'clue_frosted_hair_gel',
+    name: 'Clump of Frosted-Tip Hair Gel',
+    category: 'quest',
+    description:
+      'Fished straight out of the Wishing Fountain drain: waterproof 1997 spike-styling putty with bleached hairs stuck in it. Whoever made the wish leaned right over the rim.',
+  },
+  clue_cracked_puka_shell: {
+    id: 'clue_cracked_puka_shell',
+    name: 'Cracked Puka Shell',
+    category: 'quest',
+    description:
+      'A glossy white faux-Pacific shell snapped off a necklace near the Food Court seating ring minutes before the security shutters slammed down.',
+  },
+  clue_lost_jacket: {
+    id: 'clue_lost_jacket',
+    name: 'Lost-and-Found Jacket (Age: 22)',
+    category: 'quest',
+    description:
+      'A neon-trimmed windbreaker abandoned at Department Store Customer Service. A smudged 1997 receipt in the pocket lists the owner’s age as 22, with the name dissolved by cologne.',
+  },
+  clue_security_monitor_still: {
+    id: 'clue_security_monitor_still',
+    name: 'Security Monitor Polaroid',
+    category: 'quest',
+    description:
+      'A blurry snapshot of an upstairs closed-circuit screen: rows of glowing monitors inside the Locked Management Office, watching every concourse below.',
+  },
+  clue_scratched_mk2_rubbing: {
+    id: 'clue_scratched_mk2_rubbing',
+    name: 'Scratched MK II Score Rubbing',
+    category: 'quest',
+    description:
+      'Pencil rubbing from the Mortal Kombat II cabinet: 9,999,999 points—and three angry key-gouges where the Wisher scratched out their own initials.',
+  },
+  clue_frosty_surge_can: {
+    id: 'clue_frosty_surge_can',
+    name: 'Frost-Rimmed Surge Can',
+    category: 'quest',
+    description:
+      'An empty neon-green Surge can left balanced atop the basement thermostat lockbox. Still chilled from fresh handprints—someone upstairs is still making a wish.',
   },
 };

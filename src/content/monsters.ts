@@ -673,7 +673,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
       { itemId: 'freon_frost_shard', chance: 100 },
     ],
     description:
-      'A towering galvanized-steel HVAC sentinel guarding the basement master dial behind a yellowed plastic tamper-proof lockbox bolted at 54°F by Brad Sterling’s decree.',
+      'A towering galvanized-steel HVAC sentinel guarding the basement master dial behind a yellowed plastic tamper-proof lockbox bolted at 54°F by decree of the Locked Management Office.',
     attackMessages: [
       'The Lockbox Thermostat Warden unleashes a hurricane of Arctic Freon exhaust',
       'The Lockbox Thermostat Warden slams you with a frosted copper condenser coil',

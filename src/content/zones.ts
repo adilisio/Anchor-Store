@@ -7,7 +7,7 @@ export const ZONES: Record<string, ZoneDef> = {
     level: 1,
     dominantElement: 'neutral',
     description:
-      'The tiled heart of the concourse where Brad Sterling’s cursed silver dollar froze October 17, 1997 in place. Chlorine mist, pennies, and territorial pigeons.',
+      'The tiled heart of the concourse where someone’s cursed silver dollar froze Friday, October 17, 1997 in place. Chlorine mist, pennies, and territorial pigeons.',
     unlockedByDefault: true,
     baseNonCombatRate: 15,
     monsterIds: [
