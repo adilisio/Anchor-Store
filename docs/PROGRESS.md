@@ -164,6 +164,14 @@
     - **Final Boss First-Attempt Win Rate (30 trials/class, target 60–90% Optimal / < 50% Casual):** Security `83.3%` Opt / `26.7%` Cas; Goth `60.0%` Opt / `3.3%` Cas; Hustler `86.7%` Opt / `0.0%` Cas.
     - **90-Run Casual NC Telemetry (Zones 1–9):** `100.0%` early-NC across all 9 zones; NC share `21.2%–34.3%` across all 9 zones (Z7 `21.4%`, Z8 `21.4%`, Z9 `24.2%`).
 - **Verification:** `npm test` (**21 test files, 100/100 tests passing**), `npm run build` (`tsc --noEmit && vite build`), villain name-leak + Pre-Office spoiler render test (5/5), and engine DOM-independence check (0 matches) all pass cleanly.
+- **Final Boss & L10 Skill Rebalance (`c5d740d`, `178a295`, `7228e13`):**
+  - **Un-skippable Boss Phases:** Clamped all damage sources at Phase 2 (`67%` HP) and Phase 3 (`34%` HP) floors in `src/engine/combat.ts` (`applyDamageToEnemy`), advancing at most one phase per round so Phase 2 (MK II Combo) and Phase 3 (one-time Surge heal + Surge Overdrive) always play.
+  - **L10 Skill Rebalance & Max-MP Cost Scaling:** Added `mpCostPctMaxMp` (`getSkillMpCost`) across engine and UI so `Citizen's Arrest` (`12 + 20% Max MP`), `Backroom Void` (`18 + 26% Max MP`, capped dual-element bonus vs cycling final boss, still one-shots normal mobs + 50% overkill refund), and `Liquidation Sale` (`12 + 20% Max MP`) are real tactical decisions; added 1-round Stun to `Shattered Blacklight Tube` so every class can interrupt Phase 2's telegraphed MK II Combo.
+  - **Viable Retries for Casual Players:** Added `finalBossLosses` to `GameState` (with migration backfill): losing to the final boss triggers Marlene handing over 2 Security First-Aid Kits + 1 Shattered Blacklight Tube and stacks a **Rattled** debuff (`-8%` Boss HP/ATK & reduced combo pressure per retry, up to 5 stacks, zero effect on Attempt #1).
+  - **Dev Jump (b) Alignment & 30-Seed Real-Campaign Boss Verification:** Matched `createDevOfficeDoorState` to real full-campaign optimal Office-door snapshots and measured 30 real full-campaign seeds/class (`tests/simulation.test.ts`, with `safetyRounds < 45` preserved):
+    - **Final Boss (30 real seeds/class, 1st attempt):** Security `80.0%` Opt (`med 15r`, min 9 / max 19) / `40.0%` Cas; Goth `86.7%` Opt (`med 8r`, min 6 / max 13) / `6.7%` Cas; Hustler `83.3%` Opt (`med 10r`, min 9 / max 14) / `10.0%` Cas — 100% of wins experience Phase 2 and Phase 3 + Surge heal.
+    - **Full-Campaign Pacing (Z1–10, 5 seeds/class):** Optimal `6d` all 3 classes (Z7–9 `91%–97%`); Casual Security `9d` (`70%–83%`), Casual Goth `8d` (`79%–86%`), Casual Hustler `7d` (`86%–91%`).
+    - **Verification:** `npm test` (**21 test files, 101/101 tests passing**) and `npm run build` pass cleanly.
 
 ## How to Play
 
