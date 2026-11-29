@@ -1,5 +1,9 @@
 import type { ContentRegistry } from '../src/content/types';
 
+/** Real v2 mid-combat save fixture captured from the live build (BRIEF_M8.md). */
+export const LIVE_V2_MID_COMBAT_SAVE_JSON =
+  '{"version":2,"name":"Online","playerClass":"security","day":1,"minutes":39,"totalMinutesSpent":1,"quarters":20,"level":1,"maxLevel":6,"substats":{"guts":0,"edge":0,"hustle":0},"hp":28,"mp":11,"organs":{"stomach":0,"liver":0,"jitters":0},"organUpgrades":{"stomach":0,"liver":0,"jitters":0},"organUpgradeChosen":null,"passedOut":false,"beatenUp":false,"equipment":{"hat":null,"weapon":"plastic_flashlight","offhand":null,"shirt":null,"pants":null,"acc1":null,"acc2":null,"acc3":null},"inventory":{"mall_nurse_bandage":2,"lukewarm_nugget_cup":1},"learnedSkillIds":["maglite_bonk"],"buffs":[],"unlockedZoneIds":["wishing_fountain"],"completedNonCombatIds":[],"companions":{},"activeCompanionId":null,"quests":{"clear_the_drain":{"questId":"clear_the_drain","status":"active","progress":0,"bossDefeated":false}},"activeCombat":{"zoneId":"wishing_fountain","round":1,"playerWonInitiative":false,"enemy":{"monsterId":"feral_pigeon_mob","name":"Feral Mall Pigeon","hp":10,"maxHp":10,"baseAttack":4,"baseDefense":2,"initiative":5,"element":"neutral","isBoss":false,"stunTurns":0,"cited":false,"blindTurns":0,"marked":false,"bleed":null,"defShredPct":0,"lootStolen":false,"stolenDropItemIds":[]},"log":["Encountered Feral Mall Pigeon!"]},"activeNonCombat":null,"dailyFreeSkipsUsed":0,"rngState":1239102694,"log":[]}';
+
 export function createTestContent(): ContentRegistry {
   return {
     items: {

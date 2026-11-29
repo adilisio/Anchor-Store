@@ -21,7 +21,7 @@ import {
 } from './leveling';
 
 export const GAME_TITLE = "Anchor Store '97";
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const DAILY_MINUTES = 40;
 export const BASE_ORGAN_CAP = 10;
 export const CAMPAIGN_MAX_LEVEL = 6;
@@ -109,6 +109,17 @@ export interface LogEntry {
   kind: 'info' | 'combat' | 'loot' | 'quest' | 'organ' | 'level' | 'rollover';
 }
 
+export interface CaseFileEntry {
+  id: string;
+  questId: string;
+  title: string;
+  clue: string;
+  clueItemId?: string;
+  discoveredDay: number;
+  offerLines?: string[];
+  turnInLines?: string[];
+}
+
 export type EquipmentLoadout = Record<EquipmentSlot, string | null>;
 
 export interface GameState {
@@ -145,6 +156,18 @@ export interface GameState {
   dailyFreeSkipsUsed: number;
   rngState: number;
   log: LogEntry[];
+  /** Monster IDs encountered at least once (for NEW-monster cards & bestiary). */
+  seenMonsterIds: string[];
+  /** Count of victories per monster ID (for Mall Directory of Horrors). */
+  defeatedCounts: Record<string, number>;
+  /** Consecutive combats since the last non-combat per zone (KoL-style pity). */
+  pityCounters: Record<string, number>;
+  /** Most recent non-combat ID seen per zone (prevents back-to-back repeats). */
+  lastNonCombatByZone: Record<string, string>;
+  /** Case File journal entries & clues collected across quests. */
+  caseFileEntries: CaseFileEntry[];
+  /** Saved audio mute preference for WebAudio effects. */
+  muted: boolean;
 }
 
 export interface DerivedStats {
@@ -280,6 +303,12 @@ export function createNewCharacter(
     dailyFreeSkipsUsed: 0,
     rngState: numericSeed,
     log: [],
+    seenMonsterIds: [],
+    defeatedCounts: {},
+    pityCounters: {},
+    lastNonCombatByZone: {},
+    caseFileEntries: [],
+    muted: false,
   };
 
   // Apply class starter kit (weapon equipped + starter consumables)
@@ -778,12 +807,9 @@ export function applyOrganUpgrade(
 export function migrateState(raw: GameState): GameState {
   const migrated: GameState = { ...raw };
 
-  if (typeof migrated.version !== 'number' || migrated.version < SAVE_VERSION) {
-    // v1 -> v2 migration: lift level cap 4 -> 6, add organUpgradeChosen, unlock Video Rental if Spritzer Gauntlet done
+  // Version-gated legacy upgrades (v1 -> v2 -> v3)
+  if (typeof migrated.version !== 'number' || migrated.version < 2) {
     migrated.maxLevel = Math.max(migrated.maxLevel ?? 4, CAMPAIGN_MAX_LEVEL);
-    if (migrated.organUpgradeChosen === undefined) {
-      migrated.organUpgradeChosen = null;
-    }
     const prime = getPrimeStat(migrated.playerClass);
     const recalculatedLevel = levelFromMainSubstats(
       migrated.substats[prime],
@@ -798,6 +824,69 @@ export function migrateState(raw: GameState): GameState {
     ) {
       migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'video_rental'];
     }
+  }
+
+  // Individual field-level defaults: always backfill every missing field regardless of version
+  if (typeof migrated.maxLevel !== 'number' || migrated.maxLevel < CAMPAIGN_MAX_LEVEL) {
+    migrated.maxLevel = CAMPAIGN_MAX_LEVEL;
+  }
+  if (migrated.organUpgradeChosen === undefined) {
+    migrated.organUpgradeChosen = null;
+  }
+  if (!migrated.organUpgrades || typeof migrated.organUpgrades !== 'object') {
+    migrated.organUpgrades = { stomach: 0, liver: 0, jitters: 0 };
+  }
+  if (!Array.isArray(migrated.completedNonCombatIds)) {
+    migrated.completedNonCombatIds = [];
+  }
+  if (!Array.isArray(migrated.seenMonsterIds)) {
+    migrated.seenMonsterIds = [];
+  } else {
+    migrated.seenMonsterIds = [...migrated.seenMonsterIds];
+  }
+  if (
+    !migrated.defeatedCounts ||
+    typeof migrated.defeatedCounts !== 'object' ||
+    Array.isArray(migrated.defeatedCounts)
+  ) {
+    migrated.defeatedCounts = {};
+  } else {
+    migrated.defeatedCounts = { ...migrated.defeatedCounts };
+  }
+  if (
+    !migrated.pityCounters ||
+    typeof migrated.pityCounters !== 'object' ||
+    Array.isArray(migrated.pityCounters)
+  ) {
+    migrated.pityCounters = {};
+  } else {
+    migrated.pityCounters = { ...migrated.pityCounters };
+  }
+  if (
+    !migrated.lastNonCombatByZone ||
+    typeof migrated.lastNonCombatByZone !== 'object' ||
+    Array.isArray(migrated.lastNonCombatByZone)
+  ) {
+    migrated.lastNonCombatByZone = {};
+  } else {
+    migrated.lastNonCombatByZone = { ...migrated.lastNonCombatByZone };
+  }
+  if (!Array.isArray(migrated.caseFileEntries)) {
+    migrated.caseFileEntries = [];
+  } else {
+    migrated.caseFileEntries = [...migrated.caseFileEntries];
+  }
+  if (typeof migrated.muted !== 'boolean') {
+    migrated.muted = false;
+  }
+
+  // When loading mid-combat (e.g., from a v2 save), mark the active enemy as already seen
+  const activeEnemyId = migrated.activeCombat?.enemy?.monsterId;
+  if (activeEnemyId && !migrated.seenMonsterIds.includes(activeEnemyId)) {
+    migrated.seenMonsterIds.push(activeEnemyId);
+  }
+
+  if (typeof migrated.version !== 'number' || migrated.version < SAVE_VERSION) {
     migrated.version = SAVE_VERSION;
   }
 
