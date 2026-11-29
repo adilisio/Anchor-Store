@@ -184,4 +184,30 @@ export const ZONES: Record<string, ZoneDef> = {
     ],
     questId: 'crack_contraband_ring',
   },
+  escalator_tower: {
+    id: 'escalator_tower',
+    name: 'The Escalator Tower',
+    level: 9,
+    dominantElement: 'static',
+    description:
+      'A towering motionless escalator atrium sealed by five elemental Security Shutters—Grease, A/C, Static, Perfume, and Cringe—leading straight up to the Locked Management Office.',
+    unlockedByDefault: false,
+    baseNonCombatRate: 18,
+    monsterIds: [
+      'shutter_grease_drone',
+      'tower_ac_wraith',
+      'handrail_static_eel',
+      'ductwork_cologne_sentry',
+      'mezzanine_cringe_bouncer',
+    ],
+    nonCombatIds: [
+      'shutter_grease',
+      'shutter_ac',
+      'shutter_static',
+      'shutter_perfume',
+      'shutter_cringe',
+      'escalator_maintenance_alcove',
+    ],
+    questId: 'climb_the_tower',
+  },
 };

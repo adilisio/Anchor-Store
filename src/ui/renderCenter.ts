@@ -9,6 +9,7 @@ import {
   canConsumeItem,
   canRestAtFountain,
   checkBossRequirement,
+  checkNonCombatChoiceRequirement,
   describeCombatItemOneLiner,
   describeModifiersPlain,
   describeSkillFormula,
@@ -329,16 +330,20 @@ function renderNonCombatView(props: CenterViewProps): string {
 
   const choicesHtml = nc.choices
     .map((choice) => {
-      const classBlocked =
-        choice.requiredClass && state.playerClass !== choice.requiredClass;
+      const req = checkNonCombatChoiceRequirement(state, choice, content);
+      const reqNote = !req.allowed && req.reason
+        ? ` <span class="tag el-perfume">${escapeHtml(req.reason)}</span>`
+        : choice.requiredResistance || choice.requiredItemId
+          ? ` <span class="tag teal">READY</span>`
+          : '';
       return `
         <button
           class="choice-btn"
           data-action="nc-choice"
           data-choice-id="${choice.id}"
-          ${classBlocked ? 'disabled' : ''}
+          ${req.allowed ? '' : 'disabled'}
         >
-          &rarr; ${escapeHtml(choice.label)}
+          &rarr; ${escapeHtml(choice.label)}${reqNote}
         </button>
       `;
     })
@@ -595,6 +600,8 @@ function renderDirectoryTab(props: CenterViewProps): string {
           }
           statusNote = `<span class="tag el-perfume">STEP 2 PREP: ${escapeHtml(parts.join(' • ') || (prep.hint ?? 'Check Info Desk'))}</span>`;
         }
+      } else if (qState?.status === 'active' && quest?.requiresAllShutters) {
+        statusNote = `<span class="tag teal">Shutters: ${state.openedShutters.length}/5 Opened</span>`;
       } else if (qState?.status === 'active' && quest) {
         statusNote = `<span class="tag teal">Quest: ${qState.progress}/${quest.targetProgress}</span>`;
       } else if (qState?.status === 'completed') {
@@ -629,32 +636,33 @@ function renderDirectoryTab(props: CenterViewProps): string {
     })
     .join('');
 
-  const towerTeaserCard = `
+  const officeTeaserCard = !content.zones.management_office
+    ? `
     <div class="zone-card locked">
-      <div>${renderZoneIconSvg('escalator_tower', 48)}</div>
+      <div>${renderZoneIconSvg('management_office', 48)}</div>
       <div>
         <h3 class="zone-card-title">
-          The Escalator Tower
-          <span class="tag">Lvl 9</span>
+          The Locked Management Office
+          <span class="tag">Lvl 10</span>
           <span class="tag el-static">All 5 Elements</span>
           <span class="tag boss">COMING SOON</span>
         </h3>
         <p class="zone-card-desc">
-          Five elemental security shutters seal the motionless up-escalator toward the Locked Management Office.
-          <em>To be continued at the Escalator Tower...</em>
+          A humming mahogany office perched atop the Escalator Tower behind banks of CRT security monitors.
         </p>
       </div>
       <div class="zone-card-action">
-        <button disabled title="Coming in Pass B">Coming Soon</button>
+        <button disabled title="Unlocks after opening all 5 shutters">Locked</button>
       </div>
     </div>
-  `;
+  `
+    : '';
 
   return `
     <div class="directory-header">
       <div>
         <span class="you-are-here-pin">YOU ARE HERE</span>
-        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; WINGS 1&ndash;8</strong>
+        <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; WINGS 1&ndash;${Object.keys(content.zones).length}</strong>
       </div>
       <small>Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
     </div>
@@ -662,7 +670,7 @@ function renderDirectoryTab(props: CenterViewProps): string {
     ${restBar}
     <div class="zone-grid">
       ${zoneCards}
-      ${towerTeaserCard}
+      ${officeTeaserCard}
     </div>
   `;
 }

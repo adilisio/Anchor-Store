@@ -562,6 +562,81 @@ function monsterBody(visualKey: string): string {
         <rect x="44" y="130" width="24" height="28" rx="3" fill="${PALETTE.ink}" fill-opacity="0.75" stroke="${PALETTE.ink}" stroke-width="3.4" />
         <rect x="88" y="130" width="24" height="28" rx="3" fill="${PALETTE.ink}" fill-opacity="0.75" stroke="${PALETTE.ink}" stroke-width="3.4" />
       `;
+    case 'step_gear_gremlin':
+      return `
+        <!-- Escalator Step-Gear Gremlin (Zone 9 Grease) -->
+        <ellipse cx="64" cy="138" rx="36" ry="5" fill="${PALETTE.yellow}" fill-opacity="0.32" />
+        <!-- Jagged Escalator Comb-Plate Torso -->
+        <rect x="34" y="64" width="60" height="44" rx="4" fill="${PALETTE.ink}" fill-opacity="0.22" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <path d="M36 76 L92 76 M36 86 L92 86 M36 96 L92 96" stroke="${PALETTE.yellow}" stroke-width="2.6" />
+        <!-- Greasy Gear Head & Eyes -->
+        <circle cx="64" cy="44" r="16" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="58" cy="42" r="3" fill="${PALETTE.magenta}" />
+        <circle cx="70" cy="42" r="3" fill="${PALETTE.magenta}" />
+        <path d="M55 52 L60 49 L64 53 L68 49 L73 52" fill="none" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <!-- Oil Wrench & Cog Claws -->
+        <path d="M34 74 L14 66 M94 74 L112 64" stroke="${PALETTE.ink}" stroke-width="3.4" />
+        <circle cx="114" cy="60" r="8" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <path d="M48 108 L44 134 M80 108 L84 134" stroke="${PALETTE.ink}" stroke-width="3.4" />
+      `;
+    case 'skylight_draft':
+      return `
+        <!-- Atrium Skylight Draft (Zone 9 A/C) -->
+        <ellipse cx="64" cy="138" rx="34" ry="5" fill="${PALETTE.teal}" fill-opacity="0.3" />
+        <path d="M26 30 L102 30 L84 128 C74 136 54 136 44 128 Z" fill="${PALETTE.teal}" fill-opacity="0.28" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <path d="M32 48 Q64 36 96 48 M38 72 Q64 60 90 72 M42 96 Q64 84 86 96" fill="none" stroke="${PALETTE.teal}" stroke-width="2.8" />
+        <circle cx="52" cy="58" r="3.5" fill="${PALETTE.ink}" />
+        <circle cx="76" cy="58" r="3.5" fill="${PALETTE.ink}" />
+        <path d="M54 78 Q64 86 74 78" fill="none" stroke="${PALETTE.ink}" stroke-width="2.8" />
+        <polygon points="36,30 42,16 48,30" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <polygon points="80,30 86,16 92,30" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+      `;
+    case 'handrail_shock':
+      return `
+        <!-- Rubber-Handrail Static Shock (Zone 9 Static) -->
+        <ellipse cx="64" cy="140" rx="38" ry="5" fill="${PALETTE.magenta}" fill-opacity="0.2" />
+        <path d="M22 126 C20 84 36 34 64 32 C92 30 108 82 104 126" fill="none" stroke="${PALETTE.ink}" stroke-width="11" />
+        <path d="M22 126 C20 84 36 34 64 32 C92 30 108 82 104 126" fill="none" stroke="${PALETTE.teal}" stroke-width="2.8" stroke-dasharray="6 6" />
+        <circle cx="56" cy="48" r="3.5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <circle cx="72" cy="48" r="3.5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2" />
+        <polyline points="42,74 58,64 52,88 72,76 66,104 86,90" fill="none" stroke="${PALETTE.magenta}" stroke-width="3.2" />
+        <polyline points="14,52 24,60 16,72" fill="none" stroke="${PALETTE.yellow}" stroke-width="2.6" />
+        <polyline points="114,52 104,60 112,72" fill="none" stroke="${PALETTE.yellow}" stroke-width="2.6" />
+      `;
+    case 'diffuser_sentry':
+      return `
+        <!-- Penthouse Diffuser Sentry (Zone 9 Perfume) -->
+        <ellipse cx="64" cy="140" rx="30" ry="4" fill="${PALETTE.ink}" fill-opacity="0.14" />
+        <rect x="44" y="34" width="40" height="62" rx="6" fill="${PALETTE.yellow}" fill-opacity="0.58" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <circle cx="64" cy="54" r="10" fill="${PALETTE.ink}" />
+        <circle cx="64" cy="54" r="4" fill="${PALETTE.magenta}" />
+        <line x1="50" y1="74" x2="78" y2="74" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <line x1="50" y1="84" x2="78" y2="84" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <!-- Twin Perfume Spray Nozzles & Mist -->
+        <rect x="24" y="48" width="20" height="10" rx="2" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <rect x="84" y="48" width="20" height="10" rx="2" fill="${PALETTE.teal}" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <path d="M10 40 L22 50 M8 54 L22 54 M10 66 L22 57 M118 40 L106 50 M120 54 L106 54 M118 66 L106 57" stroke="${PALETTE.magenta}" stroke-width="2.4" />
+        <path d="M54 96 L46 136 M74 96 L82 136 M64 96 L64 134" stroke="${PALETTE.ink}" stroke-width="3.2" />
+      `;
+    case 'vip_bouncer':
+      return `
+        <!-- Velvet-Rope VIP Bouncer (Zone 9 Cringe) -->
+        <ellipse cx="64" cy="140" rx="34" ry="4" fill="${PALETTE.ink}" fill-opacity="0.16" />
+        <circle cx="64" cy="36" r="14" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <!-- Indoor Mirror Shades & Earbud -->
+        <rect x="50" y="31" width="12" height="6" rx="1.5" fill="${PALETTE.ink}" />
+        <rect x="66" y="31" width="12" height="6" rx="1.5" fill="${PALETTE.ink}" />
+        <line x1="62" y1="34" x2="66" y2="34" stroke="${PALETTE.ink}" stroke-width="2.4" />
+        <path d="M57 44 L71 42" stroke="${PALETTE.ink}" stroke-width="2.6" />
+        <!-- Black Club-Promoter Suit -->
+        <path d="M40 54 L88 54 L84 108 L44 108 Z" fill="${PALETTE.ink}" fill-opacity="0.86" stroke="${PALETTE.ink}" stroke-width="3.2" />
+        <polygon points="60,54 68,54 64,74" fill="${PALETTE.paper}" />
+        <!-- Brass Stanchion & Velvet Rope -->
+        <line x1="22" y1="60" x2="22" y2="136" stroke="${PALETTE.yellow}" stroke-width="4" />
+        <circle cx="22" cy="56" r="5" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.2" />
+        <path d="M22 66 Q44 92 104 68" fill="none" stroke="${PALETTE.magenta}" stroke-width="4" />
+        <path d="M54 108 L50 138 M74 108 L78 138" stroke="${PALETTE.ink}" stroke-width="3.4" />
+      `;
     default:
       return `
         <circle cx="64" cy="76" r="28" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.2" />
@@ -675,13 +750,21 @@ export function renderZoneIconSvg(zoneId: string, size = 44): string {
       <circle cx="44" cy="50" r="5" fill="${PALETTE.ink}" />
       <circle cx="36" cy="22" r="3.5" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="2" />
     `;
-  } else {
-    // Escalator Tower teaser: Ascending Escalator & Shutter Lock
+  } else if (zoneId === 'escalator_tower') {
+    // Escalator Tower: Ascending Escalator & Shutter Lock
     inner = `
       <path d="M10 52 L48 16 L54 16 L54 24 L20 52 Z" fill="${PALETTE.teal}" fill-opacity="0.38" stroke="${PALETTE.ink}" stroke-width="2.8" />
       <path d="M12 44 L42 16" fill="none" stroke="${PALETTE.ink}" stroke-width="2.6" />
       <rect x="38" y="34" width="16" height="16" rx="2" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.6" />
       <path d="M42 34 C42 26 50 26 50 34" fill="none" stroke="${PALETTE.ink}" stroke-width="2.4" />
+    `;
+  } else {
+    // Locked Management Office: Mahogany Door & Glowing CRT Wall
+    inner = `
+      <rect x="14" y="10" width="36" height="46" rx="3" fill="${PALETTE.yellow}" fill-opacity="0.45" stroke="${PALETTE.ink}" stroke-width="2.8" />
+      <rect x="20" y="16" width="24" height="14" rx="2" fill="${PALETTE.ink}" />
+      <line x1="24" y1="23" x2="40" y2="23" stroke="${PALETTE.teal}" stroke-width="2.4" />
+      <circle cx="42" cy="39" r="3" fill="${PALETTE.magenta}" stroke="${PALETTE.ink}" stroke-width="2" />
     `;
   }
 

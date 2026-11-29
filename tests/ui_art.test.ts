@@ -59,7 +59,7 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
     expect(monsterSvgs.size).toBe(Object.keys(CONTENT.monsters).length);
 
     const zoneSvgs = new Set<string>();
-    for (const zId of [...Object.keys(CONTENT.zones), 'escalator_tower']) {
+    for (const zId of [...Object.keys(CONTENT.zones), 'management_office']) {
       const svg = renderZoneIconSvg(zId);
       expect(svg).toContain('filter="url(#wobbly-ink)"');
       zoneSvgs.add(svg);
@@ -177,7 +177,7 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
         expect(center).toContain('The Back-Corner Novelty Wing');
         expect(center).toContain('Service Corridors &amp; Loading Dock');
         expect(center).toContain('The Escalator Tower');
-        expect(center).toContain('COMING SOON');
+        expect(center).toContain('The Locked Management Office');
       }
     }
 

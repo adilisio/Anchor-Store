@@ -931,4 +931,153 @@ export const MONSTERS: Record<string, MonsterDef> = {
       'The shrink-wrap snaps! The Pallet King topples into a towering cascade of empty cardboard as the service gate to the Escalator Tower groans open.',
     visualKey: 'pallet_king',
   },
+
+  // =========================================================================
+  // ZONE 9: THE ESCALATOR TOWER (Lvl 9 — All 5 Elements)
+  // =========================================================================
+  shutter_grease_drone: {
+    id: 'shutter_grease_drone',
+    name: 'Escalator Step-Gear Gremlin',
+    zoneId: 'escalator_tower',
+    level: 9,
+    element: 'grease',
+    maxHp: 148,
+    attack: 54,
+    defense: 34,
+    initiative: 24,
+    quartersMin: 60,
+    quartersMax: 84,
+    substats: 24,
+    drops: [
+      { itemId: 'loading_dock_calzone', chance: 28 },
+      { itemId: 'industrial_degreaser_can', chance: 28 },
+      { itemId: 'tower_master_keycard', chance: 14 },
+    ],
+    description:
+      'A knuckle-walking steel maintenance gremlin soaked in black escalator chain-grease. Chews loose shoelaces and flings scorching bearing oil down the steps.',
+    attackMessages: [
+      'The Escalator Step-Gear Gremlin sprays boiling black chain grease down three consecutive steel treads',
+      'The Escalator Step-Gear Gremlin jams a jagged comb-plate wrench straight into your shin',
+      'The Escalator Step-Gear Gremlin rattles the stalled gearbox and pelts you with oily lug nuts',
+    ],
+    defeatMessage:
+      'The Escalator Step-Gear Gremlin retreats beneath the yellow step-comb with an indignant metallic hiss.',
+    visualKey: 'step_gear_gremlin',
+  },
+  tower_ac_wraith: {
+    id: 'tower_ac_wraith',
+    name: 'Atrium Skylight Draft',
+    zoneId: 'escalator_tower',
+    level: 9,
+    element: 'ac',
+    maxHp: 144,
+    attack: 55,
+    defense: 33,
+    initiative: 26,
+    quartersMin: 60,
+    quartersMax: 84,
+    substats: 24,
+    drops: [
+      { itemId: 'grease_grenade', chance: 28 },
+      { itemId: 'security_trauma_kit', chance: 28 },
+      { itemId: 'escalator_rubber_cuff', chance: 14 },
+    ],
+    description:
+      'A shrieking thermal downdraft funneling sub-zero skylight air straight down the second-floor mezzanine stairwell.',
+    attackMessages: [
+      'The Atrium Skylight Draft blasts you with a vortex of freezing mezzanine A/C exhaust',
+      'The Atrium Skylight Draft slams frozen decorative palm fronds straight across your shoulders',
+      'The Atrium Skylight Draft condenses a gale of sleet off the brass escalator rails',
+    ],
+    defeatMessage:
+      'The Atrium Skylight Draft spirals back toward the glass roof louvers and dies to a whistle.',
+    visualKey: 'skylight_draft',
+  },
+  handrail_static_eel: {
+    id: 'handrail_static_eel',
+    name: 'Rubber-Handrail Static Shock',
+    zoneId: 'escalator_tower',
+    level: 9,
+    element: 'static',
+    maxHp: 146,
+    attack: 56,
+    defense: 34,
+    initiative: 27,
+    quartersMin: 62,
+    quartersMax: 86,
+    substats: 25,
+    drops: [
+      { itemId: 'static_capacitor', chance: 28 },
+      { itemId: 'blacklight_jolt_concentrate', chance: 26 },
+      { itemId: 'escalator_rubber_cuff', chance: 16 },
+    ],
+    description:
+      'Fifty feet of black rubber handrail charged to 40,000 volts by nine thousand scuffing sneakers. Crackles with pure Channel-3 lightning.',
+    attackMessages: [
+      'The Rubber-Handrail Static Shock snaps a blinding blue arc directly into your knuckles',
+      'The Rubber-Handrail Static Shock whips off its steel track and lashes you with violet sparks',
+      'The Rubber-Handrail Static Shock discharges a deafening static pop that stands your hair straight up',
+    ],
+    defeatMessage:
+      'The Rubber-Handrail Static Shock grounds itself into the brass balustrade with a final puff of ozone.',
+    visualKey: 'handrail_shock',
+  },
+  ductwork_cologne_sentry: {
+    id: 'ductwork_cologne_sentry',
+    name: 'Penthouse Diffuser Sentry',
+    zoneId: 'escalator_tower',
+    level: 9,
+    element: 'perfume',
+    maxHp: 142,
+    attack: 54,
+    defense: 33,
+    initiative: 25,
+    quartersMin: 60,
+    quartersMax: 84,
+    substats: 24,
+    drops: [
+      { itemId: 'cologne_bomb', chance: 30 },
+      { itemId: 'contraband_zima_pitcher', chance: 26 },
+      { itemId: 'tower_master_keycard', chance: 14 },
+    ],
+    description:
+      'A brass wall-mounted aerosol turret wired into the Management floor HVAC. Pressurized with vintage 1997 body-spray concentrate.',
+    attackMessages: [
+      'The Penthouse Diffuser Sentry rotates on its bracket and unleashes a blinding cone of concentrated musk',
+      'The Penthouse Diffuser Sentry fires twin canisters of synthetic vanilla-sandalwood fog',
+      'The Penthouse Diffuser Sentry vents a shrieking plume of weaponized mall-kiosk fragrance',
+    ],
+    defeatMessage:
+      'The Penthouse Diffuser Sentry coughs one last puff of citrus mist and locks its nozzle shut.',
+    visualKey: 'diffuser_sentry',
+  },
+  mezzanine_cringe_bouncer: {
+    id: 'mezzanine_cringe_bouncer',
+    name: 'Velvet-Rope VIP Bouncer',
+    zoneId: 'escalator_tower',
+    level: 9,
+    element: 'cringe',
+    maxHp: 154,
+    attack: 56,
+    defense: 35,
+    initiative: 25,
+    quartersMin: 64,
+    quartersMax: 88,
+    substats: 26,
+    drops: [
+      { itemId: 'fluorescent_static_tube', chance: 28 },
+      { itemId: 'security_trauma_kit', chance: 28 },
+      { itemId: 'tower_master_keycard', chance: 16 },
+    ],
+    description:
+      'Guards the upper escalator landing behind a tarnished brass stanchion, wearing indoor mirror shades and insisting the upstairs office is "strictly invite-only, bro."',
+    attackMessages: [
+      'The Velvet-Rope VIP Bouncer checks an empty clipboard and tells you your outfit "is not on the list"',
+      'The Velvet-Rope VIP Bouncer swings a heavy weighted brass stanchion with unbearable smugness',
+      'The Velvet-Rope VIP Bouncer drops an unsolicited 1997 club-promoter catchphrase that makes your soul wince',
+    ],
+    defeatMessage:
+      'The Velvet-Rope VIP Bouncer unhooks the velvet cord and retreats behind a potted ficus.',
+    visualKey: 'vip_bouncer',
+  },
 };

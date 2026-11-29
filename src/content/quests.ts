@@ -410,7 +410,7 @@ export const QUESTS: Record<string, QuestDef> = {
     description:
       'Rogue forklifts and bootleg cologne smugglers are running midnight Surge pallets up the freight shaft to Management. Clear 22 Service Corridor hazards (non-combat shortcuts grant +3), gather 3 Stamped Bills of Lading, and brace with +4 Grease Res to dethrone The Loading-Dock Pallet King.',
     completionText:
-      'The contraband ring collapses in a landslide of cardboard! Beyond Bay 3, the heavy iron shutter at the base of the Escalator Tower rattles—To be continued at the Escalator Tower...',
+      'The contraband ring collapses in a landslide of cardboard! Beyond Bay 3, the heavy iron gate at the base of the Escalator Tower groans open.',
     targetProgress: 22,
     bossMonsterId: 'dockmaster_pallet_king',
     bossRequirement: {
@@ -419,6 +419,7 @@ export const QUESTS: Record<string, QuestDef> = {
       minResistance: { element: 'grease', amount: 4 },
       hint: 'Collect 3 Stamped Bills of Lading (from Service Corridor non-combats) and equip +4 Grease Resistance to confront The Loading-Dock Pallet King.',
     },
+    unlocksZoneIds: ['escalator_tower'],
     rewardQuarters: 175,
     rewardItems: [{ itemId: 'industrial_degreaser_can', quantity: 2 }],
     clue: {
@@ -443,7 +444,7 @@ export const QUESTS: Record<string, QuestDef> = {
         },
         {
           speaker: 'Marlene Novak',
-          text: "Clear eighteen corridor hazards, recover three Stamped Bills of Lading, and pack +4 Grease Resistance before taking on the Pallet King. Whatever's at the top of the Escalator Tower runs on that freight line.",
+          text: "Clear twenty-two corridor hazards, recover three Stamped Bills of Lading, and pack +4 Grease Resistance before taking on the Pallet King. Whatever's at the top of the Escalator Tower runs on that freight line.",
         },
       ],
       turnInLines: [
@@ -453,7 +454,58 @@ export const QUESTS: Record<string, QuestDef> = {
         },
         {
           speaker: 'Marlene Novak',
-          text: "Eight wings cleared, eight clues in your Case File. Whoever's upstairs built a fortress out of 1997—and the only thing left between us and the Locked Management Office is the Escalator Tower.",
+          text: "Eight wings cleared, eight clues in your Case File—and the base gate of the Escalator Tower just unlocked. Time to climb.",
+        },
+      ],
+    },
+  },
+  climb_the_tower: {
+    id: 'climb_the_tower',
+    name: 'Climb the Tower',
+    zoneId: 'escalator_tower',
+    unlockLevel: 8,
+    prerequisiteQuestId: 'crack_contraband_ring',
+    description:
+      'Five elemental Security Shutters—Grease, A/C, Static, Perfume, and Cringe—seal the Escalator Tower. Open all 5 shutters using +5 matching elemental Resistance or a counter-item from earlier wings/shops to reach the Locked Management Office.',
+    completionText:
+      'All five Security Shutters lock open with a synchronized hydraulic clang! At the top of the motionless escalator stands the mahogany door of the Locked Management Office.',
+    targetProgress: 15,
+    requiresAllShutters: true,
+    rewardQuarters: 220,
+    rewardItems: [{ itemId: 'security_trauma_kit', quantity: 3 }],
+    clue: {
+      itemId: 'clue_engraved_coin_case',
+      title: 'Clue #9: Engraved Velvet Silver-Dollar Case',
+      summary:
+        'Pulled from the fifth shutter control box: an empty navy-velvet case embossed "TO B.S. — OCT 17, 1997 — UNDEFEATED MK II CHAMP." Every piece of the Case File now points straight behind the Management Office door.',
+    },
+    story: {
+      npcName: 'Ray Kowalczyk',
+      npcRole: 'Retired Mall Escalator Mechanic',
+      problemSummary:
+        'Stuck on the mezzanine catwalk since the five elemental Security Shutters slammed down and welded his favorite brass escalator motionless.',
+      offerLines: [
+        {
+          speaker: 'Marlene Novak',
+          text: "You made it to the Escalator Tower. Ray Kowalczyk has been camping on the mezzanine landing since all five elemental Security Shutters dropped on October 17th.",
+        },
+        {
+          speaker: 'Ray Kowalczyk',
+          text: "Whoever hijacked Management rigged each shutter to a different mall hazard—Grease, A/C, Static, Perfume, and Cringe! Pack +5 Resistance for each element, or bring a matching counter-item from the shops below: Cryo-Degreaser, Sbarro Grease, 9-Volt Capacitor, Cologne Bomb, or a Blacklight Tube.",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: "Trip all five shutters and the top-floor Management Office opens. Keep your Case File handy—I have a very strong suspicion I know whose initials are waiting upstairs.",
+        },
+      ],
+      turnInLines: [
+        {
+          speaker: 'Ray Kowalczyk',
+          text: "All five shutters clear! Listen to that old Otis motor sigh—she's ready to roll the second this curse breaks! Hey, this velvet coin box fell out of the fifth relay: embossed 'TO B.S. — OCT 17, 1997 — UNDEFEATED MK II CHAMP.'",
+        },
+        {
+          speaker: 'Marlene Novak',
+          text: "...'B.S.' Frosted tips, puka shells, forty-eight cases of Surge, and an undefeated MK II streak. Oh, I know EXACTLY who is sitting behind that door. Stock up before you walk in—I'm right behind you.",
         },
       ],
     },

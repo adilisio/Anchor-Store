@@ -776,7 +776,8 @@ export function advanceQuestProgress(
 
   const readyToFinish =
     qState.progress >= def.targetProgress &&
-    (!def.bossMonsterId || qState.bossDefeated);
+    (!def.bossMonsterId || qState.bossDefeated) &&
+    (!def.requiresAllShutters || state.openedShutters.length >= 5);
 
   if (readyToFinish) {
     messages.push(...completeQuest(state, questId, content));
@@ -879,6 +880,12 @@ export function migrateState(raw: GameState): GameState {
       !migrated.unlockedZoneIds.includes('service_corridors')
     ) {
       migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'service_corridors'];
+    }
+    if (
+      migrated.quests?.crack_contraband_ring?.status === 'completed' &&
+      !migrated.unlockedZoneIds.includes('escalator_tower')
+    ) {
+      migrated.unlockedZoneIds = [...migrated.unlockedZoneIds, 'escalator_tower'];
     }
   }
 

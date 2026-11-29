@@ -242,6 +242,8 @@ export interface NonCombatOutcome {
   buff?: BuffDef;
   unlockCompanionId?: string;
   questProgress?: { questId: string; amount: number };
+  /** Opens one of the 5 Escalator Tower elemental security shutters. */
+  opensShutter?: MallElement;
 }
 
 export interface NonCombatChoice {
@@ -249,6 +251,15 @@ export interface NonCombatChoice {
   label: string;
   /** Optional class restriction or affinity. */
   requiredClass?: PlayerClass;
+  /** Optional minimum elemental resistance required to select this choice (e.g. Tower Shutters). */
+  requiredResistance?: {
+    element: MallElement;
+    amount: number;
+  };
+  /** Optional item ID required (in inventory or equipped) to select this choice. */
+  requiredItemId?: string;
+  /** If true, consumes 1x requiredItemId from inventory when chosen. */
+  consumeRequiredItem?: boolean;
   /** Optional stat check. If omitted, `success` always runs. */
   statCheck?: {
     stat: StatName;
@@ -269,6 +280,8 @@ export interface NonCombatDef {
   minLevel?: number;
   /** If true, triggers reliably once as soon as minLevel is met in this zone. */
   priorityAtMinLevel?: boolean;
+  /** If set, marks this non-combat as one of the 5 Escalator Tower elemental shutters. */
+  shutterElement?: MallElement;
   choices: NonCombatChoice[];
 }
 
@@ -380,6 +393,8 @@ export interface QuestDef {
   targetProgress: number;
   /** If set, once progress >= targetProgress (and bossRequirement is met), the next adventure spawns this boss. */
   bossMonsterId?: string;
+  /** If true, quest completes only when all 5 Escalator Tower elemental shutters are opened. */
+  requiresAllShutters?: boolean;
   /** Optional prep requirement (elemental resistance and/or zone non-combat quest item) before boss spawns. */
   bossRequirement?: BossRequirement;
   /** Zone IDs unlocked when this quest completes. */

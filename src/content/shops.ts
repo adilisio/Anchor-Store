@@ -89,6 +89,8 @@ export const SHOPS: Record<string, ShopDef> = {
       { itemId: 'steel_toe_work_slacks', price: 98 },
       { itemId: 'mood_ring_signet', price: 74 },
       { itemId: 'freight_dock_lanyard', price: 80 },
+      { itemId: 'tower_master_keycard', price: 120 },
+      { itemId: 'escalator_rubber_cuff', price: 110 },
       // Late-game Consumables & Combat Items
       { itemId: 'loading_dock_calzone', price: 36 },
       { itemId: 'contraband_zima_pitcher', price: 38 },

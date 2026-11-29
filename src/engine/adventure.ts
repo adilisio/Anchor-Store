@@ -13,6 +13,7 @@ import {
   appendLog,
   applyOrganUpgrade,
   getItemCount,
+  removeItem,
   syncEligibleQuests,
   tickBuffs,
   unlockCompanion,
@@ -307,11 +308,12 @@ export function startAdventure(
     }
   }
 
-  // Filter eligible non-combats (respecting oncePerRun, minLevel, and one-time organUpgrade)
+  // Filter eligible non-combats (respecting oncePerRun, minLevel, one-time organUpgrade, and opened Tower shutters)
   const eligibleNonCombats = zone.nonCombatIds.filter((ncId) => {
     const nc = content.nonCombats[ncId];
     if (!nc) return false;
     if (nc.oncePerRun && state.completedNonCombatIds.includes(ncId)) return false;
+    if (nc.shutterElement && state.openedShutters.includes(nc.shutterElement)) return false;
     if (nc.minLevel && state.level < nc.minLevel) return false;
     if (
       state.organUpgradeChosen !== null &&
@@ -363,7 +365,12 @@ export function startAdventure(
     eligibleNonCombats.length > 0 && (pityTriggered || rng.chance(ncRate));
 
   if (triggerNonCombat) {
-    const ncId = pickNonCombatWithoutRepeat(state, zoneId, eligibleNonCombats, rng);
+    // In the Escalator Tower, prefer unopened Security Shutters when any remain
+    const unopenedShutters = eligibleNonCombats.filter((ncId) =>
+      Boolean(content.nonCombats[ncId]?.shutterElement),
+    );
+    const pool = unopenedShutters.length > 0 ? unopenedShutters : eligibleNonCombats;
+    const ncId = pickNonCombatWithoutRepeat(state, zoneId, pool, rng);
     state.rngState = rng.getState();
     return triggerZoneNonCombat(state, zoneId, ncId, content);
   }
@@ -481,6 +488,14 @@ function applyNonCombatOutcome(
     messages.push(...compRes.messages);
   }
 
+  if (outcome.opensShutter && !state.openedShutters.includes(outcome.opensShutter)) {
+    state.openedShutters.push(outcome.opensShutter);
+    const elLabel = outcome.opensShutter.toUpperCase();
+    const sMsg = `Security Shutter Opened: ${elLabel} (${state.openedShutters.length}/5)!`;
+    messages.push(sMsg);
+    appendLog(state, sMsg, 'quest');
+  }
+
   if (outcome.questProgress) {
     const qMsgs = advanceQuestProgress(
       state,
@@ -492,6 +507,48 @@ function applyNonCombatOutcome(
   }
 
   return messages;
+}
+
+export function checkNonCombatChoiceRequirement(
+  state: GameState,
+  choice: import('../content/types').NonCombatChoice,
+  content: ContentRegistry,
+): { allowed: boolean; reason?: string } {
+  if (choice.requiredClass && state.playerClass !== choice.requiredClass) {
+    return {
+      allowed: false,
+      reason: `Requires ${choice.requiredClass} class.`,
+    };
+  }
+  if (choice.requiredResistance) {
+    const derived = getDerivedStats(state, content);
+    const have = derived.resistances[choice.requiredResistance.element] ?? 0;
+    if (have < choice.requiredResistance.amount) {
+      return {
+        allowed: false,
+        reason: `Requires +${choice.requiredResistance.amount} ${choice.requiredResistance.element.toUpperCase()} Res (you have +${have}).`,
+      };
+    }
+  }
+  if (choice.requiredItemId) {
+    const itemName = content.items[choice.requiredItemId]?.name ?? choice.requiredItemId;
+    const inInv = getItemCount(state, choice.requiredItemId) > 0;
+    const equipped = Object.values(state.equipment).includes(choice.requiredItemId);
+    if (choice.consumeRequiredItem) {
+      if (!inInv) {
+        return {
+          allowed: false,
+          reason: `Requires 1x ${itemName} in inventory.`,
+        };
+      }
+    } else if (!inInv && !equipped) {
+      return {
+        allowed: false,
+        reason: `Requires ${itemName}.`,
+      };
+    }
+  }
+  return { allowed: true };
 }
 
 export function resolveNonCombatChoice(
@@ -512,12 +569,17 @@ export function resolveNonCombatChoice(
     return { ok: false, error: `Invalid choice: ${choiceId}`, messages: [] };
   }
 
-  if (choice.requiredClass && state.playerClass !== choice.requiredClass) {
+  const reqCheck = checkNonCombatChoiceRequirement(state, choice, content);
+  if (!reqCheck.allowed) {
     return {
       ok: false,
-      error: `Only ${choice.requiredClass} characters can choose that option.`,
+      error: reqCheck.reason ?? 'Requirements not met for this choice.',
       messages: [],
     };
+  }
+
+  if (choice.requiredItemId && choice.consumeRequiredItem) {
+    removeItem(state, choice.requiredItemId, 1);
   }
 
   let passedCheck = true;

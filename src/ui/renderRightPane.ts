@@ -43,6 +43,22 @@ export function renderRightPane(
             prepLines.push(`${formatElementLabel(el)} Res: ${Math.min(have, need)}/${need}`);
           }
         }
+        if (def.requiresAllShutters) {
+          const allEls = ['grease', 'ac', 'static', 'perfume', 'cringe'] as const;
+          const shutterPills = allEls
+            .map((el) => {
+              const open = state.openedShutters.includes(el);
+              return `${formatElementLabel(el)} ${open ? '✓' : '○'}`;
+            })
+            .join(' • ');
+          return `
+            <div style="margin-bottom:6px;">
+              <div><strong>${escapeHtml(def.name)}</strong></div>
+              <div>Shutters: <strong>${state.openedShutters.length}/5</strong></div>
+              <div><small>${escapeHtml(shutterPills)}</small></div>
+            </div>
+          `;
+        }
         return `
           <div style="margin-bottom:6px;">
             <div><strong>${escapeHtml(def.name)}</strong></div>

@@ -668,7 +668,7 @@ function finalizeVictory(
   if (zone?.questId) {
     const quest = content.quests[zone.questId];
     const qState = state.quests[zone.questId];
-    if (quest && qState && qState.status === 'active') {
+    if (quest && qState && qState.status === 'active' && !quest.requiresAllShutters) {
       const wasActive = qState.status === 'active';
       const isQuestBoss = quest.bossMonsterId === monster.id;
       const qMsgs = advanceQuestProgress(

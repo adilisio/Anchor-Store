@@ -26,7 +26,7 @@ describe('Part 1: Info Desk NPC, Quest Story Scenes, Creation Throughline & Case
     expect(creationHtml).toContain(INFO_DESK_NPC.catchphrase);
   });
 
-  it('gives all 8 quests a named mall person, concrete problem, offer scene, turn-in scene, and clue', () => {
+  it('gives all 9 quests a named mall person, concrete problem, offer scene, turn-in scene, and clue', () => {
     const questIds = [
       'clear_the_drain',
       'break_sample_cartel',
@@ -36,6 +36,7 @@ describe('Part 1: Info Desk NPC, Quest Story Scenes, Creation Throughline & Case
       'thaw_the_thermostat',
       'banish_lava_lamp_cult',
       'crack_contraband_ring',
+      'climb_the_tower',
     ];
     const npcNames = new Set<string>();
 
@@ -50,7 +51,7 @@ describe('Part 1: Info Desk NPC, Quest Story Scenes, Creation Throughline & Case
       npcNames.add(q.story!.npcName);
     }
 
-    expect(npcNames.size).toBe(8);
+    expect(npcNames.size).toBe(9);
   });
 
   it('queues quest_turn_in before quest_offer and renders Marlene dialogue in both overlays and the Case File', () => {

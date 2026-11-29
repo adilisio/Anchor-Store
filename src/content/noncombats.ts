@@ -1842,4 +1842,280 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
       },
     ],
   },
+
+  // =========================================================================
+  // ZONE 9: THE ESCALATOR TOWER — 5 ELEMENTAL SECURITY SHUTTERS + ALCOVE
+  // =========================================================================
+  shutter_grease: {
+    id: 'shutter_grease',
+    title: 'Security Shutter #1: The Fryer-Oil Seal (Grease)',
+    zoneId: 'escalator_tower',
+    shutterElement: 'grease',
+    description:
+      'A corrugated steel escalator gate lacquered in bubbling Sbarro fryer grease blocks the first landing. Its thermal latch only yields to heavy Grease insulation or a blast of sub-zero degreaser.',
+    choices: [
+      {
+        id: 'shutter_grease_res',
+        label: 'Wrench the sizzling latch bare-handed (Requires +5 Grease Res)',
+        requiredResistance: { element: 'grease', amount: 5 },
+        success: {
+          description:
+            'Your Grease insulation shrugs off the scorching oil! The first steel shutter rolls up with a thunderous clatter!',
+          opensShutter: 'grease',
+          substats: { guts: 24, edge: 12, hustle: 12 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_grease_item',
+        label: 'Blast the grease seal with 1x Industrial Cryo-Degreaser (Consumes item)',
+        requiredItemId: 'industrial_degreaser_can',
+        consumeRequiredItem: true,
+        success: {
+          description:
+            'Freezing solvent shatters the fryer-oil crust into harmless yellow flakes! Shutter #1 ratchets open!',
+          opensShutter: 'grease',
+          substats: { guts: 20, edge: 14, hustle: 14 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_grease_inspect',
+        label: 'Inspect the Grease seal & step back (Hint)',
+        success: {
+          description:
+            'Hint: Stack +5 Grease Resistance (e.g. Hi-Vis Freight Jacket + Dented Hardhat from Novelty Surplus) OR bring 1x Industrial Cryo-Degreaser (sold at Novelty Surplus / dropped in Service Corridors).',
+          substats: { guts: 8, edge: 6, hustle: 6 },
+        },
+      },
+    ],
+  },
+  shutter_ac: {
+    id: 'shutter_ac',
+    title: 'Security Shutter #2: The Sub-Zero Freon Gate (A/C)',
+    zoneId: 'escalator_tower',
+    shutterElement: 'ac',
+    description:
+      'Rime-crusted steel slats groan under howling skylight air conditioning. Frost coats the manual crank—you need serious A/C insulation or molten pizza grease to thaw it.',
+    choices: [
+      {
+        id: 'shutter_ac_res',
+        label: 'Crank the frozen winch manually (Requires +5 A/C Res)',
+        requiredResistance: { element: 'ac', amount: 5 },
+        success: {
+          description:
+            'Bundled against the gale, you spin the frosted chain until the second security shutter snaps open!',
+          opensShutter: 'ac',
+          substats: { guts: 24, edge: 12, hustle: 12 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_ac_item',
+        label: 'Pour 1x Thermos of Sbarro Grease over the frozen gears (Consumes item)',
+        requiredItemId: 'grease_grenade',
+        consumeRequiredItem: true,
+        success: {
+          description:
+            'Molten pizza oil flash-melts the rime in a cloud of oregano steam! Shutter #2 rumbles upward!',
+          opensShutter: 'ac',
+          substats: { guts: 16, edge: 16, hustle: 16 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_ac_inspect',
+        label: 'Inspect the A/C shutter & step back (Hint)',
+        success: {
+          description:
+            'Hint: Stack +5 A/C Resistance (e.g. Clearance Down Parka from RadioShack & Basement Surplus) OR bring 1x Thermos of Sbarro Grease (sold at RadioShack Surplus / Tier 1 craft).',
+          substats: { guts: 8, edge: 6, hustle: 6 },
+        },
+      },
+    ],
+  },
+  shutter_static: {
+    id: 'shutter_static',
+    title: 'Security Shutter #3: The Channel-3 Faraday Grate (Static)',
+    zoneId: 'escalator_tower',
+    shutterElement: 'static',
+    description:
+      'Blue CRT arcs dance across an electrified mesh shutter wired directly into a stack of unrewound VHS decks. Only grounded Static insulation or an overloaded capacitor can trip the relay.',
+    choices: [
+      {
+        id: 'shutter_static_res',
+        label: 'Ground the relay housing and pull the release (Requires +5 Static Res)',
+        requiredResistance: { element: 'static', amount: 5 },
+        success: {
+          description:
+            'Forty thousand volts trickle harmlessly off your grounded gear as Shutter #3 unlocks!',
+          opensShutter: 'static',
+          substats: { guts: 12, edge: 24, hustle: 12 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_static_item',
+        label: 'Short the relay with 1x Overcharged 9-Volt Capacitor (Consumes item)',
+        requiredItemId: 'static_capacitor',
+        consumeRequiredItem: true,
+        success: {
+          description:
+            'You jam the 9-volt capacitor across the terminals—POP! The Faraday grate retracts into the ceiling!',
+          opensShutter: 'static',
+          substats: { guts: 14, edge: 20, hustle: 14 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_static_inspect',
+        label: 'Inspect the Static grate & step back (Hint)',
+        success: {
+          description:
+            'Hint: Stack +5 Static Resistance (e.g. RadioShack Headset + CRT Glass Buckler from RadioShack Surplus) OR bring 1x Overcharged 9-Volt Capacitor (sold at RadioShack Surplus).',
+          substats: { guts: 6, edge: 8, hustle: 6 },
+        },
+      },
+    ],
+  },
+  shutter_perfume: {
+    id: 'shutter_perfume',
+    title: 'Security Shutter #4: The Drakkar Mist Bulkhead (Perfume)',
+    zoneId: 'escalator_tower',
+    shutterElement: 'perfume',
+    description:
+      'A wall of pressurized department-store fragrance hisses from brass jets mounted across the fourth security gate. Your eyes water just standing ten feet back.',
+    choices: [
+      {
+        id: 'shutter_perfume_res',
+        label: 'March through the cologne fog and hit the release (Requires +5 Perfume Res)',
+        requiredResistance: { element: 'perfume', amount: 5 },
+        success: {
+          description:
+            'Not a single sneeze! You stride through the pressurized mist and crank Shutter #4 wide open!',
+          opensShutter: 'perfume',
+          substats: { guts: 14, edge: 14, hustle: 20 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_perfume_item',
+        label: 'Jam the intake valve with 1x Cologne Bomb (Consumes item)',
+        requiredItemId: 'cologne_bomb',
+        consumeRequiredItem: true,
+        success: {
+          description:
+            'The back-pressure pops the perfume manifold cleanly off its hinges! Shutter #4 slides open!',
+          opensShutter: 'perfume',
+          substats: { guts: 14, edge: 14, hustle: 20 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_perfume_inspect',
+        label: 'Inspect the Perfume bulkhead & step back (Hint)',
+        success: {
+          description:
+            'Hint: Stack +5 Perfume Resistance (e.g. Hi-Vis Freight Jacket + Dented Hardhat from Novelty Surplus, or Clearance Visor from Concourse Kiosk) OR bring 1x Cologne Bomb (sold at Concourse Kiosk).',
+          substats: { guts: 6, edge: 6, hustle: 8 },
+        },
+      },
+    ],
+  },
+  shutter_cringe: {
+    id: 'shutter_cringe',
+    title: 'Security Shutter #5: The Velvet-Rope Ego Barrier (Cringe)',
+    zoneId: 'escalator_tower',
+    shutterElement: 'cringe',
+    description:
+      'The top shutter glows under blacklight strobes while a looping loudspeaker boasts about an undefeated 1997 Mortal Kombat II streak. Only deadpan Cringe armor or a UV ballast burst can shut it up.',
+    choices: [
+      {
+        id: 'shutter_cringe_res',
+        label: 'No-sell the loudspeaker and smash the override button (Requires +5 Cringe Res)',
+        requiredResistance: { element: 'cringe', amount: 5 },
+        success: {
+          description:
+            'Your deadpan stare shatters the velvet rope’s aura! Shutter #5 slams open, revealing the final landing!',
+          opensShutter: 'cringe',
+          substats: { guts: 14, edge: 14, hustle: 20 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_cringe_item',
+        label: 'Shatter the blacklight strobe with 1x Shattered Blacklight Tube (Consumes item)',
+        requiredItemId: 'fluorescent_static_tube',
+        consumeRequiredItem: true,
+        success: {
+          description:
+            'A violet arc shorts out the smug speaker loop in mid-boast! Shutter #5 clicks cleanly open!',
+          opensShutter: 'cringe',
+          substats: { guts: 14, edge: 16, hustle: 18 },
+          questProgress: { questId: 'climb_the_tower', amount: 3 },
+        },
+      },
+      {
+        id: 'shutter_cringe_inspect',
+        label: 'Inspect the Cringe barrier & step back (Hint)',
+        success: {
+          description:
+            'Hint: Stack +5 Cringe Resistance (e.g. Blacklight Wizard Hoodie + Velvet Beret from Novelty Surplus) OR bring 1x Shattered Blacklight Tube (sold at Novelty Surplus).',
+          substats: { guts: 6, edge: 6, hustle: 8 },
+        },
+      },
+    ],
+  },
+  escalator_maintenance_alcove: {
+    id: 'escalator_maintenance_alcove',
+    title: 'The Mezzanine Maintenance Locker',
+    zoneId: 'escalator_tower',
+    description:
+      'Tucked beside the stalled up-escalator motor sits Ray Kowalczyk’s old steel toolbox, humming gently above the concourse floor.',
+    choices: [
+      {
+        id: 'raid_tower_toolbox',
+        label: 'Grab emergency supplies (+HP/MP + 1x Security Trauma Kit)',
+        success: {
+          description:
+            'You patch up in the quiet alcove and pocket a fresh Security Trauma Kit plus 45 Quarters.',
+          healHp: 60,
+          healMp: 45,
+          quarters: 45,
+          items: [{ itemId: 'security_trauma_kit', quantity: 1 }],
+        },
+      },
+      {
+        id: 'tune_all_res_buff',
+        label: 'Wrap up in Ray’s insulated rubber apron (+2 All Elemental Res for 12m)',
+        success: {
+          description:
+            'Heavy maintenance rubber shields you from all five mall elements as you push higher up the tower.',
+          healHp: 35,
+          healMp: 30,
+          buff: {
+            id: 'tower_mechanic_insulation',
+            name: 'Mechanic’s All-Hazard Rig',
+            description: '+2 All Elemental Resistances, +3 All Stats',
+            durationMinutes: 12,
+            modifiers: {
+              guts: 3,
+              edge: 3,
+              hustle: 3,
+              resistances: { grease: 2, ac: 2, static: 2, perfume: 2, cringe: 2 },
+            },
+          },
+        },
+      },
+      {
+        id: 'study_shutter_blueprints',
+        label: 'Review the 5-Shutter wiring chart (+Substats)',
+        success: {
+          description:
+            'Every shutter yields to EITHER +5 of its element’s Resistance OR a matching shop/crafted item: Cryo-Degreaser (Grease), Sbarro Grease (A/C), 9-Volt Capacitor (Static), Cologne Bomb (Perfume), or Blacklight Tube (Cringe).',
+          substats: { guts: 16, edge: 16, hustle: 16 },
+        },
+      },
+    ],
+  },
 };

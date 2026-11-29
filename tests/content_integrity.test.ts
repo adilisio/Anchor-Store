@@ -158,11 +158,12 @@ describe('Content Registry Integrity (Vertical Slice)', () => {
     }
   });
 
-  it('meets all Zones 1-8 campaign requirements from GDD & Milestone 9 Pass A spec', () => {
-    // 8 zones + 6 bosses
+  it('meets all Zones 1-9 campaign requirements from GDD & Milestone 9 spec', () => {
+    // 9 zones + 6 bosses (Zone 10 Management Office arrives in Part B3)
     expect(Object.keys(CONTENT.zones).sort()).toEqual([
       'clearance_basement',
       'dept_store',
+      'escalator_tower',
       'food_court',
       'novelty_wing',
       'service_corridors',

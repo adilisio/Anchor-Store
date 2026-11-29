@@ -1806,4 +1806,55 @@ export const ITEMS: Record<string, ItemDef> = {
     description:
       'Receiving ledger signed at 11:58 PM on Oct 17, 1997: 48 cases of Surge, 3 Trinitron security monitors, and a lockbox override hauled straight to the Locked Management Office.',
   },
+  clue_engraved_coin_case: {
+    id: 'clue_engraved_coin_case',
+    name: 'Engraved Velvet Silver-Dollar Case',
+    category: 'quest',
+    description:
+      'Found wedged inside the fifth Escalator Tower shutter box: an empty navy-velvet coin case embossed "TO B.S. — OCT 17, 1997 — UNDEFEATED MK II CHAMP." Whoever is upstairs is waiting right behind the office door.',
+  },
+
+  // =========================================================================
+  // ZONE 9: ESCALATOR TOWER ACCESSORIES
+  // =========================================================================
+  tower_master_keycard: {
+    id: 'tower_master_keycard',
+    name: 'Escalator Maintenance Keycard',
+    category: 'equipment',
+    description:
+      'Heavy-duty magnetized PVC pass swiped from the mezzanine control box. Grants balanced elemental insulation against all five mall hazards.',
+    buyPrice: 120,
+    sellPrice: 44,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        guts: 3,
+        edge: 3,
+        hustle: 3,
+        armor: 3,
+        resistances: { grease: 2, ac: 2, static: 2, perfume: 2, cringe: 2 },
+      },
+    },
+  },
+  escalator_rubber_cuff: {
+    id: 'escalator_rubber_cuff',
+    name: 'Grounded Handrail Wristband',
+    category: 'equipment',
+    description:
+      'A slice of black vulcanized escalator handrail stitched into an anti-static cuff. Keeps your footing steady on motionless metal steps.',
+    buyPrice: 110,
+    sellPrice: 40,
+    equipment: {
+      slot: 'accessory',
+      modifiers: {
+        guts: 2,
+        edge: 4,
+        hustle: 4,
+        maxHp: 12,
+        maxMp: 12,
+        initiative: 15,
+        resistances: { static: 3, ac: 2, cringe: 2 },
+      },
+    },
+  },
 };
