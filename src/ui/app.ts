@@ -164,6 +164,11 @@ export class AnchorStoreApp {
         if (this.activePopover !== null) {
           this.activePopover = null;
           this.render();
+        } else if (this.confirmNewRun) {
+          if (e.key === 'Escape') {
+            this.confirmNewRun = false;
+            this.render();
+          }
         } else if (this.overlayQueue.current()?.kind === 'reveal_scene') {
           if (e.key === 'Escape') {
             this.overlayQueue.dismiss();
@@ -792,7 +797,7 @@ export class AnchorStoreApp {
     }
 
     if (
-      newlyCompleted.includes('crack_contraband_ring') &&
+      newlyCompleted.includes('dethrone_the_wisher') &&
       !this.campaignEndShownOnce
     ) {
       this.campaignEndShownOnce = true;
@@ -954,6 +959,7 @@ export class AnchorStoreApp {
             this.state,
             CONTENT,
             Math.max(0, this.overlayQueue.size() - 1),
+            this.confirmNewRun,
           )
         : '';
 

@@ -223,6 +223,7 @@ export function renderOverlayModal(
   state: GameState,
   content: ContentRegistry,
   remainingAfterCurrent: number,
+  confirmNewRun = false,
 ): string {
   const queuePill =
     remainingAfterCurrent > 0
@@ -610,7 +611,7 @@ export function renderOverlayModal(
   return `
     <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Campaign Complete" data-action="dismiss-overlay">
       <div class="modal-card modal-card-wide" data-modal-content="true">
-        ${renderCampaignEndScreen(state, content)}
+        ${renderCampaignEndScreen(state, content, confirmNewRun)}
       </div>
     </div>
   `;

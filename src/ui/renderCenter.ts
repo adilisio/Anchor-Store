@@ -387,6 +387,7 @@ function renderNonCombatView(props: CenterViewProps): string {
 export function renderCampaignEndScreen(
   state: GameState,
   content: ContentRegistry,
+  confirmNewRun = false,
 ): string {
   const comp = state.activeCompanionId
     ? state.companions[state.activeCompanionId]
@@ -403,11 +404,78 @@ export function renderCampaignEndScreen(
           ? 'Cracked Surge Cooler (+3 Jitters)'
           : 'None chosen';
 
+  const totalClues = Object.values(content.quests).filter((q) => Boolean(q.clue)).length;
+  const cluesFound = state.caseFileEntries.length;
+  const questsCleared = Object.values(state.quests).filter(
+    (q) => q.status === 'completed',
+  ).length;
+  const ending =
+    state.revealSeen || state.quests.dethrone_the_wisher?.status === 'completed'
+      ? content.reveal?.ending
+      : undefined;
+
+  const epilogueHtml = ending
+    ? `
+      <div class="pa-closing-banner" role="status">
+        &ldquo;${escapeHtml(ending.paAnnouncement)}&rdquo;
+      </div>
+      <p style="margin:0 0 8px; font-size:13px;">${escapeHtml(ending.epilogueIntro)}</p>
+      <div class="epilogue-list">
+        ${ending.epilogueLines
+          .map(
+            (ep) => `
+              <div class="epilogue-card">
+                <strong>${escapeHtml(ep.npcName)} <span class="tag">${escapeHtml(ep.role)}</span></strong>
+                <span>${escapeHtml(ep.line)}</span>
+              </div>
+            `,
+          )
+          .join('')}
+      </div>
+    `
+    : '';
+
+  const rewindBoothHtml = `
+    <div class="rewind-teaser-card">
+      <div class="item-row-name">
+        <span class="tag teal">COMING SOON</span>
+        <strong>The Rewind Booth (coming soon)</strong>
+      </div>
+      <p style="margin:4px 0 0; font-size:12.5px;">
+        ${escapeHtml(
+          ending?.rewindBoothTeaser ??
+            'An unplugged kiosk near Video Rental hums softly—Ascension and permanent skill perming are coming soon.',
+        )}
+      </p>
+    </div>
+  `;
+
+  const newRunControlsHtml = confirmNewRun
+    ? `
+      <div class="confirm-box" style="margin-top:12px;">
+        <strong>Start a brand-new run?</strong> This clears your saved Anchor Store '97 progress and returns to character creation.
+        <div class="confirm-actions">
+          <button class="btn-danger" data-action="confirm-new-run">Yes, Reset &amp; Start New Run</button>
+          <button data-action="cancel-new-run">Cancel</button>
+        </div>
+      </div>
+    `
+    : `
+      <div class="combat-actions" style="margin-top:12px;">
+        <button class="btn-primary" data-action="request-new-run">
+          Start a New Run
+        </button>
+        <button data-action="dismiss-campaign-end">
+          Keep Exploring Anchor Store
+        </button>
+      </div>
+    `;
+
   return `
     <div class="encounter-panel victory">
       <div class="pane-heading">
-        <span>ANCHOR STORE '97 &mdash; CAMPAIGN CHECKPOINT COMPLETE</span>
-        <span class="tag boss">ZONES 1&ndash;8 CLEARED</span>
+        <span>ANCHOR STORE '97 &mdash; CLOSING TIME</span>
+        <span class="tag boss">CAMPAIGN COMPLETE</span>
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:8px 0;">
         <div>
@@ -419,20 +487,19 @@ export function renderCampaignEndScreen(
           })}
         </div>
         <div style="flex:1 1 240px;">
-          <h2 style="margin:0 0 6px;">THE LOADING DOCK IS CLEARED!</h2>
-          <p style="margin:0 0 6px;">
-            The Loading-Dock Pallet King is out of commission, the contraband Surge line is cut,
-            and eight Case File clues point straight up the Escalator Tower.
-          </p>
-          <p style="margin:0 0 4px;">
-            <strong>Someone upstairs is still making a wish.</strong>
-          </p>
+          <h2 style="margin:0 0 6px;">THE CURSED SILVER DOLLAR SHATTERS!</h2>
           <p style="margin:0;">
-            <em>To be continued at the Escalator Tower...</em>
+            ${escapeHtml(
+              ending?.silverDollarText ??
+                'The cursed silver dollar shatters into ordinary pocket change, and the concourse clocks finally roll past 8:47 PM.',
+            )}
           </p>
         </div>
       </div>
 
+      ${epilogueHtml}
+
+      <div class="section-subhead" style="margin-top:10px;">Final Run Receipt</div>
       <div class="campaign-summary-grid">
         <div class="summary-stat-box">
           <small>Shopper</small>
@@ -451,8 +518,12 @@ export function renderCampaignEndScreen(
           <strong>${state.totalMinutesSpent} Min</strong>
         </div>
         <div class="summary-stat-box">
-          <small>Quarters Held</small>
-          <strong>${state.quarters} Q</strong>
+          <small>Clues Found</small>
+          <strong>${cluesFound} / ${totalClues}</strong>
+        </div>
+        <div class="summary-stat-box">
+          <small>Quests Cleared</small>
+          <strong>${questsCleared} / ${Object.keys(content.quests).length}</strong>
         </div>
         <div class="summary-stat-box">
           <small>Organ Upgrade</small>
@@ -462,20 +533,10 @@ export function renderCampaignEndScreen(
           <small>Companion</small>
           <strong>${escapeHtml(compName)}${comp ? ` (${comp.weight} lb)` : ''}</strong>
         </div>
-        <div class="summary-stat-box">
-          <small>Quests Cleared</small>
-          <strong>${Object.values(state.quests).filter((q) => q.status === 'completed').length} / ${Object.keys(content.quests).length}</strong>
-        </div>
       </div>
 
-      <div class="combat-actions" style="margin-top:12px;">
-        <button class="btn-primary" data-action="confirm-new-run">
-          Start a New Run
-        </button>
-        <button data-action="dismiss-campaign-end">
-          Keep Exploring Zones 1&ndash;8
-        </button>
-      </div>
+      ${rewindBoothHtml}
+      ${newRunControlsHtml}
     </div>
   `;
 }
@@ -1248,7 +1309,7 @@ function renderCaseFileSection(state: GameState, content: ContentRegistry): stri
 function renderInfoDeskTab(props: CenterViewProps): string {
   const { state, content } = props;
   const quests = Object.values(content.quests);
-  const allDone = state.quests.crack_contraband_ring?.status === 'completed';
+  const allDone = state.quests.dethrone_the_wisher?.status === 'completed';
 
   const victoryBanner = allDone
     ? renderCampaignEndScreen(state, content)

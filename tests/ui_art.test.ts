@@ -226,18 +226,25 @@ describe('SVG Art & UI View Renderers (Zones 1-6)', () => {
       }
     }
 
-    // End-of-campaign summary screen
+    // End-of-campaign summary screen (after reveal & final boss)
     state.activeNonCombat = null;
-    state.level = 6;
-    state.day = 4;
-    state.totalMinutesSpent = 290;
+    state.level = 10;
+    state.day = 6;
+    state.totalMinutesSpent = 420;
     state.organUpgradeChosen = 'liver';
-    const endHtml = renderCampaignEndScreen(state, CONTENT);
-    expect(endHtml).toContain('4 Days');
-    expect(endHtml).toContain('290 Min');
-    expect(endHtml).toContain('Lvl 6 Hustler');
+    state.revealSeen = true;
+    const endHtml = renderCampaignEndScreen(state, CONTENT, false);
+    expect(endHtml).toContain('6 Days');
+    expect(endHtml).toContain('420 Min');
+    expect(endHtml).toContain('Lvl 10 Hustler');
+    expect(endHtml).toContain('Attention shoppers, the mall is now closing.');
+    expect(endHtml).toContain('Rewind Booth (coming soon)');
     expect(endHtml).toContain('Start a New Run');
-    expect(endHtml).toContain('To be continued at the Escalator Tower...');
+    expect(endHtml).toContain('data-action="request-new-run"');
+
+    const confirmEndHtml = renderCampaignEndScreen(state, CONTENT, true);
+    expect(confirmEndHtml).toContain('data-action="confirm-new-run"');
+    expect(confirmEndHtml).toContain('data-action="cancel-new-run"');
 
     // 86'd view
     state.passedOut = true;

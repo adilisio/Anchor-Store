@@ -106,8 +106,10 @@ describe('Overlay Queue, Modal Input Capture & ?dev=1 Late-Game Jump', () => {
     expect(turnInHtml).toContain('Frost-Rimmed Surge Can');
     expect(turnInHtml).toContain('+1 more');
 
+    state.revealSeen = true;
     const endHtml = renderOverlayModal({ kind: 'campaign_complete' }, state, CONTENT, 0);
-    expect(endHtml).toContain('Someone upstairs is still making a wish.');
+    expect(endHtml).toContain('Attention shoppers, the mall is now closing.');
+    expect(endHtml).toContain('Rewind Booth (coming soon)');
   });
 
   it('?dev=1 late-game jump loads Level 6 ready to spawn The Lockbox Thermostat Warden immediately', () => {

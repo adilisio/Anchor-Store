@@ -187,7 +187,7 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
     expect(state.quests.spritzer_gauntlet.status).toBe('completed');
     expect(state.unlockedZoneIds).toContain('video_rental');
 
-    // Finish Zones 6-8 -> renders "To be continued at the Escalator Tower..." banner
+    // Finish Zones 6-10 -> renders closing-time campaign ending banner in Info Desk
     state.quests.thaw_the_thermostat = {
       questId: 'thaw_the_thermostat',
       status: 'completed',
@@ -197,28 +197,42 @@ describe('End-to-End Vertical Slice Features (Milestone 4 Verification)', () => 
     state.quests.banish_lava_lamp_cult = {
       questId: 'banish_lava_lamp_cult',
       status: 'completed',
-      progress: 18,
+      progress: 22,
       bossDefeated: true,
     };
     state.quests.crack_contraband_ring = {
       questId: 'crack_contraband_ring',
       status: 'completed',
-      progress: 18,
+      progress: 22,
       bossDefeated: true,
     };
+    state.quests.climb_the_tower = {
+      questId: 'climb_the_tower',
+      status: 'completed',
+      progress: 15,
+      bossDefeated: false,
+    };
+    state.quests.dethrone_the_wisher = {
+      questId: 'dethrone_the_wisher',
+      status: 'completed',
+      progress: 0,
+      bossDefeated: true,
+    };
+    state.revealSeen = true;
 
     const infoDeskHtml = renderCenterViewport({
       state,
       content: CONTENT,
       activeTab: 'infodesk',
-      lastZoneId: 'service_corridors',
+      lastZoneId: 'management_office',
       toast: null,
       combatItemTrayOpen: false,
       pendingOverdrinkItemId: null,
       lastResolution: null,
       showCampaignEndScreen: false,
     });
-    expect(infoDeskHtml).toContain('To be continued at the Escalator Tower...');
+    expect(infoDeskHtml).toContain('Attention shoppers, the mall is now closing.');
+    expect(infoDeskHtml).toContain('Rewind Booth (coming soon)');
   });
 
   it('unlocks Tier 3 crafting via Level 2 class skill and triggers one-time Level 5 Organ Upgrade in Arcade', () => {
