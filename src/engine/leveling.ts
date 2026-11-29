@@ -549,19 +549,25 @@ export function castBuffSkill(
       messages: [],
     };
   }
-  if (state.mp < skill.mpCost) {
+  const derived = getDerivedStats(state, content);
+  const effectiveCost =
+    skill.mpCost +
+    (skill.mpCostPctMaxMp && skill.mpCostPctMaxMp > 0
+      ? Math.round((derived.maxMp * skill.mpCostPctMaxMp) / 100)
+      : 0);
+  if (state.mp < effectiveCost) {
     return {
       ok: false,
-      error: `Not enough MP for ${skill.name} (need ${skill.mpCost}, have ${state.mp}).`,
+      error: `Not enough MP for ${skill.name} (need ${effectiveCost}, have ${state.mp}).`,
       messages: [],
     };
   }
 
-  state.mp -= skill.mpCost;
+  state.mp -= effectiveCost;
   addOrRefreshBuff(state, skill.buff);
   const active = state.buffs.find((b) => b.id === skill.buff!.id);
   const remainingMinutes = active?.remainingMinutes ?? skill.buff.durationMinutes;
-  const msg = `Cast ${skill.name} (-${skill.mpCost} MP): gained ${skill.buff.name} (${remainingMinutes}m).`;
+  const msg = `Cast ${skill.name} (-${effectiveCost} MP): gained ${skill.buff.name} (${remainingMinutes}m).`;
   appendLog(state, msg, 'info');
 
   return {

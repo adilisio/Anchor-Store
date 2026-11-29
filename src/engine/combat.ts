@@ -272,6 +272,18 @@ export function describeModifiersPlain(mod: StatModifiers): string[] {
 }
 
 /**
+ * Effective MP cost of a skill, including optional Max-MP percentage scaling
+ * for high-tier ultimates so large MP pools (like Goth's Dead Inside) still
+ * treat Level 10 finishers as real tactical decisions.
+ */
+export function getSkillMpCost(skill: SkillDef, maxMp?: number): number {
+  const base = Math.max(0, skill.mpCost);
+  if (!skill.mpCostPctMaxMp || skill.mpCostPctMaxMp <= 0) return base;
+  if (typeof maxMp !== 'number' || maxMp <= 0) return base;
+  return base + Math.round((maxMp * skill.mpCostPctMaxMp) / 100);
+}
+
+/**
  * Generates a plain-number skill formula description directly from SkillDef fields
  * (matching performCombatAction and getDerivedStats so descriptions can never go stale).
  */
@@ -306,10 +318,18 @@ export function describeSkillFormula(
     return parts.join(' ') || skill.description;
   }
 
+  const effectiveCost = getSkillMpCost(skill, derived?.maxMp);
+  const costLabel =
+    skill.mpCostPctMaxMp && skill.mpCostPctMaxMp > 0
+      ? derived
+        ? `${effectiveCost} MP (${skill.mpCost} + ${skill.mpCostPctMaxMp}% Max MP)`
+        : `${skill.mpCost} + ${skill.mpCostPctMaxMp}% Max MP`
+      : `${effectiveCost} MP`;
+
   if (skill.type === 'buff' && skill.buff) {
     const mods = describeModifiersPlain(skill.buff.modifiers);
     const modStr = mods.length > 0 ? mods.join(', ') : skill.buff.description;
-    return `Costs ${skill.mpCost} MP out of combat. Grants ${skill.buff.name} (${skill.buff.durationMinutes} Min): ${modStr}.`;
+    return `Costs ${costLabel} out of combat. Grants ${skill.buff.name} (${skill.buff.durationMinutes} Min): ${modStr}.`;
   }
 
   const spec = skill.combat;
@@ -317,7 +337,7 @@ export function describeSkillFormula(
 
   if (spec.freeSkipOrStaggerBoss) {
     const maxSkips = spec.maxDailyFreeSkips ?? 3;
-    return `Dual-Use (${skill.mpCost} MP): Free 0-Minute skip vs normal monsters (up to ${maxSkips}/day, refunds the Minute), or staggers a Boss (1-round Stun + Marked for +50% next-hit damage).`;
+    return `Dual-Use (${costLabel}): Free 0-Minute skip vs normal monsters (up to ${maxSkips}/day, refunds the Minute), or staggers a Boss (1-round Stun + Marked for +50% next-hit damage).`;
   }
 
   const statName = formatStatTitle(spec.stat);
@@ -325,6 +345,9 @@ export function describeSkillFormula(
     ? `${formatElementTitle(spec.element)} + ${formatElementTitle(spec.secondaryElement)}`
     : formatElementTitle(spec.element);
   const clauses: string[] = [];
+  if (skill.mpCostPctMaxMp && skill.mpCostPctMaxMp > 0) {
+    clauses.push(`Costs ${costLabel}.`);
+  }
 
   if (spec.attackKind === 'spell') {
     const scale = spec.statScaling ?? 1.2;
@@ -611,8 +634,17 @@ function executeMonsterAttack(
     derived.dodgeChance,
     isBlinded,
   );
-  // Late-game Mall Horrors (Lvl 7+) have a minimum accuracy floor so high-dodge builds can't become 95% untouchable
-  const lateMinHit = monster.level >= 7 ? (isBlinded ? 56 : 72) : 5;
+  // Late-game Mall Horrors (Lvl 7+) have a minimum accuracy floor so high-dodge builds can't become 95% untouchable.
+  // The Final Boss has an even steadier floor so Level 1 Blind alone can't trivialize the climax.
+  const lateMinHit = enemy.isFinalBoss
+    ? isBlinded
+      ? 68
+      : 78
+    : monster.level >= 7
+      ? isBlinded
+        ? 56
+        : 72
+      : 5;
   const hitChance = clamp(
     Math.max(baseHitChance, lateMinHit) + (isUnleashingCombo ? 10 : 0),
     5,
@@ -651,12 +683,17 @@ function executeMonsterAttack(
     if (isHeavyHit) {
       rawDmg = Math.round(rawDmg * 1.15);
     }
+    const p3Stacks = enemy.isFinalBoss && enemy.bossPhase === 3 ? (enemy.bossPhase3Rounds ?? 0) + 1 : 0;
+    if (enemy.isFinalBoss && enemy.bossPhase === 3) {
+      enemy.bossPhase3Rounds = p3Stacks;
+    }
+    const overdriveStacks = p3Stacks > 5 ? p3Stacks - 5 : 0;
     if (isUnleashingCombo) {
-      rawDmg = Math.round(rawDmg * 1.35);
+      rawDmg = Math.round(rawDmg * 1.25);
     } else if (isSettingUpCombo) {
       rawDmg = Math.max(1, Math.round(rawDmg * 0.65));
     } else if (enemy.isFinalBoss && enemy.bossPhase === 3) {
-      rawDmg = Math.round(rawDmg * 1.15);
+      rawDmg = Math.round(rawDmg * (1.2 + 0.12 * overdriveStacks));
     }
 
     let finalDmg = rawDmg;
@@ -664,17 +701,21 @@ function executeMonsterAttack(
       const baseRes = derived.resistances[enemy.element] ?? 0;
       finalDmg = Math.max(1, Math.round(calcElementalResistedDamage(rawDmg, baseRes)));
     }
+    const rattledStacks = enemy.isFinalBoss ? Math.min(5, state.finalBossLosses ?? 0) : 0;
+    const rattledFactor = 1 - 0.12 * rattledStacks;
+    if (overdriveStacks > 0) {
+      const overdrivePct = (enemy.cited ? 0.055 : 0.095) * Math.min(6, overdriveStacks) * rattledFactor;
+      finalDmg += Math.round(derived.maxHp * overdrivePct);
+    }
     if (isHeavyHit) {
       const traumaPct = enemy.isFinalBoss
-        ? enemy.cited
-          ? 0.18
-          : 0.29
+        ? (enemy.cited ? 0.12 : 0.15) * rattledFactor
         : enemy.cited
           ? 0.44
           : 0.67;
       finalDmg += Math.max(6, Math.round(derived.maxHp * traumaPct));
     } else if (isUnleashingCombo) {
-      const comboPct = enemy.cited ? 0.20 : 0.48;
+      const comboPct = (enemy.cited ? 0.17 : 0.31) * rattledFactor;
       finalDmg += Math.max(8, Math.round(derived.maxHp * comboPct));
     }
 
@@ -686,7 +727,8 @@ function executeMonsterAttack(
         : `${enemy.name} hits you`;
     const elemTag = enemy.element !== 'neutral' ? ` (${enemy.element})` : '';
     const critTag = isHeavyHit ? ' [HEAVY HIT!]' : '';
-    messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!${critTag}`);
+    const surgeTag = overdriveStacks > 0 ? ` [SURGE OVERDRIVE x${overdriveStacks}!]` : '';
+    messages.push(`${atkFlavor} for ${finalDmg}${elemTag} damage!${critTag}${surgeTag}`);
 
     if (state.hp <= 0) {
       playerDefeated = true;
@@ -729,12 +771,25 @@ function finalizeDefeat(
   messages.push(defeatMsg);
   appendLog(state, defeatMsg, 'combat');
 
-  if (enemy.isFinalBoss && content.reveal && content.reveal.defeatTaunts.length > 0) {
-    const picked = rng.pick(content.reveal.defeatTaunts);
-    messages.push(picked.taunt);
-    messages.push(picked.hint);
-    appendLog(state, picked.taunt, 'combat');
-    appendLog(state, picked.hint, 'quest');
+  if (enemy.isFinalBoss) {
+    state.finalBossLosses = (state.finalBossLosses ?? 0) + 1;
+    if (content.reveal && content.reveal.defeatTaunts.length > 0) {
+      const picked = rng.pick(content.reveal.defeatTaunts);
+      messages.push(picked.taunt);
+      messages.push(picked.hint);
+      appendLog(state, picked.taunt, 'combat');
+      appendLog(state, picked.hint, 'quest');
+    }
+    if (content.items.security_trauma_kit) {
+      addItem(state, 'security_trauma_kit', 2);
+    }
+    if (content.items.fluorescent_static_tube) {
+      addItem(state, 'fluorescent_static_tube', 1);
+    }
+    const marleneMsg =
+      'Marlene slides 2 Security First-Aid Kits and a Shattered Blacklight Tube across the Info Desk: "Forms first, panic later. Take these and break his combo."';
+    messages.push(marleneMsg);
+    appendLog(state, marleneMsg, 'quest');
   }
 
   for (const b of expired) {
@@ -889,6 +944,15 @@ export function startCombat(
   const derived = getDerivedStats(state, content);
 
   const isFinalBoss = Boolean(monster.isFinalBoss);
+  const rattledStacks = isFinalBoss ? Math.min(5, state.finalBossLosses ?? 0) : 0;
+  const effectiveMaxHp =
+    rattledStacks > 0
+      ? Math.max(1, Math.round(monster.maxHp * (1 - 0.08 * rattledStacks)))
+      : monster.maxHp;
+  const effectiveAttack =
+    rattledStacks > 0
+      ? Math.max(1, Math.round(monster.attack * (1 - 0.08 * rattledStacks)))
+      : monster.attack;
   const enemyDisplayName =
     isFinalBoss && state.revealSeen && content.reveal?.villainDisplayName
       ? content.reveal.villainDisplayName
@@ -897,9 +961,9 @@ export function startCombat(
   const enemy: CombatEnemyState = {
     monsterId: monster.id,
     name: enemyDisplayName,
-    hp: monster.maxHp,
-    maxHp: monster.maxHp,
-    baseAttack: monster.attack,
+    hp: effectiveMaxHp,
+    maxHp: effectiveMaxHp,
+    baseAttack: effectiveAttack,
     baseDefense: monster.defense,
     initiative: monster.initiative,
     element: isFinalBoss ? FINAL_BOSS_ELEMENT_CYCLE[0] : monster.element,
@@ -941,6 +1005,12 @@ export function startCombat(
     messages.push(
       `${content.reveal?.phaseNames[1] ?? "Phase 1: Peaked in '97"} — Starts attuned to ${formatElementTitle(enemy.element)} (shifts every round). Run Away is disabled!`,
     );
+    if (rattledStacks > 0) {
+      const pct = rattledStacks * 8;
+      messages.push(
+        `Rattled from your last bout (Retry #${rattledStacks}): ${enemy.name} starts at -${pct}% HP & Attack!`,
+      );
+    }
   }
 
   const isNewMonster = !state.seenMonsterIds.includes(monster.id);
@@ -1074,15 +1144,16 @@ export function performCombatAction(
     if (!state.learnedSkillIds.includes(skill.id)) {
       return { ok: false, error: `You have not learned ${skill.name}.`, messages: [] };
     }
-    if (state.mp < skill.mpCost) {
+    const effectiveMpCost = getSkillMpCost(skill, derived.maxMp);
+    if (state.mp < effectiveMpCost) {
       return {
         ok: false,
-        error: `Not enough MP for ${skill.name} (need ${skill.mpCost}, have ${state.mp}).`,
+        error: `Not enough MP for ${skill.name} (need ${effectiveMpCost}, have ${state.mp}).`,
         messages: [],
       };
     }
 
-    state.mp -= skill.mpCost;
+    state.mp -= effectiveMpCost;
     const spec = skill.combat;
 
     // Dual-use free combat skip vs normal monsters (up to maxDailyFreeSkips/day, costs 0 Minutes)
@@ -1147,10 +1218,16 @@ export function performCombatAction(
         for (let h = 0; h < hits; h++) {
           let rawDmg = 0;
           if (spec.attackKind === 'spell') {
+            // The final boss's CRT-shielded office dampens raw spell damage using Defense, matching physical mitigation.
+            const bossSpellMitigation = enemy.isFinalBoss ? Math.floor(effDef * 0.35) : 0;
             rawDmg =
-              (Math.max(1, statValue * (spec.statScaling ?? 1.2)) +
-                (spec.flatDamage ?? 0) +
-                derived.spellDamage) *
+              Math.max(
+                10,
+                Math.max(1, statValue * (spec.statScaling ?? 1.2)) +
+                  (spec.flatDamage ?? 0) +
+                  derived.spellDamage -
+                  bossSpellMitigation,
+              ) *
               (1 + derived.spellDamagePct / 100) *
               (spec.damageMultiplier ?? 1);
           } else {
@@ -1190,6 +1267,12 @@ export function performCombatAction(
               enemy.element,
             );
             hitDmg = halfA.damage + halfB.damage;
+            // Against the 5-element cycling final boss, dual-element spells cap weakness at 1.4x
+            // so a 2-element nuke can't trivially double-dip 3 out of 5 turns.
+            if (enemy.isFinalBoss && (halfA.relation === 'weak' || halfB.relation === 'weak')) {
+              const bossCap = Math.max(1, Math.round(rawDmg * 1.35));
+              hitDmg = Math.min(hitDmg, bossCap);
+            }
             if (halfA.relation === 'weak' || halfB.relation === 'weak') hadWeakness = true;
             if (halfA.relation === 'same' && halfB.relation === 'same') hadResisted = true;
           } else {
@@ -1235,7 +1318,7 @@ export function performCombatAction(
         ) {
           const refund = Math.max(
             1,
-            Math.floor((skill.mpCost * spec.refundMpPctOnOverkill) / 100),
+            Math.floor((effectiveMpCost * spec.refundMpPctOnOverkill) / 100),
           );
           const beforeMp = state.mp;
           state.mp = Math.min(derived.maxMp, state.mp + refund);

@@ -19,6 +19,7 @@ import {
   getEffectiveMonsterDefense,
   getMonsterPracticalHint,
   getOrganCaps,
+  getSkillMpCost,
   isCriticallyLowHp,
   listRecipesWithStatus,
   type CombatOutcome,
@@ -107,6 +108,7 @@ function renderCombatView(props: CenterViewProps): string {
   const { state, content, combatItemTrayOpen } = props;
   const combat = state.activeCombat!;
   const enemy = combat.enemy;
+  const derived = getDerivedStats(state, content);
   const zone = content.zones[combat.zoneId];
   const monsterDef = content.monsters[enemy.monsterId];
   const hpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
@@ -165,7 +167,8 @@ function renderCombatView(props: CenterViewProps): string {
   const skillButtonsHtml = combatSkills
     .map((skill, idx) => {
       const keyNum = skillKeyMap[idx] ?? String(idx + 2);
-      const canAfford = state.mp >= skill.mpCost;
+      const effectiveCost = getSkillMpCost(skill, derived.maxMp);
+      const canAfford = state.mp >= effectiveCost;
       const oneLiner = describeSkillOneLiner(skill);
       return `
         <div class="combat-skill-group">
@@ -175,7 +178,7 @@ function renderCombatView(props: CenterViewProps): string {
             data-skill-id="${skill.id}"
             ${canAfford ? '' : 'disabled'}
           >
-            <span><span class="kbd">${keyNum}</span> ${escapeHtml(skill.name)} (${skill.mpCost} MP)</span>
+            <span><span class="kbd">${keyNum}</span> ${escapeHtml(skill.name)} (${effectiveCost} MP)</span>
             <small class="btn-subline">${escapeHtml(oneLiner)}</small>
           </button>
           <button
@@ -972,11 +975,12 @@ function renderSkillsTab(props: CenterViewProps): string {
       const statusBadge = unlocked
         ? '<span class="tag teal">LEARNED</span>'
         : `<span class="tag">Unlocks at Level ${sk.unlockLevel}</span>`;
+      const effectiveCost = getSkillMpCost(sk, derived.maxMp);
       const costBadge =
         sk.type === 'combat'
-          ? `<span class="tag el-grease">${sk.mpCost} MP</span>`
+          ? `<span class="tag el-grease">${effectiveCost} MP</span>`
           : sk.type === 'buff'
-            ? `<span class="tag teal">BUFF &bull; ${sk.mpCost} MP</span>`
+            ? `<span class="tag teal">BUFF &bull; ${effectiveCost} MP</span>`
             : '<span class="tag">PASSIVE</span>';
       const castBtnHtml =
         unlocked && sk.type === 'buff' && sk.buff
@@ -986,9 +990,9 @@ function renderSkillsTab(props: CenterViewProps): string {
                 class="btn-primary btn-small"
                 data-action="cast-buff-skill"
                 data-skill-id="${sk.id}"
-                ${state.mp >= sk.mpCost && !state.activeCombat ? '' : 'disabled'}
+                ${state.mp >= effectiveCost && !state.activeCombat ? '' : 'disabled'}
               >
-                Cast ${escapeHtml(sk.name)} (${sk.mpCost} MP)
+                Cast ${escapeHtml(sk.name)} (${effectiveCost} MP)
               </button>
             </div>
           `

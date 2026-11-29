@@ -191,6 +191,8 @@ export interface SkillDef {
   unlockLevel: number;
   type: SkillType;
   mpCost: number;
+  /** Optional additional MP cost equal to round(maxMp * mpCostPctMaxMp / 100) for high-tier ultimates. */
+  mpCostPctMaxMp?: number;
   description: string;
   combat?: SkillCombatSpec;
   passiveModifiers?: StatModifiers;

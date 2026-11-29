@@ -1420,6 +1420,7 @@ export const ITEMS: Record<string, ItemDef> = {
       modifiers: {
         edge: 4,
         armor: 3,
+        maxHp: 14,
         maxMp: 8,
         resistances: { cringe: 3, perfume: 2 },
       },
@@ -1766,13 +1767,14 @@ export const ITEMS: Record<string, ItemDef> = {
     name: 'Shattered Blacklight Tube',
     category: 'combat',
     description:
-      'A crackling 4-foot UV ballast tube primed to pop. Deals heavy Static damage—2x effective against Cringe and A/C foes.',
+      'A crackling 4-foot UV ballast tube primed to pop. Deals heavy Static damage (2x vs Cringe and A/C) and Stuns the target for 1 round—ideal for interrupting telegraphed boss combos.',
     buyPrice: 28,
     sellPrice: 10,
     combatEffect: {
       damage: 42,
       damageElement: 'static',
-      flavorUse: 'You hurl the buzzing UV tube—it bursts in a violet arc of Static!',
+      stunTurns: 1,
+      flavorUse: 'You hurl the buzzing UV tube—it bursts in a blinding violet arc of Static!',
     },
   },
 

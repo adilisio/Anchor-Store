@@ -11,6 +11,7 @@ import {
   describeSkillFormula,
   getDerivedStats,
   getMallPerksForLevelRange,
+  getSkillMpCost,
   type GameState,
   type LevelStatSnapshot,
 } from '../engine/index';
@@ -431,7 +432,7 @@ export function renderOverlayModal(
                   <div class="item-row-name">
                     <span class="tag boss">NEW SKILL</span>
                     ${escapeHtml(sk.name)}
-                    ${sk.mpCost > 0 ? `<span class="tag teal">${sk.mpCost} MP</span>` : '<span class="tag">PASSIVE</span>'}
+                    ${sk.mpCost > 0 ? `<span class="tag teal">${getSkillMpCost(sk, derived.maxMp)} MP</span>` : '<span class="tag">PASSIVE</span>'}
                   </div>
                   <p class="item-row-desc"><strong>Effect:</strong> ${escapeHtml(describeSkillFormula(sk, derived))}</p>
                   <p class="item-row-desc">${escapeHtml(sk.description)}</p>
@@ -684,7 +685,7 @@ export function renderInfoPopover(
         <div class="modal-card popover-card" data-modal-content="true">
           <div class="pane-heading" style="margin-bottom:8px;">
             <span>SKILL REFERENCE</span>
-            <span class="tag ${sk.mpCost > 0 ? 'teal' : ''}">${sk.mpCost > 0 ? `${sk.mpCost} MP` : 'PASSIVE'}</span>
+            <span class="tag ${sk.mpCost > 0 ? 'teal' : ''}">${sk.mpCost > 0 ? `${getSkillMpCost(sk, derived.maxMp)} MP` : 'PASSIVE'}</span>
           </div>
           <h3 style="margin:4px 0 6px;">${escapeHtml(sk.name)} <span class="tag">Lvl ${sk.unlockLevel}</span></h3>
           <div class="case-file-card" style="margin-bottom:8px;">

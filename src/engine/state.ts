@@ -102,6 +102,8 @@ export interface CombatEnemyState {
   bossTelegraphing?: boolean;
   /** True once Phase 3 has consumed its one-time Surge heal. */
   bossHealedOnce?: boolean;
+  /** Number of Phase 3 Surge-Overdrive attacks taken (escalates pressure in long Phase 3 fights). */
+  bossPhase3Rounds?: number;
 }
 
 export interface ActiveCombat {
@@ -200,6 +202,8 @@ export interface GameState {
   openedShutters: MallElement[];
   /** True once the staged Management Office villain reveal scene has played. */
   revealSeen: boolean;
+  /** Number of losses to the Management Office final boss (grants Marlene's supplies & Rattled retry debuff). */
+  finalBossLosses: number;
 }
 
 export interface DerivedStats {
@@ -345,6 +349,7 @@ export function createNewCharacter(
     seenQuestOfferIds: [],
     openedShutters: [],
     revealSeen: false,
+    finalBossLosses: 0,
   };
 
   // Apply class starter kit (weapon equipped + starter consumables)
@@ -981,6 +986,9 @@ export function migrateState(raw: GameState): GameState {
   if (typeof migrated.revealSeen !== 'boolean') {
     migrated.revealSeen = false;
   }
+  if (typeof migrated.finalBossLosses !== 'number' || migrated.finalBossLosses < 0) {
+    migrated.finalBossLosses = 0;
+  }
 
   // When loading mid-combat (e.g., from a v2 save), mark the active enemy as already seen
   const activeEnemyId = migrated.activeCombat?.enemy?.monsterId;
@@ -1259,6 +1267,8 @@ export function createDevZone7State(
 /**
  * Dev-only helper (?dev=1 Jump (b)): Level 10 with all 5 Escalator Tower shutters open,
  * all 9 clues collected, standing just outside The Locked Management Office (revealSeen = false).
+ * Substats, gear, and combat prep are matched directly to real full-campaign optimal bot snapshots
+ * at the Management Office door (never inflated beyond a real optimal run).
  */
 export function createDevOfficeDoorState(
   content: ContentRegistry,
@@ -1266,23 +1276,21 @@ export function createDevOfficeDoorState(
 ): GameState {
   const state = createDevZone7State(content, playerClass);
   state.day = 6;
-  state.totalMinutesSpent = 420;
+  state.totalMinutesSpent = playerClass === 'goth' ? 605 : 642;
   state.minutes = 40;
-  state.quarters = 500;
+  state.quarters = 450;
 
-  // Raise cleanly to Level 10 (requires 810+ prime substats) and unlock all 6 class skills
-  const prime = getPrimeStat(playerClass);
-  const neededPrime = Math.max(0, 860 - state.substats[prime]);
-  const offAdd = 380;
-  awardSubstats(
-    state,
-    {
-      guts: prime === 'guts' ? neededPrime : offAdd,
-      edge: prime === 'edge' ? neededPrime : offAdd,
-      hustle: prime === 'hustle' ? neededPrime : offAdd,
-    },
-    content,
-  );
+  // Match real full-campaign optimal bot substats at the Management Office door (exact L10 threshold 810 prime)
+  const targetSubstats: Record<PlayerClass, { guts: number; edge: number; hustle: number }> = {
+    security: { guts: 810, edge: 560, hustle: 165 },
+    goth: { guts: 560, edge: 810, hustle: 170 },
+    hustler: { guts: 575, edge: 165, hustle: 810 },
+  };
+  const target = targetSubstats[playerClass];
+  state.substats = { ...target };
+  awardSubstats(state, { guts: 0, edge: 0, hustle: 0 }, content);
+  // Sync level cleanly from exact target substats (810 prime -> Level 10)
+  state.level = Math.min(CAMPAIGN_MAX_LEVEL, 1 + Math.floor(Math.sqrt(810 / 10)));
   unlockEligibleSkills(state, content);
 
   // Unlock all 10 zones and mark all 5 Escalator Tower shutters open
@@ -1348,23 +1356,43 @@ export function createDevOfficeDoorState(
     ...Object.keys(content.quests).filter((id) => id !== 'dethrone_the_wisher'),
   ];
 
-  // Equip late-game Tower & Loading Dock loadout + combat prep items
-  const classWeapon =
+  // Clear Zone 7 accessories before equipping exact real optimal Office-door loadout
+  state.equipment.acc1 = null;
+  state.equipment.acc2 = null;
+  state.equipment.acc3 = null;
+  const gearToEquip =
     playerClass === 'goth'
-      ? 'incense_censer_chain'
+      ? [
+          'incense_censer_chain',
+          'blacklight_beanie',
+          'velvet_wizard_hoodie',
+          'steel_toe_work_slacks',
+          'pallet_jack_shield',
+          'escalator_rubber_cuff',
+          'escalator_rubber_cuff',
+          'escalator_rubber_cuff',
+        ]
       : playerClass === 'hustler'
-        ? 'barcode_scanner_blaster'
-        : 'lava_lamp_flail';
-  const gearToEquip = [
-    classWeapon,
-    'loading_dock_hardhat',
-    'hi_vis_dock_jacket',
-    playerClass === 'goth' ? 'ultra_wide_jnco_fortress' : 'steel_toe_work_slacks',
-    'pallet_jack_shield',
-    'tower_master_keycard',
-    'escalator_rubber_cuff',
-    'freight_dock_lanyard',
-  ];
+        ? [
+            'barcode_scanner_blaster',
+            'loading_dock_hardhat',
+            'hi_vis_dock_jacket',
+            'steel_toe_work_slacks',
+            'pallet_jack_shield',
+            'escalator_rubber_cuff',
+            'escalator_rubber_cuff',
+            'escalator_rubber_cuff',
+          ]
+        : [
+            'lava_lamp_flail',
+            'loading_dock_hardhat',
+            'hi_vis_dock_jacket',
+            'steel_toe_work_slacks',
+            'pallet_jack_shield',
+            'escalator_rubber_cuff',
+            'escalator_rubber_cuff',
+            'escalator_rubber_cuff',
+          ];
   for (const itemId of gearToEquip) {
     if (content.items[itemId]) {
       addItem(state, itemId, 1);
@@ -1373,11 +1401,10 @@ export function createDevOfficeDoorState(
   }
 
   addItem(state, 'security_trauma_kit', 4);
-  addItem(state, 'grease_grenade', 2);
-  addItem(state, 'static_capacitor', 2);
-  addItem(state, 'cologne_bomb', 2);
   addItem(state, 'fluorescent_static_tube', 2);
   addItem(state, 'industrial_degreaser_can', 2);
+  addItem(state, 'grease_grenade', 2);
+  addItem(state, 'static_capacitor', 2);
 
   const derived = getDerivedStats(state, content);
   state.hp = derived.maxHp;
