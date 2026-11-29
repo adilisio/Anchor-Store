@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONTENT } from '../src/content/index';
 import {
   acceptQuest,
   addItem,
@@ -10,6 +11,7 @@ import {
   deserializeState,
   equipItem,
   getItemCount,
+  getNonCombatPityThreshold,
   getNonCombatRate,
   getRecipeStatus,
   performCombatAction,
@@ -218,5 +220,82 @@ describe('Adventures, Non-Combats, Quests, Crafting, Equipment, Shops & Rollover
     const json = serializeState(state);
     const loaded = deserializeState(json);
     expect(loaded).toEqual(state);
+  });
+
+  it('enforces KoL-style pity thresholds, exact startAdventure ordering, and no back-to-back NC repeats', () => {
+    // Exact pity thresholds: clamp(ceil(targetProgress / 3), 2, 6)
+    expect(getNonCombatPityThreshold('wishing_fountain', CONTENT)).toBe(2);
+    expect(getNonCombatPityThreshold('food_court', CONTENT)).toBe(4);
+    expect(getNonCombatPityThreshold('dept_store', CONTENT)).toBe(4);
+    expect(getNonCombatPityThreshold('video_rental', CONTENT)).toBe(5);
+    expect(getNonCombatPityThreshold('the_arcade', CONTENT)).toBe(6);
+    expect(getNonCombatPityThreshold('clearance_basement', CONTENT)).toBe(6);
+
+    // Every playable zone has >= 4 non-combats
+    for (const zone of Object.values(CONTENT.zones)) {
+      expect(zone.nonCombatIds.length, `Zone ${zone.id} should have >= 4 NCs`).toBeGreaterThanOrEqual(4);
+    }
+
+    // Pity guarantees NC once combats reach threshold, and resets to 0
+    const s = createNewCharacter({ name: 'PityTest', playerClass: 'security', seed: 100 }, CONTENT);
+    s.pityCounters.wishing_fountain = 2;
+    const pityRes = startAdventure(s, 'wishing_fountain', CONTENT);
+    expect(pityRes.ok).toBe(true);
+    expect(pityRes.data?.kind).toBe('noncombat');
+    expect(s.pityCounters.wishing_fountain).toBe(0);
+    const firstNcId = pityRes.data!.nonCombatId!;
+    expect(s.lastNonCombatByZone.wishing_fountain).toBe(firstNcId);
+
+    // Anti-repeat: forcing 20 consecutive NCs in a 4-NC zone never picks the same NC twice in a row
+    s.activeNonCombat = null;
+    let prev = firstNcId;
+    for (let i = 0; i < 20; i++) {
+      s.minutes = 40;
+      s.pityCounters.wishing_fountain = 2;
+      const next = startAdventure(s, 'wishing_fountain', CONTENT);
+      expect(next.data?.kind).toBe('noncombat');
+      expect(next.data!.nonCombatId).not.toBe(prev);
+      prev = next.data!.nonCombatId!;
+      s.activeNonCombat = null;
+    }
+
+    // Ordering: Boss spawn beats pity AND priority NC
+    const bossState = createNewCharacter({ name: 'BossFirst', playerClass: 'security', seed: 77 }, CONTENT);
+    awardSubstats(bossState, { guts: 160 }, CONTENT); // L5
+    bossState.unlockedZoneIds.push('the_arcade');
+    bossState.quests.beat_the_high_score = {
+      questId: 'beat_the_high_score',
+      status: 'active',
+      progress: 18,
+      bossDefeated: false,
+    };
+    addItem(bossState, 'vip_arcade_token', 3);
+    addItem(bossState, 'frosted_tip_wig', 1);
+    equipItem(bossState, 'frosted_tip_wig', CONTENT); // +2 Cringe Res
+    bossState.pityCounters.the_arcade = 99;
+    const bossSpawn = startAdventure(bossState, 'the_arcade', CONTENT);
+    expect(bossSpawn.ok).toBe(true);
+    expect(bossSpawn.data?.kind).toBe('combat');
+    expect(bossState.activeCombat?.enemy.monsterId).toBe('arcade_high_score_king');
+
+    // If all eligible NCs are exhausted (oncePerRun used up), pity is skipped and combat happens
+    const exhaustedContent = createTestContent();
+    exhaustedContent.nonCombats.coin_standoff.oncePerRun = true;
+    const ex = createNewCharacter({ name: 'Exhausted', playerClass: 'security', seed: 5 }, exhaustedContent);
+    ex.completedNonCombatIds.push('coin_standoff');
+    ex.pityCounters.wishing_fountain = 10;
+    const exRes = startAdventure(ex, 'wishing_fountain', exhaustedContent);
+    expect(exRes.ok).toBe(true);
+    expect(exRes.data?.kind).toBe('combat');
+
+    // Single eligible NC may repeat when forced by pity
+    const singleContent = createTestContent();
+    const single = createNewCharacter({ name: 'SingleNC', playerClass: 'security', seed: 5 }, singleContent);
+    single.lastNonCombatByZone.wishing_fountain = 'coin_standoff';
+    single.pityCounters.wishing_fountain = 10;
+    const singleRes = startAdventure(single, 'wishing_fountain', singleContent);
+    expect(singleRes.ok).toBe(true);
+    expect(singleRes.data?.kind).toBe('noncombat');
+    expect(singleRes.data?.nonCombatId).toBe('coin_standoff');
   });
 });

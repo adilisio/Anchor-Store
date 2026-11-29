@@ -38,10 +38,26 @@ const ZONE_ORDER = [
 
 type ZoneStats = Record<string, { wins: number; fights: number }>;
 
+interface ZoneNonCombatTelemetry {
+  adventures: number;
+  nonCombats: number;
+  sawEarlyNc: boolean;
+}
+
+type RunNcTelemetry = Record<string, ZoneNonCombatTelemetry>;
+
 function createZoneStats(): ZoneStats {
   const s: ZoneStats = {};
   for (const z of ZONE_ORDER) s[z] = { wins: 0, fights: 0 };
   return s;
+}
+
+function createRunNcTelemetry(): RunNcTelemetry {
+  const t: RunNcTelemetry = {};
+  for (const z of ZONE_ORDER) {
+    t[z] = { adventures: 0, nonCombats: 0, sawEarlyNc: false };
+  }
+  return t;
 }
 
 const CLASS_SHOPPING_LIST: Record<PlayerClass, Array<{ shopId: string; itemId: string }>> = {
@@ -498,6 +514,7 @@ function simulateRun(
   seed: number,
   policy: 'optimal' | 'casual',
   zoneStats: ZoneStats,
+  ncTelemetry?: RunNcTelemetry,
 ): GameState {
   const state = createNewCharacter(
     { name: `${policy}-${playerClass}`, playerClass, seed },
@@ -559,8 +576,28 @@ function simulateRun(
       continue;
     }
 
+    const zoneQuestId = CONTENT.zones[targetZone]?.questId;
+    const questDef = zoneQuestId ? CONTENT.quests[zoneQuestId] : undefined;
+    const questBefore = zoneQuestId ? state.quests[zoneQuestId] : undefined;
+    const inFirstHalf = Boolean(
+      questDef &&
+        questBefore &&
+        questBefore.status === 'active' &&
+        questBefore.progress < questDef.targetProgress * 0.5,
+    );
+
     const adv = startAdventure(state, targetZone, CONTENT);
     expect(adv.ok, adv.error).toBe(true);
+
+    if (ncTelemetry) {
+      ncTelemetry[targetZone].adventures++;
+      if (adv.data?.kind === 'noncombat') {
+        ncTelemetry[targetZone].nonCombats++;
+        if (inFirstHalf) {
+          ncTelemetry[targetZone].sawEarlyNc = true;
+        }
+      }
+    }
 
     if (state.activeNonCombat) {
       chooseNonCombat(state);
@@ -877,4 +914,56 @@ describe('Headless Zones 1-6 Simulation: Optimal (3-5d) vs Casual Drop-Only (<=1
       }
     });
   }
+
+  it('non-combat pity & variety: casual bot (30 seeds x 3 classes = 90 runs) sees >=75% early-NC runs and 15%-35% NC share in every zone', () => {
+    const classes: PlayerClass[] = ['security', 'goth', 'hustler'];
+    const seedsPerClass = 30;
+    const totals: Record<string, { runs: number; earlyRuns: number; adventures: number; nonCombats: number }> = {};
+    for (const z of ZONE_ORDER) {
+      totals[z] = { runs: 0, earlyRuns: 0, adventures: 0, nonCombats: 0 };
+    }
+
+    for (let cIdx = 0; cIdx < classes.length; cIdx++) {
+      const cls = classes[cIdx];
+      for (let i = 0; i < seedsPerClass; i++) {
+        const seed = 31000 + cIdx * 1000 + i * 17;
+        const telemetry = createRunNcTelemetry();
+        const finalState = simulateRun(cls, seed, 'casual', createZoneStats(), telemetry);
+        expect(finalState.quests.thaw_the_thermostat?.status).toBe('completed');
+        for (const z of ZONE_ORDER) {
+          totals[z].runs++;
+          if (telemetry[z].sawEarlyNc) totals[z].earlyRuns++;
+          totals[z].adventures += telemetry[z].adventures;
+          totals[z].nonCombats += telemetry[z].nonCombats;
+        }
+      }
+    }
+
+    const reportLines: string[] = [];
+    for (const z of ZONE_ORDER) {
+      const t = totals[z];
+      const earlyPct = (t.earlyRuns / t.runs) * 100;
+      const sharePct = (t.nonCombats / t.adventures) * 100;
+      reportLines.push(`${z}: earlyNC=${earlyPct.toFixed(1)}% (${t.earlyRuns}/${t.runs}), share=${sharePct.toFixed(1)}% (${t.nonCombats}/${t.adventures})`);
+    }
+    console.log(`[90-Run Casual Non-Combat Telemetry]\n  ${reportLines.join('\n  ')}`);
+
+    for (const z of ZONE_ORDER) {
+      const t = totals[z];
+      const earlyRate = t.earlyRuns / t.runs;
+      const shareRate = t.nonCombats / t.adventures;
+      expect(
+        earlyRate,
+        `${z} early-NC rate ${(earlyRate * 100).toFixed(1)}% expected >= 75%`,
+      ).toBeGreaterThanOrEqual(0.75);
+      expect(
+        shareRate,
+        `${z} NC share ${(shareRate * 100).toFixed(1)}% expected >= 15%`,
+      ).toBeGreaterThanOrEqual(0.15);
+      expect(
+        shareRate,
+        `${z} NC share ${(shareRate * 100).toFixed(1)}% expected <= 35%`,
+      ).toBeLessThanOrEqual(0.35);
+    }
+  });
 });

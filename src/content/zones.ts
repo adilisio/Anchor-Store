@@ -15,7 +15,12 @@ export const ZONES: Record<string, ZoneDef> = {
       'coin_fishing_toddler',
       'soggy_penny_elemental',
     ],
-    nonCombatIds: ['coin_fountain_standoff', 'janitor_mop_closet'],
+    nonCombatIds: [
+      'coin_fountain_standoff',
+      'janitor_mop_closet',
+      'pigeon_bench_summit',
+      'payphone_bank_buzz',
+    ],
     questId: 'clear_the_drain',
   },
   food_court: {
@@ -33,7 +38,12 @@ export const ZONES: Record<string, ZoneDef> = {
       'rogue_pretzel_roller',
     ],
     bossMonsterId: 'sample_cartel_don',
-    nonCombatIds: ['free_sample_ambush', 'sbarro_heat_lamp'],
+    nonCombatIds: [
+      'free_sample_ambush',
+      'sbarro_heat_lamp',
+      'orange_julius_blender',
+      'food_court_tray_carousel',
+    ],
     questId: 'break_sample_cartel',
   },
   dept_store: {
@@ -50,7 +60,12 @@ export const ZONES: Record<string, ZoneDef> = {
       'mannequin_mimic',
       'aggressive_fragrance_clerk',
     ],
-    nonCombatIds: ['drakkar_noir_fogbank', 'clearance_rack_labyrinth'],
+    nonCombatIds: [
+      'drakkar_noir_fogbank',
+      'clearance_rack_labyrinth',
+      'lost_and_found_bin',
+      'escalator_landing_rope',
+    ],
     questId: 'spritzer_gauntlet',
   },
   video_rental: {
@@ -68,7 +83,12 @@ export const ZONES: Record<string, ZoneDef> = {
       'radioshack_battery_hoarder',
     ],
     bossMonsterId: 'late_fee_lich',
-    nonCombatIds: ['new_release_wall', 'radioshack_demo_table'],
+    nonCombatIds: [
+      'new_release_wall',
+      'radioshack_demo_table',
+      'be_kind_rewind_drop',
+      'demo_vcr_endcap',
+    ],
     questId: 'rewind_cursed_tape',
   },
   the_arcade: {
@@ -90,6 +110,8 @@ export const ZONES: Record<string, ZoneDef> = {
       'propped_service_door',
       'claw_machine_rigged',
       'skee_ball_showdown',
+      'mk2_high_score_cabinet',
+      'prize_counter_glass',
     ],
     questId: 'beat_the_high_score',
   },
@@ -108,7 +130,12 @@ export const ZONES: Record<string, ZoneDef> = {
       'frostbitten_stock_clerk',
     ],
     bossMonsterId: 'thermostat_warden',
-    nonCombatIds: ['walk_in_stockroom', 'holiday_storage_aisle'],
+    nonCombatIds: [
+      'walk_in_stockroom',
+      'holiday_storage_aisle',
+      'frosty_surge_stash',
+      'mannequin_boiler_alcove',
+    ],
     questId: 'thaw_the_thermostat',
   },
 };

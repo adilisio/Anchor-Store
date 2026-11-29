@@ -208,6 +208,53 @@ export function getNonCombatRate(
   return clamp(base + derived.nonCombatPct - derived.combatPct, 0, 100);
 }
 
+/**
+ * KoL-style pity threshold per zone: clamp(ceil(targetProgress / 3), 2, 6).
+ * Fountain 2, Food Court 4, Dept Store 4, Video Rental 5, Arcade 6, Basement 6.
+ */
+export function getNonCombatPityThreshold(
+  zoneId: string,
+  content: ContentRegistry,
+): number {
+  const zone = content.zones[zoneId];
+  const quest = zone?.questId ? content.quests[zone.questId] : undefined;
+  const targetProgress = quest?.targetProgress ?? 12;
+  return clamp(Math.ceil(targetProgress / 3), 2, 6);
+}
+
+function pickNonCombatWithoutRepeat(
+  state: GameState,
+  zoneId: string,
+  candidates: string[],
+  rng: SeededRng,
+): string {
+  const lastId = state.lastNonCombatByZone[zoneId];
+  const pool =
+    candidates.length > 1 && lastId
+      ? candidates.filter((id) => id !== lastId)
+      : candidates;
+  return rng.pick(pool.length > 0 ? pool : candidates);
+}
+
+function triggerZoneNonCombat(
+  state: GameState,
+  zoneId: string,
+  ncId: string,
+  content: ContentRegistry,
+): ActionResult<AdventureStartData> {
+  state.pityCounters[zoneId] = 0;
+  state.lastNonCombatByZone[zoneId] = ncId;
+  state.activeNonCombat = { zoneId, nonCombatId: ncId };
+  const nc = content.nonCombats[ncId];
+  const msg = `Non-Combat Encounter: ${nc.title}`;
+  appendLog(state, msg, 'info');
+  return {
+    ok: true,
+    messages: [msg],
+    data: { kind: 'noncombat', nonCombatId: ncId },
+  };
+}
+
 export interface AdventureStartData {
   kind: 'combat' | 'noncombat';
   combat?: CombatStepResult;
@@ -231,38 +278,7 @@ export function startAdventure(
   state.minutes -= 1;
   state.totalMinutesSpent += 1;
 
-  // Filter eligible non-combats (respecting oncePerRun, minLevel, and one-time organUpgrade)
-  const eligibleNonCombats = zone.nonCombatIds.filter((ncId) => {
-    const nc = content.nonCombats[ncId];
-    if (!nc) return false;
-    if (nc.oncePerRun && state.completedNonCombatIds.includes(ncId)) return false;
-    if (nc.minLevel && state.level < nc.minLevel) return false;
-    if (
-      state.organUpgradeChosen !== null &&
-      nc.choices.some((c) => Boolean(c.success.organUpgrade))
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  // Priority one-time non-combat (e.g. Level 5 Propped-Open Service Corridor in the Arcade)
-  const priorityNcId = eligibleNonCombats.find(
-    (ncId) => content.nonCombats[ncId]?.priorityAtMinLevel,
-  );
-  if (priorityNcId) {
-    state.activeNonCombat = { zoneId, nonCombatId: priorityNcId };
-    const nc = content.nonCombats[priorityNcId];
-    const msg = `Non-Combat Encounter: ${nc.title}`;
-    appendLog(state, msg, 'info');
-    return {
-      ok: true,
-      messages: [msg],
-      data: { kind: 'noncombat', nonCombatId: priorityNcId },
-    };
-  }
-
-  // Check if the zone's active quest is ready to spawn its boss
+  // 1. BOSS SPAWN FIRST (pity and priority NCs never pre-empt a ready boss spawn)
   let missingQuestKeyId: string | undefined;
   let bossBlockedHint: string | undefined;
   if (zone.questId) {
@@ -291,9 +307,32 @@ export function startAdventure(
     }
   }
 
+  // Filter eligible non-combats (respecting oncePerRun, minLevel, and one-time organUpgrade)
+  const eligibleNonCombats = zone.nonCombatIds.filter((ncId) => {
+    const nc = content.nonCombats[ncId];
+    if (!nc) return false;
+    if (nc.oncePerRun && state.completedNonCombatIds.includes(ncId)) return false;
+    if (nc.minLevel && state.level < nc.minLevel) return false;
+    if (
+      state.organUpgradeChosen !== null &&
+      nc.choices.some((c) => Boolean(c.success.organUpgrade))
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  // 2. PRIORITY NON-COMBAT SECOND (e.g. Level 5 Propped-Open Service Corridor in the Arcade)
+  const priorityNcId = eligibleNonCombats.find(
+    (ncId) => content.nonCombats[ncId]?.priorityAtMinLevel,
+  );
+  if (priorityNcId) {
+    return triggerZoneNonCombat(state, zoneId, priorityNcId, content);
+  }
+
   const rng = new SeededRng(state.rngState);
 
-  // If quest progress is full and the player still needs a boss key item, reliably surface a non-combat that awards it (zero softlock!)
+  // 3. KEY FALLBACK THIRD (zero-softlock guarantee when quest progress is full and boss key is still missing)
   if (missingQuestKeyId) {
     const keyGrantingNcs = eligibleNonCombats.filter((ncId) => {
       const nc = content.nonCombats[ncId];
@@ -304,17 +343,9 @@ export function startAdventure(
       );
     });
     if (keyGrantingNcs.length > 0) {
-      const ncId = rng.pick(keyGrantingNcs);
+      const ncId = pickNonCombatWithoutRepeat(state, zoneId, keyGrantingNcs, rng);
       state.rngState = rng.getState();
-      state.activeNonCombat = { zoneId, nonCombatId: ncId };
-      const nc = content.nonCombats[ncId];
-      const msg = `Non-Combat Encounter: ${nc.title}`;
-      appendLog(state, msg, 'info');
-      return {
-        ok: true,
-        messages: [msg],
-        data: { kind: 'noncombat', nonCombatId: ncId },
-      };
+      return triggerZoneNonCombat(state, zoneId, ncId, content);
     }
   }
 
@@ -322,23 +353,22 @@ export function startAdventure(
     appendLog(state, `Boss prep needed: ${bossBlockedHint}`, 'quest');
   }
 
+  // 4. PITY COUNTER FOURTH, THEN 5. NORMAL NON-COMBAT ROLL
+  const combatsSinceNc = state.pityCounters[zoneId] ?? 0;
+  const pityThreshold = getNonCombatPityThreshold(zoneId, content);
+  const pityTriggered =
+    eligibleNonCombats.length > 0 && combatsSinceNc >= pityThreshold;
   const ncRate = getNonCombatRate(state, zoneId, content);
-  const triggerNonCombat = eligibleNonCombats.length > 0 && rng.chance(ncRate);
+  const triggerNonCombat =
+    eligibleNonCombats.length > 0 && (pityTriggered || rng.chance(ncRate));
 
   if (triggerNonCombat) {
-    const ncId = rng.pick(eligibleNonCombats);
+    const ncId = pickNonCombatWithoutRepeat(state, zoneId, eligibleNonCombats, rng);
     state.rngState = rng.getState();
-    state.activeNonCombat = { zoneId, nonCombatId: ncId };
-    const nc = content.nonCombats[ncId];
-    const msg = `Non-Combat Encounter: ${nc.title}`;
-    appendLog(state, msg, 'info');
-    return {
-      ok: true,
-      messages: [msg],
-      data: { kind: 'noncombat', nonCombatId: ncId },
-    };
+    return triggerZoneNonCombat(state, zoneId, ncId, content);
   }
 
+  // 6. NORMAL COMBAT
   if (zone.monsterIds.length === 0) {
     state.rngState = rng.getState();
     return { ok: false, error: `Zone ${zone.name} has no monsters.`, messages: [] };
@@ -346,6 +376,7 @@ export function startAdventure(
 
   const monsterId = rng.pick(zone.monsterIds);
   state.rngState = rng.getState();
+  state.pityCounters[zoneId] = (state.pityCounters[zoneId] ?? 0) + 1;
 
   const combatRes = startCombat(state, zoneId, monsterId, content);
   return {

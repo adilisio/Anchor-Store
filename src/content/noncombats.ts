@@ -764,4 +764,678 @@ export const NON_COMBATS: Record<string, NonCombatDef> = {
       },
     ],
   },
+
+  // =========================================================================
+  // ADDITIONAL NON-COMBATS (2 NEW PER ZONE -> 4+ PER ZONE TOTAL)
+  // =========================================================================
+
+  // ZONE 1: THE WISHING FOUNTAIN (+2)
+  pigeon_bench_summit: {
+    id: 'pigeon_bench_summit',
+    title: 'The Plastic-Palm Bench',
+    zoneId: 'wishing_fountain',
+    description:
+      'A fake tropical palm shades a teal fiberglass bench dusted with pretzel salt. Wedged beside the armrest is a translucent blue cap from an industrial tub of frosted-tip hair gel—still tacky, as if dropped right before the clocks stopped.',
+    choices: [
+      {
+        id: 'feed_pigeon_bench',
+        label: 'Scatter pretzel crumbs for the flock watching the drain',
+        success: {
+          description:
+            'A plump pigeon waddles down from the palm frond, coos in solemn partnership, and helps tug a wad of soggy arcade tickets out of the fountain grate.',
+          unlockCompanionId: 'feral_mall_pigeon',
+          healHp: 10,
+          healMp: 6,
+          questProgress: { questId: 'clear_the_drain', amount: 1 },
+        },
+      },
+      {
+        id: 'inspect_hair_gel',
+        label: 'Examine the frosted-tip hair gel cap (Edge check: 5)',
+        statCheck: { stat: 'edge', difficulty: 5 },
+        success: {
+          description:
+            'Extra-hold 1997 styling putty, strong enough to weather a hurricane—and smeared with fountain chlorine. Whoever made the wish was standing right here.',
+          quarters: 10,
+          items: [{ itemId: 'lukewarm_nugget_cup', quantity: 1 }],
+          substats: { edge: 4 },
+        },
+        failure: {
+          description:
+            'You mostly just get watermelon-scented gel on your thumb, plus a stray nickel wedged in the slats.',
+          quarters: 5,
+          substats: { edge: 3 },
+        },
+      },
+      {
+        id: 'check_bench_slats',
+        label: 'Sweep beneath the bench slats for lost supplies',
+        success: {
+          description:
+            'Beneath a crumpled Orange Julius napkin you recover eight sticky quarters and an unopened Mall Nurse Band-Aid.',
+          quarters: 8,
+          items: [{ itemId: 'mall_nurse_bandage', quantity: 1 }],
+        },
+      },
+    ],
+  },
+  payphone_bank_buzz: {
+    id: 'payphone_bank_buzz',
+    title: 'The Row of Half-Dead Payphones',
+    zoneId: 'wishing_fountain',
+    description:
+      'Four chrome Bell Atlantic payphones line the tiled alcove behind the Wishing Fountain. Handset #3 dangles on its armored cord, whispering tinny smooth-jazz hold music from a line that should not have power.',
+    choices: [
+      {
+        id: 'check_coin_returns',
+        label: 'Check all four coin-return flaps (Hustle check: 5)',
+        statCheck: { stat: 'hustle', difficulty: 5 },
+        success: {
+          description:
+            'Your fingers move like a seasoned mallrat. Fourteen forgotten quarters rattle out alongside a lukewarm can of Surge balanced atop Booth #2.',
+          quarters: 14,
+          items: [{ itemId: 'flat_can_of_surge', quantity: 1 }],
+        },
+        failure: {
+          description:
+            'Three flaps hold only gum wrappers, though Booth #4 yields six quarters and decent finger dexterity.',
+          quarters: 6,
+          substats: { hustle: 3 },
+        },
+      },
+      {
+        id: 'listen_to_handset',
+        label: 'Hold the warm receiver up to your ear',
+        success: {
+          description:
+            'Between saxophones, a distant PA chime repeats: "Attention shoppers, the mall will close in fifteen minutes." Somehow it sharpens your focus.',
+          substats: { edge: 3 },
+          buff: {
+            id: 'payphone_static',
+            name: 'Dial-Tone Clarity',
+            description: '+1 All Stats, +10 Initiative',
+            durationMinutes: 6,
+            modifiers: { guts: 1, edge: 1, hustle: 1, initiative: 10 },
+          },
+          questProgress: { questId: 'clear_the_drain', amount: 1 },
+        },
+      },
+      {
+        id: 'hang_up_phone',
+        label: 'Slam the dangling handset back onto the cradle',
+        success: {
+          description:
+            'The eerie hold music clicks off with a satisfying clunk. Taking a quiet breath restores your composure.',
+          healHp: 12,
+          healMp: 6,
+          substats: { guts: 3 },
+        },
+      },
+    ],
+  },
+
+  // ZONE 2: THE FOOD COURT (+2)
+  orange_julius_blender: {
+    id: 'orange_julius_blender',
+    title: 'The Unattended Orange Julius Counter',
+    zoneId: 'food_court',
+    description:
+      'Behind an unguarded sneeze shield, a commercial blender whirls on MEDIUM all by itself, whipping frothy orange nostalgia into an endless vortex.',
+    choices: [
+      {
+        id: 'pour_mystery_cup',
+        label: 'Siphon ingredients from the counter rail',
+        success: {
+          description:
+            'You liberate a squeeze pouch of emerald Lime Syrup and a forgotten Warm Dumpster Malt tucked behind the napkin tower, costing the Cartel a shift of supplies.',
+          items: [
+            { itemId: 'lime_syrup', quantity: 1 },
+            { itemId: 'warm_dumpster_malt', quantity: 1 },
+          ],
+          questProgress: { questId: 'break_sample_cartel', amount: 1 },
+        },
+      },
+      {
+        id: 'grab_warmer_snack',
+        label: 'Raid the glowing pretzel warmer beneath the register',
+        success: {
+          description:
+            'You snag a slightly chewy Cold Soft Pretzel and a glistening Grease Packet while taking a quick bite to patch up.',
+          items: [
+            { itemId: 'cold_soft_pretzel', quantity: 1 },
+            { itemId: 'grease_packet', quantity: 1 },
+          ],
+          healHp: 12,
+        },
+      },
+      {
+        id: 'unplug_blender',
+        label: 'Yank the industrial blender plug (Guts check: 8)',
+        statCheck: { stat: 'guts', difficulty: 8 },
+        success: {
+          description:
+            'The shrieking motor dies in a spray of citrus foam. Two Cartel lookouts scatter, leaving twelve quarters on the counter.',
+          quarters: 12,
+          buff: {
+            id: 'citrus_calm',
+            name: 'Citrus Calm',
+            description: '+2 Guts, +2 Grease Resistance',
+            durationMinutes: 7,
+            modifiers: { guts: 2, resistances: { grease: 2 } },
+          },
+          questProgress: { questId: 'break_sample_cartel', amount: 1 },
+        },
+        failure: {
+          description:
+            'The cord sparks mildly and resists at first, though you still disrupt the Cartel smoothie line.',
+          substats: { guts: 4 },
+          questProgress: { questId: 'break_sample_cartel', amount: 1 },
+        },
+      },
+    ],
+  },
+  food_court_tray_carousel: {
+    id: 'food_court_tray_carousel',
+    title: 'The Swinging "THANK YOU" Trash Flaps',
+    zoneId: 'food_court',
+    description:
+      'A leaning tower of brown fiberglass trays teeters beside a metal trash cabinet. Wedged between two unclaimed ketchup packets glints a cracked white shell from someone’s necklace.',
+    choices: [
+      {
+        id: 'let_pigeon_forage',
+        label: 'Let the local pigeons raid the abandoned tray stack',
+        success: {
+          description:
+            'Feathers fly in disciplined formation; moments later you are handed a Mystery Meat Sample, Crushed Pixy Dust, and ten stray quarters.',
+          quarters: 10,
+          items: [
+            { itemId: 'mystery_meat_sample', quantity: 1 },
+            { itemId: 'crushed_pixy_dust', quantity: 1 },
+          ],
+        },
+      },
+      {
+        id: 'inspect_shell_clue',
+        label: 'Examine the cracked puka shell by the ketchup (Edge check: 8)',
+        statCheck: { stat: 'edge', difficulty: 8 },
+        success: {
+          description:
+            'Cheap faux-Pacific shell strung on elastic fishing line—snapped off in a hurry right before the shutters dropped. You file the detail away and scatter a Cartel tray.',
+          substats: { edge: 3 },
+          questProgress: { questId: 'break_sample_cartel', amount: 1 },
+        },
+        failure: {
+          description:
+            'You mostly get dried sweet-and-sour sauce on your cuffs, plus eight quarters near the base.',
+          quarters: 8,
+          substats: { edge: 2 },
+        },
+      },
+      {
+        id: 'topple_tray_tower',
+        label: 'Kick the Cartel’s clean-tray stack across the tile',
+        success: {
+          description:
+            'Forty brown trays clatter across the Food Court like dominoes. While the sample crews scramble, you pocket a bandage from the condiment bin.',
+          items: [{ itemId: 'mall_nurse_bandage', quantity: 1 }],
+          substats: { hustle: 3 },
+          questProgress: { questId: 'break_sample_cartel', amount: 1 },
+        },
+      },
+    ],
+  },
+
+  // ZONE 3: DEPARTMENT STORE GROUND FLOOR (+2)
+  lost_and_found_bin: {
+    id: 'lost_and_found_bin',
+    title: 'The Overstuffed Lost-and-Found Bin',
+    zoneId: 'dept_store',
+    description:
+      'Behind the marble customer-service desk sits a cardboard bin stuffed with orphaned mittens, dead pagers, and a loud teal windbreaker. Inside the lining is a faded 1997 receipt with the name smudged out—only "Age: 22" remains legible.',
+    choices: [
+      {
+        id: 'search_jacket_pockets',
+        label: 'Check the 22-year-old’s windbreaker pockets (Hustle check: 9)',
+        statCheck: { stat: 'hustle', difficulty: 9 },
+        success: {
+          description:
+            'You fish out sixteen quarters, a shot of Burnt Kiosk Espresso, and a crumpled receipt from the upper-floor arcade—then slip past the fragrance barricade.',
+          quarters: 16,
+          items: [{ itemId: 'kiosk_espresso_shot', quantity: 1 }],
+          questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
+        },
+        failure: {
+          description:
+            'Only eight quarters and a stick of petrified Fruit Stripe gum, though you note the jacket’s uncanny resemblance to the mall’s color scheme.',
+          quarters: 8,
+          substats: { hustle: 3 },
+        },
+      },
+      {
+        id: 'raid_clerk_drawer',
+        label: 'Borrow emergency supplies from the clerk counter drawer',
+        success: {
+          description:
+            'You pocket a Mall Nurse Band-Aid and a spare pressurized Cologne Bomb before the cosmetics patrol loops back.',
+          items: [
+            { itemId: 'mall_nurse_bandage', quantity: 1 },
+            { itemId: 'cologne_bomb', quantity: 1 },
+          ],
+        },
+      },
+      {
+        id: 'blend_in_mannequins',
+        label: 'Freeze beside a sweater display until the patrol passes',
+        success: {
+          description:
+            'You adopt a lifeless catalog grin. Two Fragrance Clerks walk right past without spritzing you, letting you catch your breath and advance.',
+          healHp: 16,
+          healMp: 10,
+          buff: {
+            id: 'catalog_stillness',
+            name: 'Catalog Stillness',
+            description: '+2 Perfume Resistance, +10% Dodge',
+            durationMinutes: 8,
+            modifiers: { dodgeChance: 10, resistances: { perfume: 2 } },
+          },
+          questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
+        },
+      },
+    ],
+  },
+  escalator_landing_rope: {
+    id: 'escalator_landing_rope',
+    title: 'The Velvet Rope at the Up-Escalator',
+    zoneId: 'dept_store',
+    description:
+      'A burgundy stanchion seals the motionless up-escalator. Through the brass mezzanine railings far overhead, a cold blue rectangle flickers—someone is watching from the upper level.',
+    choices: [
+      {
+        id: 'vault_stanchion',
+        label: 'Vault the velvet rope and sprint past the perfume counter (Hustle check: 9)',
+        statCheck: { stat: 'hustle', difficulty: 9 },
+        success: {
+          description:
+            'Clean hurdle! You clear two cologne islands in one breath, gaining serious ground through the Spritzer Gauntlet.',
+          quarters: 12,
+          questProgress: { questId: 'spritzer_gauntlet', amount: 2 },
+        },
+        failure: {
+          description:
+            'Your sneaker clips the brass pole with a theatrical clang, yet you still push one aisle farther through the haze.',
+          substats: { hustle: 2 },
+          questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
+        },
+      },
+      {
+        id: 'stare_up_mezzanine',
+        label: 'Study the flickering blue glow upstairs (Edge check: 9)',
+        statCheck: { stat: 'edge', difficulty: 9 },
+        success: {
+          description:
+            'A wall of closed-circuit monitors hums behind the Management Office glass. Someone up there wants Friday night to last forever. You snatch an untouched Weaponized ICEE Cup as you move on.',
+          items: [{ itemId: 'icee_slush_bomb', quantity: 1 }],
+          substats: { edge: 2 },
+          questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
+        },
+        failure: {
+          description:
+            'The fluorescent glare blurs the glass before you can spot a face, though you salvage a packet of Lime Syrup from the rail.',
+          items: [{ itemId: 'lime_syrup', quantity: 1 }],
+          substats: { edge: 2 },
+        },
+      },
+      {
+        id: 'unclip_brass_pole',
+        label: 'Sweep the base of the stopped escalator steps',
+        success: {
+          description:
+            'Ten stray quarters and a spilled pouch of Crushed Pixy Dust sit wedged against the yellow comb-plate.',
+          quarters: 10,
+          items: [{ itemId: 'crushed_pixy_dust', quantity: 1 }],
+          questProgress: { questId: 'spritzer_gauntlet', amount: 1 },
+        },
+      },
+    ],
+  },
+
+  // ZONE 4: VIDEO RENTAL & ELECTRONICS (+2)
+  be_kind_rewind_drop: {
+    id: 'be_kind_rewind_drop',
+    title: 'The Jammed Night-Drop Slot',
+    zoneId: 'video_rental',
+    description:
+      'The stainless VHS return chute rattles violently as a half-eaten cassette wedges the metal flap open. A yellow sticky note taped above reads: "SECURITY FEED TAPE #17 — DO NOT REWIND — MANAGEMENT."',
+    choices: [
+      {
+        id: 'fish_override_tape',
+        label: 'Pry the jammed override cassette free (Guts check: 12 — Override Tape + 1 Progress)',
+        statCheck: { stat: 'guts', difficulty: 12 },
+        success: {
+          description:
+            'With a sharp metallic snap you free the trapped cassette (+1 progress), recovering a Rewind Override Tape and a fresh Degaussed Tape Spool.',
+          items: [
+            { itemId: 'rewind_override_key', quantity: 1 },
+            { itemId: 'magnetic_tape_spool', quantity: 1 },
+          ],
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+        failure: {
+          description:
+            'The spring-loaded flap pinches your knuckles, yet the Rewind Override Tape pops cleanly into your palm (+1 progress).',
+          items: [{ itemId: 'rewind_override_key', quantity: 1 }],
+          substats: { guts: 3 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+      },
+      {
+        id: 'peek_security_tape',
+        label: 'Inspect the security-feed reel under the fluorescent lamp (Edge check: 12 — +3 Progress)',
+        statCheck: { stat: 'edge', difficulty: 12 },
+        success: {
+          description:
+            'Paused on frame 19:97 is a grainy upstairs monitor watching the Wishing Fountain—right before the timecode freezes. Clearing the loop calms the aisle (+3 progress).',
+          quarters: 20,
+          substats: { guts: 1, edge: 1, hustle: 1 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 3 },
+        },
+        failure: {
+          description:
+            'Tracking snow washes out the frame, though you still untangle a stretch of cursed ribbon (+1 progress).',
+          substats: { edge: 2 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 1 },
+        },
+      },
+      {
+        id: 'clear_return_chute',
+        label: 'Collect unclaimed change and snacks from the return counter',
+        success: {
+          description:
+            'You gather eighteen quarters in waived late fees, a Mall Nurse Band-Aid, and a warm Jolt Cola Tallboy.',
+          quarters: 18,
+          items: [
+            { itemId: 'mall_nurse_bandage', quantity: 1 },
+            { itemId: 'jolt_cola_tallboy', quantity: 1 },
+          ],
+        },
+      },
+    ],
+  },
+  demo_vcr_endcap: {
+    id: 'demo_vcr_endcap',
+    title: 'The 12-TV Demo Wall',
+    zoneId: 'video_rental',
+    description:
+      'Twelve stacked 27-inch Magnavox televisions play the same 1997 summer-blockbuster trailer in staggered echo. Every seventh flicker reveals an empty swivel chair in the Locked Management Office upstairs.',
+    choices: [
+      {
+        id: 'degauss_the_wall',
+        label: 'Hit the master degauss switch on all twelve CRTs (+3 Progress)',
+        success: {
+          description:
+            'BWOOONG! A rainbow ripple sweeps the entire aisle, pacifying stray tape ghosts (+3 progress) and shaking loose a 9-Volt Static Cell.',
+          items: [{ itemId: 'static_battery_cell', quantity: 1 }],
+          substats: { guts: 1, edge: 1, hustle: 1 },
+          questProgress: { questId: 'rewind_cursed_tape', amount: 3 },
+        },
+      },
+      {
+        id: 'salvage_demo_cables',
+        label: 'Raid the service cart behind the television stack',
+        success: {
+          description:
+            'You scoop up two 9-Volt Static Cells and an untouched Thermos of Sbarro Grease left by the night technician.',
+          items: [
+            { itemId: 'static_battery_cell', quantity: 2 },
+            { itemId: 'grease_grenade', quantity: 1 },
+          ],
+        },
+      },
+      {
+        id: 'rest_in_warm_hum',
+        label: 'Lean against the humming CRT vents for a moment (+2 Static Res buff)',
+        success: {
+          description:
+            'The warm ozone draft relaxes your shoulders and tunes your clothes to the exact 60 Hz hum of the electronics wing.',
+          healHp: 22,
+          healMp: 16,
+          buff: {
+            id: 'crt_warmth',
+            name: 'CRT Warmth',
+            description: '+2 Static Resistance, +2 Armor',
+            durationMinutes: 8,
+            modifiers: { armor: 2, resistances: { static: 2 } },
+          },
+        },
+      },
+    ],
+  },
+
+  // ZONE 5: THE ARCADE & NEON CARPET (+2 Regular -> 5 Total with Service Corridor)
+  mk2_high_score_cabinet: {
+    id: 'mk2_high_score_cabinet',
+    title: 'The Scratched Mortal Kombat II Cabinet',
+    zoneId: 'the_arcade',
+    description:
+      'Beneath a buzzing UV bulb, a Mortal Kombat II cabinet glows on its high-score screen: "1ST — [SCRATCHED OUT] — 9,999,999." Someone furiously keyed all three initials off the curved glass.',
+    choices: [
+      {
+        id: 'check_coin_door',
+        label: 'Pop the loose coin-return latch (Hustle check: 15 — VIP Token + 1 Progress)',
+        statCheck: { stat: 'hustle', difficulty: 15 },
+        success: {
+          description:
+            'The jammed reject button coughs up twenty-six quarters and a gleaming Golden VIP Token (+1 progress).',
+          quarters: 26,
+          items: [{ itemId: 'vip_arcade_token', quantity: 1 }],
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+        failure: {
+          description:
+            'The coin tray sticks halfway, yet still drops a Golden VIP Token and ten quarters into your palm (+1 progress).',
+          quarters: 10,
+          items: [{ itemId: 'vip_arcade_token', quantity: 1 }],
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+      },
+      {
+        id: 'study_scratched_initials',
+        label: 'Trace the gouged 9,999,999 score on the CRT glass (Edge check: 15 — +3 Progress)',
+        statCheck: { stat: 'edge', difficulty: 15 },
+        success: {
+          description:
+            'Whoever scored 9,999,999 wanted to erase their tracks before retreating upstairs. You crack the attract-mode cheat code (+3 progress) and pocket an Overcharged 9-Volt Capacitor.',
+          items: [{ itemId: 'static_capacitor', quantity: 1 }],
+          substats: { guts: 1, edge: 1, hustle: 1 },
+          questProgress: { questId: 'beat_the_high_score', amount: 3 },
+        },
+        failure: {
+          description:
+            'Only jagged glass scratches remain, though you still beat a stray attract-mode challenge (+2 progress).',
+          substats: { edge: 2 },
+          questProgress: { questId: 'beat_the_high_score', amount: 2 },
+        },
+      },
+      {
+        id: 'grab_forgotten_slush',
+        label: 'Claim the untouched Neon Slush balanced on the bezel',
+        success: {
+          description:
+            'Still ice-cold and aggressively magenta. You pocket a Neon Arcade Slush Cooler and a Superheated Arcade Token.',
+          items: [
+            { itemId: 'arcade_slush_cooler', quantity: 1 },
+            { itemId: 'melted_arcade_token', quantity: 1 },
+          ],
+          healHp: 18,
+        },
+      },
+    ],
+  },
+  prize_counter_glass: {
+    id: 'prize_counter_glass',
+    title: 'The Locked Prize-Counter Showcase',
+    zoneId: 'the_arcade',
+    description:
+      'Behind smeared plexiglass sit a 10,000-ticket lava lamp, four neon slap bracelets, and a hand-lettered cardboard sign reading: "TICKET MUNCHER JAMMED — ASK ATTENDANT (NO ATTENDANT ON DUTY SINCE 1997)."',
+    choices: [
+      {
+        id: 'clear_ticket_shredder',
+        label: 'Unjam the howling ticket-counting machine (+3 Progress)',
+        success: {
+          description:
+            'Four hundred yards of jammed paper tickets spool neatly into the hopper (+3 progress), kicking out sixteen quarters and Glowing Neon Carpet Lint.',
+          quarters: 16,
+          items: [{ itemId: 'neon_carpet_lint', quantity: 1 }],
+          questProgress: { questId: 'beat_the_high_score', amount: 3 },
+        },
+      },
+      {
+        id: 'raid_first_aid_under_counter',
+        label: 'Check the staff shelf beneath the prize register',
+        success: {
+          description:
+            'Tucked behind a stack of birthday-party crowns sits a Security First-Aid Kit and a Jolt Cola Tallboy.',
+          items: [
+            { itemId: 'security_trauma_kit', quantity: 1 },
+            { itemId: 'jolt_cola_tallboy', quantity: 1 },
+          ],
+        },
+      },
+      {
+        id: 'try_on_prize_shades',
+        label: 'Slip on a pair of neon shutter shades (+2 Cringe Res buff)',
+        success: {
+          description:
+            'You look catastrophically 1997. Second-hand embarrassment bounces straight off your cheekbones.',
+          healHp: 20,
+          healMp: 15,
+          buff: {
+            id: 'blacklight_cool',
+            name: 'Blacklight Cool',
+            description: '+2 Cringe Resistance, +10% Dodge',
+            durationMinutes: 8,
+            modifiers: { dodgeChance: 10, resistances: { cringe: 2 } },
+          },
+          questProgress: { questId: 'beat_the_high_score', amount: 1 },
+        },
+      },
+    ],
+  },
+
+  // ZONE 6: ANCHOR STORE CLEARANCE BASEMENT (+2)
+  frosty_surge_stash: {
+    id: 'frosty_surge_stash',
+    title: 'The Frosted Maintenance Crate',
+    zoneId: 'clearance_basement',
+    description:
+      'Beside a groaning Freon return pipe sits an overturned milk crate holding a crushed, frost-rimed Surge can and a steel clipboard stamped: "KEEP MASTER DIAL AT 54°F — BY ORDER OF MANAGEMENT."',
+    choices: [
+      {
+        id: 'pry_maintenance_clip',
+        label: 'Snatch the lockbox key wired under the clipboard (Hustle check: 17 — Lockbox Key + 1 Progress)',
+        statCheck: { stat: 'hustle', difficulty: 17 },
+        success: {
+          description:
+            'You unclip the warm Heated Lockbox Key (+1 progress) and sweep thirty frosty quarters off the crate.',
+          quarters: 30,
+          items: [{ itemId: 'thermostat_prybar', quantity: 1 }],
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+        failure: {
+          description:
+            'Frost sticks the wire briefly, yet you snap the Heated Lockbox Key free along with fourteen quarters (+1 progress).',
+          quarters: 14,
+          items: [{ itemId: 'thermostat_prybar', quantity: 1 }],
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+      {
+        id: 'kick_chiller_baffle',
+        label: 'Wedge a clearance rack into the roaring chiller baffle (Guts check: 17 — +3 Progress)',
+        statCheck: { stat: 'guts', difficulty: 17 },
+        success: {
+          description:
+            'Steel screeches against ducting as the sub-zero gale drops to a whimper (+3 progress). You grab Basement Freon Frost and a Thermos of Sbarro Grease.',
+          items: [
+            { itemId: 'freon_frost_shard', quantity: 1 },
+            { itemId: 'grease_grenade', quantity: 1 },
+          ],
+          questProgress: { questId: 'thaw_the_thermostat', amount: 3 },
+        },
+        failure: {
+          description:
+            'The rack bends halfway in, partially choking the draft (+2 progress) while toughening your grip.',
+          substats: { guts: 3 },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 2 },
+        },
+      },
+      {
+        id: 'grab_frosty_provisions',
+        label: 'Salvage breakroom rations from inside the milk crate',
+        success: {
+          description:
+            'Frozen solid but technically edible: one Breakroom Microwave Burrito and a Security First-Aid Kit.',
+          items: [
+            { itemId: 'microwave_burrito', quantity: 1 },
+            { itemId: 'security_trauma_kit', quantity: 1 },
+          ],
+        },
+      },
+    ],
+  },
+  mannequin_boiler_alcove: {
+    id: 'mannequin_boiler_alcove',
+    title: 'The Disassembled Mannequin Alcove',
+    zoneId: 'clearance_basement',
+    description:
+      'A ring of off-season display mannequins leans around an old cast-iron radiator pipe that still emits a defiant hiss of actual 70-degree heat.',
+    choices: [
+      {
+        id: 'bleed_radiator_valve',
+        label: 'Crank open the rusted radiator bleed valve (+3 Progress)',
+        success: {
+          description:
+            'A glorious plume of warm steam rolls down the clearance aisle, melting frost seals off the hallway (+3 progress) and revealing twenty-four quarters.',
+          quarters: 24,
+          items: [{ itemId: 'clearance_tag_roll', quantity: 1 }],
+          questProgress: { questId: 'thaw_the_thermostat', amount: 3 },
+        },
+      },
+      {
+        id: 'huddle_by_radiator',
+        label: 'Thaw your gloves beside the hissing steam pipe (+4 A/C Res buff)',
+        success: {
+          description:
+            'Sensation returns to your fingertips immediately. You feel ready to stare down any basement blizzard.',
+          healHp: 28,
+          healMp: 20,
+          buff: {
+            id: 'radiator_thaw',
+            name: 'Radiator Thaw',
+            description: '+4 A/C Resistance, +2 All Stats',
+            durationMinutes: 10,
+            modifiers: {
+              guts: 2,
+              edge: 2,
+              hustle: 2,
+              resistances: { ac: 4 },
+            },
+          },
+          questProgress: { questId: 'thaw_the_thermostat', amount: 1 },
+        },
+      },
+      {
+        id: 'salvage_clearance_racks',
+        label: 'Strip clearance ribbons and frost shards from the alcove',
+        success: {
+          description:
+            'You spool up two 90%-Off Clearance Ribbons and chip off a fresh chunk of Basement Freon Frost.',
+          items: [
+            { itemId: 'clearance_tag_roll', quantity: 2 },
+            { itemId: 'freon_frost_shard', quantity: 1 },
+          ],
+        },
+      },
+    ],
+  },
 };
