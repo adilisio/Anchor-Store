@@ -119,6 +119,26 @@
   - **Combat Skills & Items:** Combat skill buttons display MP cost + a one-line effect (`describeSkillOneLiner`) alongside an **`ⓘ`** button (`inspect-skill`) for full formula popovers; combat items in `[4] Item` display their one-line effect (`describeCombatItemOneLiner`) plus an **`ⓘ`** button (`inspect-item`).
   - **Consumables:** Inventory (and Kiosk Shop) consumables clearly display Minutes range, organ cost (`Cost: N Stomach/Liver/Jitters`), HP/MP heal, and a dedicated callout box showing the exact buff name, duration, and stat modifiers granted.
 - **Verification:** `npm test` (**16 test files, 79/79 tests passing**), `npm run build` (`tsc --noEmit && vite build`), villain name-leak test, and engine DOM-independence check all pass cleanly.
+- **Pass B Polish & Fixes (`3d3ab09`):** Fixed level-up whole-level stat snapshots (`levelStartStats`), added full HP/MP restore on level-up, introduced permanent class-flavored **Mall Perks** at Levels 3 & 5, formatted equal consumable Minute ranges as `+1 Min`, and deduplicated stat-list buff descriptions in detail popovers (**82/82 tests**).
+
+### Milestone 9 (Pass A): Level Cap 10, Save v4, L7/L9 Perks, L8 Skills, Zones 7–8 & Dev Jump (a)
+- **Part A1 — Level Cap 10, Save v4 Migration, L7/L9 Mall Perks & L8 Skills (`src/engine/state.ts`, `src/engine/leveling.ts`, `src/engine/combat.ts`, `src/content/skills.ts`, `src/ui/renderCenter.ts`, `src/ui/app.ts`, `tests/l8_skills.test.ts`):**
+  - Raised `CAMPAIGN_MAX_LEVEL = 10` and `SAVE_VERSION = 4` with per-field migration and Zone-6 checkpoint continuity (unlocks `novelty_wing` and activates Quest 7 when loading a completed Zone-6 v3 save without losing progress).
+  - Added 6 permanent Level 7 & Level 9 class-flavored **Mall Perks** (`Walkie-Talkie Shoulder Mic`, `Three-Wheeled Patrol Cart Keys`, `Tower Records Listening Booth Pass`, `Velvet Choker of Perpetual Indifference`, `Food-Court Tip Jar Intuition`, `Back-Door Delivery Manifesto`) and verified visible whole-level stat gains + full HP/MP restore across Levels **2–10** for all 3 classes.
+  - Implemented all 3 Level 8 GDD skills: **Mall Walker Pace** (Security buff: `+5%` Non-Combats, `+25` Init for 10m via `castBuffSkill` + Skills tab Cast button), **Blast Bad Muzak** (Goth buff: `+5%` Combats, `+20%` Spell Dmg for 10m), and **Flash a Fake Badge** (Hustler dual-use combat skill: up to 3/day 0-Minute free skips vs normal monsters refunding the 1 Minute, or staggers Bosses with 1-round Stun + Marked). Mapped extra combat skill shortcuts to keys `6` & `7`.
+- **Part A2 — Zones 7 & 8 Content, Marlene Quests & Clues #7–8, 8 Non-Combats, Gear, Shop, SVG Art & v4 Checkpoint Test (`src/content/`, `src/ui/art/`, `tests/migration_v4.test.ts`):**
+  - Added **Zone 7: The Back-Corner Novelty Wing** (Lvl 7, Cringe — `Sentient JNCO Jeans`, `Bumper-Sticker Zealot`, `Incense Elemental`, Boss: `The Waxen Lava-Lamp Hierophant`), Quest 7 **Banish the Lava Lamp Cult** with **Mitch Callahan**, Marlene offer/turn-in scenes, **Clue #7** (`UV-Stamped Novelty Receipt`), and 4 non-combats.
+  - Added **Zone 8: Service Corridors & Loading Dock** (Lvl 8, Grease / Perfume — `Dumpster Raccoon`, `Rogue Forklift`, `Off-Brand Cologne Smuggler`, Boss: `The Loading-Dock Pallet King`), Quest 8 **Crack the Contraband Ring** with **Gloria Vance**, Marlene offer/turn-in scenes, **Clue #8** (`Midnight Surge Freight Manifest`), and 4 non-combats.
+  - Added 11 visible-slot gear upgrades, 2 accessories, 3 late-game consumables, 2 combat items, and the **Novelty Back-Counter & Dock Surplus** shop (`novelty_surplus`).
+  - Hand-drew distinct `#wobbly-ink` SVG doodles for all 8 new monsters (with enlarged 156×172 canvases for both bosses), Zone 8 & Escalator Tower icons, and paper-doll hero layers for all 11 new visible gear items.
+  - Added `tests/migration_v4.test.ts` verifying v3 Zone-6 checkpoint saves continue smoothly into Zone 7.
+- **Part A3 — `?dev=1` Jump (a) & Zones 1–8 Simulation (`src/engine/state.ts`, `src/ui/`, `tests/overlay_and_dev_jump.test.ts`, `tests/simulation.test.ts`):**
+  - Added `createDevZone7State` (`[Dev: Jump to Zone 7 (L6)]` when `?dev=1`) loading Level 6 at the start of Zone 7 with Zones 1–6 cleared, 6 Case File clues, and Quest 7 active.
+  - Extended headless simulation & 90-run casual NC telemetry across **Zones 1–8**:
+    - Optimal Z1–8: **3d (270–274m)**, Casual Z1–8: **4d (273–285m)**.
+    - 90-run NC telemetry: `100%` early-NC across all 8 zones; NC share `20.8%` (`novelty_wing`) and `20.2%` (`service_corridors`)—all inside `15–35%`.
+    - Full Zones 7–10 combat difficulty tuning (85–97% Optimal / 70–92% Casual) will be finalized alongside Zones 9–10 and L10 skills in Pass B.
+- **Verification:** `npm test` (**18 test files, 87/87 tests passing**), `npm run build` (`tsc --noEmit && vite build`), villain name-leak test (3/3), and engine DOM-independence check (0 matches) all pass cleanly.
 
 ## How to Play
 
@@ -129,11 +149,11 @@
 5. **Nightcap & Rollover:** At 10/10 Liver you may drink one final high-yield **Nightcap** booze to gain its Minutes, which triggers **86'd / Passed Out in the Ball Pit** until rollover. Click **`[Dev: Next Day >>]`** in the right pane to simulate daily rollover (resets Minutes to 40, organs to 0/0/0, HP/MP to full).
 6. **Beat the Vertical Slice:** Reach Level 2 (unlocking Tier 2 class crafting), complete **Clear the Drain** to open **The Food Court** (Grease zone), defeat **The Sample Cartel Don** boss to open the **Department Store Ground Floor** (Perfume zone), and finish **Survive the Spritzer Gauntlet**!
 
-## Known Issues & Limitations (Current Build: Zones 1–6)
+## Known Issues & Limitations (Current Build: Zones 1–8 / M9 Pass A)
 
-- **Campaign Cap (Level 6 / Zones 1–6):** Progression currently caps at **Level 6** and concludes with an end-of-campaign summary after **Thaw the Thermostat** (*"To be continued at the Novelty Wing..."*). Zones 7–9 (Novelty Wing, Service Corridors, Escalator Tower + Brad Sterling), Level 8–10 skills, Ascension ("Be Kind, Rewind"), and leaderboards are planned for future milestones.
+- **Campaign Progress (Level 10 Cap / Zones 1–8):** Progression currently caps at **Level 10** and concludes with a checkpoint summary after **Crack the Contraband Ring** (*"To be continued at the Escalator Tower..."*). Zone 9 (Escalator Tower & 5 Elemental Security Shutters), Zone 10 (Locked Management Office & final reveal boss), Level 10 skills, full-campaign balance/pacing, and Dev Jump (b) arrive in **Milestone 9 Pass B**.
 - **Companions:** **Feral Mall Pigeon** is unlockable and active; the other 4 GDD companions exist in the content registry as data only.
-- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 3`, auto-migrating `v1`/`v2` saves and backfilling missing fields individually) with a manual `[Dev: Next Day >>]` rollover button and hidden `?dev=1` late-game jump.
+- **Local Persistence Only:** Game state auto-saves to browser `localStorage` (`anchor_store_97_save_v1`, save schema `version: 4`, auto-migrating `v1`/`v2`/`v3` saves incl. Zone-6 checkpoints and backfilling missing fields individually) with a manual `[Dev: Next Day >>]` rollover button and hidden `?dev=1` jumps.
 
 ## Design Decisions (Where GDD Was Silent)
 
