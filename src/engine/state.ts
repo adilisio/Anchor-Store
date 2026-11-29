@@ -1218,14 +1218,17 @@ export function createDevZone7State(
     state.seenMonsterIds.push('thermostat_warden');
   }
   state.defeatedCounts.thermostat_warden = 1;
-  const z78MonsterIds = new Set([
+  const z7to10MonsterIds = new Set([
     ...(content.zones.novelty_wing?.monsterIds ?? []),
     content.zones.novelty_wing?.bossMonsterId ?? '',
     ...(content.zones.service_corridors?.monsterIds ?? []),
     content.zones.service_corridors?.bossMonsterId ?? '',
+    ...(content.zones.escalator_tower?.monsterIds ?? []),
+    content.zones.escalator_tower?.bossMonsterId ?? '',
+    content.zones.management_office?.bossMonsterId ?? '',
   ]);
-  state.seenMonsterIds = state.seenMonsterIds.filter((id) => !z78MonsterIds.has(id));
-  for (const id of z78MonsterIds) {
+  state.seenMonsterIds = state.seenMonsterIds.filter((id) => !z7to10MonsterIds.has(id));
+  for (const id of z7to10MonsterIds) {
     delete state.defeatedCounts[id];
   }
 
@@ -1248,6 +1251,141 @@ export function createDevZone7State(
   appendLog(
     state,
     '[DEV] Jump (a): Level 6 at the start of Zone 7 (The Back-Corner Novelty Wing).',
+    'quest',
+  );
+  return state;
+}
+
+/**
+ * Dev-only helper (?dev=1 Jump (b)): Level 10 with all 5 Escalator Tower shutters open,
+ * all 9 clues collected, standing just outside The Locked Management Office (revealSeen = false).
+ */
+export function createDevOfficeDoorState(
+  content: ContentRegistry,
+  playerClass: PlayerClass = 'security',
+): GameState {
+  const state = createDevZone7State(content, playerClass);
+  state.day = 6;
+  state.totalMinutesSpent = 420;
+  state.minutes = 40;
+  state.quarters = 500;
+
+  // Raise cleanly to Level 10 (requires 810+ prime substats) and unlock all 6 class skills
+  const prime = getPrimeStat(playerClass);
+  const neededPrime = Math.max(0, 860 - state.substats[prime]);
+  const offAdd = 380;
+  awardSubstats(
+    state,
+    {
+      guts: prime === 'guts' ? neededPrime : offAdd,
+      edge: prime === 'edge' ? neededPrime : offAdd,
+      hustle: prime === 'hustle' ? neededPrime : offAdd,
+    },
+    content,
+  );
+  unlockEligibleSkills(state, content);
+
+  // Unlock all 10 zones and mark all 5 Escalator Tower shutters open
+  state.unlockedZoneIds = Object.keys(content.zones);
+  state.openedShutters = ['grease', 'ac', 'static', 'perfume', 'cringe'];
+  state.revealSeen = false;
+
+  // Complete Quests 7-9 and file Clues #7-#9
+  const extraCompleted = [
+    'banish_lava_lamp_cult',
+    'crack_contraband_ring',
+    'climb_the_tower',
+  ];
+  for (const qId of extraCompleted) {
+    const def = content.quests[qId];
+    if (!def) continue;
+    state.quests[qId] = {
+      questId: qId,
+      status: 'completed',
+      progress: def.targetProgress,
+      bossDefeated: Boolean(def.bossMonsterId),
+    };
+    if (def.clue) {
+      if (content.items[def.clue.itemId]) {
+        addItem(state, def.clue.itemId, 1);
+      }
+      if (!state.caseFileEntries.some((e) => e.questId === qId)) {
+        state.caseFileEntries.push({
+          id: `clue_${def.id}`,
+          questId: def.id,
+          title: def.clue.title,
+          clue: def.clue.summary,
+          clueItemId: def.clue.itemId,
+          discoveredDay: 5,
+          offerLines: def.story?.offerLines.map((l) => `${l.speaker}: ${l.text}`),
+          turnInLines: def.story?.turnInLines.map((l) => `${l.speaker}: ${l.text}`),
+        });
+      }
+    }
+  }
+
+  // Mark Zones 1-9 monsters seen; leave final boss unseen
+  for (const m of Object.values(content.monsters)) {
+    if (m.id === 'the_wisher_boss') continue;
+    if (!state.seenMonsterIds.includes(m.id)) {
+      state.seenMonsterIds.push(m.id);
+    }
+    state.defeatedCounts[m.id] = state.defeatedCounts[m.id] ?? (m.isBoss ? 1 : 3);
+  }
+  state.seenMonsterIds = state.seenMonsterIds.filter((id) => id !== 'the_wisher_boss');
+  delete state.defeatedCounts.the_wisher_boss;
+
+  // Activate Quest 10 ("Dethrone the Wisher")
+  if (content.quests.dethrone_the_wisher) {
+    state.quests.dethrone_the_wisher = {
+      questId: 'dethrone_the_wisher',
+      status: 'active',
+      progress: 0,
+      bossDefeated: false,
+    };
+  }
+  state.seenQuestOfferIds = [
+    ...Object.keys(content.quests).filter((id) => id !== 'dethrone_the_wisher'),
+  ];
+
+  // Equip late-game Tower & Loading Dock loadout + combat prep items
+  const classWeapon =
+    playerClass === 'goth'
+      ? 'incense_censer_chain'
+      : playerClass === 'hustler'
+        ? 'barcode_scanner_blaster'
+        : 'lava_lamp_flail';
+  const gearToEquip = [
+    classWeapon,
+    'loading_dock_hardhat',
+    'hi_vis_dock_jacket',
+    playerClass === 'goth' ? 'ultra_wide_jnco_fortress' : 'steel_toe_work_slacks',
+    'pallet_jack_shield',
+    'tower_master_keycard',
+    'escalator_rubber_cuff',
+    'freight_dock_lanyard',
+  ];
+  for (const itemId of gearToEquip) {
+    if (content.items[itemId]) {
+      addItem(state, itemId, 1);
+      equipItem(state, itemId, content);
+    }
+  }
+
+  addItem(state, 'security_trauma_kit', 4);
+  addItem(state, 'grease_grenade', 2);
+  addItem(state, 'static_capacitor', 2);
+  addItem(state, 'cologne_bomb', 2);
+  addItem(state, 'fluorescent_static_tube', 2);
+  addItem(state, 'industrial_degreaser_can', 2);
+
+  const derived = getDerivedStats(state, content);
+  state.hp = derived.maxHp;
+  state.mp = derived.maxMp;
+  state.levelStartStats = captureLevelStatSnapshot(state, content);
+  appendLog(
+    state,
+    '[DEV] Jump (b): Level 10 with all 5 shutters open, standing outside The Locked Management Office.',
     'quest',
   );
   return state;

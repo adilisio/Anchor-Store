@@ -3,6 +3,7 @@ import { CONTENT } from '../src/content/index';
 import {
   checkBossRequirement,
   createDevLateGameState,
+  createDevOfficeDoorState,
   createDevZone7State,
   performCombatAction,
   startAdventure,
@@ -143,10 +144,14 @@ describe('Overlay Queue, Modal Input Capture & ?dev=1 Late-Game Jump', () => {
     // Dev buttons are hidden by default and only rendered when devMode=true
     expect(renderCreationScreen('', 'security', CONTENT, false)).not.toContain('dev-jump-zone-7');
     expect(renderCreationScreen('', 'security', CONTENT, true)).toContain('dev-jump-zone-7');
+    expect(renderCreationScreen('', 'security', CONTENT, false)).not.toContain('dev-jump-office');
+    expect(renderCreationScreen('', 'security', CONTENT, true)).toContain('dev-jump-office');
     expect(renderCreationScreen('', 'security', CONTENT, false)).not.toContain('dev-jump-late-game');
     expect(renderCreationScreen('', 'security', CONTENT, true)).toContain('dev-jump-late-game');
     expect(renderRightPane(state, CONTENT, false)).not.toContain('dev-jump-zone-7');
     expect(renderRightPane(state, CONTENT, true)).toContain('dev-jump-zone-7');
+    expect(renderRightPane(state, CONTENT, false)).not.toContain('dev-jump-office');
+    expect(renderRightPane(state, CONTENT, true)).toContain('dev-jump-office');
     expect(renderRightPane(state, CONTENT, false)).not.toContain('dev-jump-late-game');
     expect(renderRightPane(state, CONTENT, true)).toContain('dev-jump-late-game');
   });
@@ -163,5 +168,18 @@ describe('Overlay Queue, Modal Input Capture & ?dev=1 Late-Game Jump', () => {
     expect(z7.seenMonsterIds).not.toContain('sentient_jnco_jeans');
     const adv = startAdventure(z7, 'novelty_wing', CONTENT);
     expect(adv.ok, adv.error).toBe(true);
+  });
+
+  it('?dev=1 Jump (b) loads Level 10 with all 5 shutters open, 9 clues, and revealSeen=false outside Management Office', () => {
+    const office = createDevOfficeDoorState(CONTENT, 'goth');
+    expect(office.level).toBe(10);
+    expect(office.openedShutters).toHaveLength(5);
+    expect(office.caseFileEntries).toHaveLength(9);
+    expect(office.unlockedZoneIds).toContain('management_office');
+    expect(office.quests.climb_the_tower?.status).toBe('completed');
+    expect(office.quests.dethrone_the_wisher?.status).toBe('active');
+    expect(office.revealSeen).toBe(false);
+    expect(office.seenMonsterIds).not.toContain('the_wisher_boss');
+    expect(office.learnedSkillIds).toContain('backroom_void');
   });
 });

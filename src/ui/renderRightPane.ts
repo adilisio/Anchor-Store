@@ -12,11 +12,11 @@ export function renderRightPane(
     (q) => q.status === 'active',
   );
   let questHtml = '';
-  if (state.quests.crack_contraband_ring?.status === 'completed') {
+  if (state.quests.dethrone_the_wisher?.status === 'completed') {
     questHtml = `
       <div class="toast-banner teal" style="margin:0;">
-        <strong>LOADING DOCK CLEARED!</strong><br/>
-        You conquered Zones 1–8. <em>To be continued at the Escalator Tower...</em>
+        <strong>CLOSING TIME!</strong><br/>
+        All 10 wings cleared! Check the <strong>[Info Desk]</strong> tab to re-read the epilogue.
       </div>
     `;
   } else if (activeQuestStates.length > 0) {
@@ -179,6 +179,14 @@ export function renderRightPane(
             title="Dev-only (?dev=1 Jump a): load Level 6 at the start of Zone 7 (Novelty Wing)"
           >
             [Dev: Jump to Zone 7 (L6)]
+          </button>
+          <button
+            class="btn-yellow"
+            style="width:100%; margin-top:6px;"
+            data-action="dev-jump-office"
+            title="Dev-only (?dev=1 Jump b): load Level 10 with all 5 shutters open, outside Management Office"
+          >
+            [Dev: Jump to Office (L10)]
           </button>
           <button
             class="btn-small"

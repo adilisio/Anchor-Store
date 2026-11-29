@@ -9,6 +9,7 @@ import {
   consumeItem,
   craftRecipe,
   createDevLateGameState,
+  createDevOfficeDoorState,
   createDevZone7State,
   createNewCharacter,
   equipItem,
@@ -296,6 +297,31 @@ export class AnchorStoreApp {
       this.overlayQueue.enqueue({ kind: 'quest_offer', questId: 'banish_lava_lamp_cult' });
       this.setToast(
         '[DEV] Jump (a): Level 6 at the start of Zone 7 (The Back-Corner Novelty Wing)!',
+        'teal',
+      );
+      this.persist();
+      this.render();
+      return;
+    }
+
+    if (action === 'dev-jump-office' && this.devMode) {
+      const cls = this.state?.playerClass ?? this.draftClass;
+      this.state = createDevOfficeDoorState(CONTENT, cls);
+      this.activeTab = 'directory';
+      this.lastZoneId = 'management_office';
+      this.lastResolution = null;
+      this.combatItemTrayOpen = false;
+      this.pendingOverdrinkItemId = null;
+      this.confirmNewRun = false;
+      this.showCampaignEndScreen = false;
+      this.campaignEndShownOnce = false;
+      this.overlayQueue.clear();
+      if (!this.state.seenQuestOfferIds.includes('dethrone_the_wisher')) {
+        this.state.seenQuestOfferIds.push('dethrone_the_wisher');
+      }
+      this.overlayQueue.enqueue({ kind: 'quest_offer', questId: 'dethrone_the_wisher' });
+      this.setToast(
+        '[DEV] Jump (b): Level 10 with all 5 shutters open! Enter The Locked Management Office to trigger the reveal.',
         'teal',
       );
       this.persist();
