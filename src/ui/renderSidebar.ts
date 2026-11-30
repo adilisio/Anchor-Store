@@ -34,8 +34,8 @@ export function renderMobileStatusStrip(
       <div class="mobile-status-group">
         <strong>${escapeHtml(state.name)}</strong>
         <span class="mobile-pill">L${state.level} ${formatClassName(state.playerClass)}</span>
-        <span class="mobile-pill ${hpLow ? 'hp-low' : ''}">HP ${state.hp}/${derived.maxHp}</span>
-        <span class="mobile-pill teal">MP ${state.mp}/${derived.maxMp}</span>
+        <span class="mobile-pill meter hp ${hpLow ? 'hp-low' : ''}" style="--pct:${pct(state.hp, derived.maxHp)}%">HP ${state.hp}/${derived.maxHp}</span>
+        <span class="mobile-pill meter mp" style="--pct:${pct(state.mp, derived.maxMp)}%">MP ${state.mp}/${derived.maxMp}</span>
         <span class="mobile-pill">${xp.isMaxLevel ? 'XP MAX' : `XP ${xp.intoLevel}/${xp.neededForLevel}`}</span>
       </div>
       <div class="mobile-status-group">
@@ -144,7 +144,7 @@ export function renderLeftSidebar(
 
       <div class="bar-block">
         <div class="bar-header"><span>HP</span><span>${state.hp} / ${derived.maxHp}</span></div>
-        <div class="bar-track"><div class="bar-fill hp" style="width:${pct(state.hp, derived.maxHp)}%"></div></div>
+        <div class="bar-track"><div class="bar-fill hp ${pct(state.hp, derived.maxHp) <= 25 ? 'low' : ''}" style="width:${pct(state.hp, derived.maxHp)}%"></div></div>
       </div>
 
       <div class="bar-block">

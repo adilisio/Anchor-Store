@@ -28,6 +28,7 @@ import {
 import { renderHeroSvg } from './art/heroSvg';
 import { renderMonsterSvg, renderZoneIconSvg } from './art/monstersSvg';
 import { renderInfoDeskClerkSvg } from './art/npcSvg';
+import { renderItemIconFor, renderItemIconSvg, type ItemIconKind } from './art/itemIcons';
 import {
   escapeHtml,
   formatClassName,
@@ -44,11 +45,40 @@ export type MainTab =
   | 'infodesk'
   | 'shop';
 
+export interface ResolutionRewards {
+  quarters: number;
+  xp: number;
+  xpStatLabel: string;
+  items: { itemId: string; qty: number }[];
+}
+
 export interface ResolutionBanner {
   kind: CombatOutcome | 'noncombat';
   zoneId: string;
   title: string;
   messages: string[];
+  /** Optional presentation extras (UI-only; absent after a reload mid-fight). */
+  monsterId?: string;
+  rewards?: ResolutionRewards;
+}
+
+function renderRewardChips(rewards: ResolutionRewards | undefined, content: ContentRegistry): string {
+  if (!rewards) return '';
+  const chips: string[] = [];
+  if (rewards.xp > 0) {
+    chips.push(`<span class="reward-chip xp">+${rewards.xp} ${escapeHtml(rewards.xpStatLabel)} XP</span>`);
+  }
+  if (rewards.quarters > 0) {
+    chips.push(`<span class="reward-chip quarters">+${rewards.quarters}Q</span>`);
+  }
+  for (const { itemId, qty } of rewards.items) {
+    const item = content.items[itemId];
+    if (!item) continue;
+    chips.push(
+      `<span class="reward-chip item">${renderItemIconFor(item, 20)}${escapeHtml(item.name)}${qty > 1 ? ` x${qty}` : ''}</span>`,
+    );
+  }
+  return chips.length > 0 ? `<div class="reward-chips" aria-label="Rewards">${chips.join('')}</div>` : '';
 }
 
 export interface CenterViewProps {
@@ -104,6 +134,32 @@ function renderNavTabs(activeTab: MainTab, inEncounter: boolean): string {
   `;
 }
 
+/** Final-boss phase thresholds as % of max HP (mirrors engine FINAL_BOSS_PHASE2/3_RATIO). */
+const FINAL_BOSS_PHASE_TICKS = [67, 34] as const;
+
+/**
+ * Tags a combat-log line for color-coding: your actions (teal rule), enemy hits on you
+ * (magenta rule), crits/heavy hits (bold highlight), and phase/element announcements.
+ * Purely presentational; falls back to no class.
+ */
+export function classifyCombatLogLine(line: string): string {
+  const classes: string[] = [];
+  if (/CRIT!|HEAVY HIT|SURGE OVERDRIVE|MK II Combo/i.test(line)) classes.push('log-crit');
+  if (/^(Encountered|Element Shift|PHASE|Buff expired)/i.test(line) || /\bPHASE \d/.test(line)) {
+    classes.push('log-sys');
+  } else if (/^(You |Restored |Gained buff|Overkill)/.test(line)) {
+    classes.push('log-you');
+  } else if (/\byou(r)?\b/i.test(line)) {
+    classes.push('log-foe');
+  } else if (/is (Stunned|Blinded|Cited|Marked)|Defense drops|Bleed damage|zaps |hits .+ for \d+/.test(line)) {
+    classes.push('log-you');
+  } else if (/\d+( \([a-z/]+\))? damage!/i.test(line)) {
+    // Remaining damage lines are enemy attack flavor text that doesn't say "you".
+    classes.push('log-foe');
+  }
+  return classes.join(' ');
+}
+
 function renderCombatView(props: CenterViewProps): string {
   const { state, content, combatItemTrayOpen } = props;
   const combat = state.activeCombat!;
@@ -112,6 +168,8 @@ function renderCombatView(props: CenterViewProps): string {
   const zone = content.zones[combat.zoneId];
   const monsterDef = content.monsters[enemy.monsterId];
   const hpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
+  const heroHpPct = Math.max(0, Math.min(100, Math.round((state.hp / Math.max(1, derived.maxHp)) * 100)));
+  const heroMpPct = Math.max(0, Math.min(100, Math.round((state.mp / Math.max(1, derived.maxMp)) * 100)));
 
   // Active combat skills learned by player
   const combatSkills = state.learnedSkillIds
@@ -194,8 +252,16 @@ function renderCombatView(props: CenterViewProps): string {
     })
     .join('');
 
+  const compactBanner = combat.round > 1;
   const newMonsterBannerHtml =
-    combat.isNewMonster && monsterDef
+    combat.isNewMonster && monsterDef && compactBanner
+      ? `
+        <div class="new-monster-banner compact" data-new-monster="${monsterDef.id}">
+          <span class="tag boss">NEW!</span>
+          <span class="new-monster-hint"><strong>Tip:</strong> ${escapeHtml(getMonsterPracticalHint(monsterDef))}</span>
+        </div>
+      `
+      : combat.isNewMonster && monsterDef
       ? `
         <div class="new-monster-banner" data-new-monster="${monsterDef.id}">
           <div class="new-monster-banner-head">
@@ -236,7 +302,7 @@ function renderCombatView(props: CenterViewProps): string {
     ${newMonsterBannerHtml}
 
     <div class="combat-stage">
-      <div class="combatant-box">
+      <div class="combatant-box hero" data-combatant="hero">
         ${renderHeroSvg({
           playerClass: state.playerClass,
           equipment: state.equipment,
@@ -245,16 +311,30 @@ function renderCombatView(props: CenterViewProps): string {
           beatenUp: state.beatenUp,
         })}
         <strong>${escapeHtml(state.name)}</strong>
-        <small>HP ${state.hp} &bull; MP ${state.mp}</small>
+        <div class="combat-meter" aria-label="Your HP">
+          <span class="combat-meter-label">HP</span>
+          <div class="bar-track"><div class="bar-fill hp ${heroHpPct <= 25 ? 'low' : ''}" style="width:${heroHpPct}%"></div></div>
+        </div>
+        <div class="combat-meter" aria-label="Your MP">
+          <span class="combat-meter-label">MP</span>
+          <div class="bar-track"><div class="bar-fill mp" style="width:${heroMpPct}%"></div></div>
+        </div>
+        <small>HP ${state.hp}/${derived.maxHp} &bull; MP ${state.mp}/${derived.maxMp}</small>
       </div>
 
       <div class="vs-badge">VS</div>
 
-      <div class="combatant-box">
+      <div class="combatant-box foe" data-combatant="foe">
         ${renderMonsterSvg(monsterDef?.visualKey ?? 'pigeon', enemy.name, 136, enemy.isBoss)}
         <strong>${escapeHtml(enemy.name)}</strong>
-        <div class="bar-track" style="width:140px; margin:4px 0;">
-          <div class="bar-fill hp" style="width:${hpPct}%"></div>
+        <div class="bar-track enemy-hp-track ${enemy.isFinalBoss ? 'has-phases' : ''}">
+          <div class="bar-fill hp ${hpPct <= 25 ? 'low' : ''}" style="width:${hpPct}%"></div>
+          ${
+            enemy.isFinalBoss
+              ? `<span class="phase-tick" style="left:${FINAL_BOSS_PHASE_TICKS[0]}%" title="Phase 2 starts here"></span>
+                 <span class="phase-tick" style="left:${FINAL_BOSS_PHASE_TICKS[1]}%" title="Phase 3 starts here"></span>`
+              : ''
+          }
         </div>
         <small>HP ${enemy.hp}/${enemy.maxHp} &bull; ATK ${getEffectiveMonsterAttack(enemy)} / DEF ${getEffectiveMonsterDefense(enemy)}</small>
         <div class="status-chips">${statusChips.join('')}</div>
@@ -264,10 +344,12 @@ function renderCombatView(props: CenterViewProps): string {
     <div class="combat-log-box" id="combat-log-box">
       ${combat.log
         .slice(-10)
-        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .map((line) => `<p class="${classifyCombatLogLine(line)}">${escapeHtml(line)}</p>`)
         .join('')}
     </div>
 
+    <div class="combat-dock">
+    ${itemTrayHtml}
     <div class="combat-actions">
       <button class="btn-yellow" data-action="combat-attack">
         <span class="kbd">1</span> Attack
@@ -284,7 +366,7 @@ function renderCombatView(props: CenterViewProps): string {
         <span class="kbd">5</span> ${enemy.cannotRun ? 'Run Locked' : 'Run Away'}
       </button>
     </div>
-    ${itemTrayHtml}
+    </div>
   `;
 }
 
@@ -593,14 +675,38 @@ function renderResolutionView(props: CenterViewProps): string {
     `;
   }
 
+  const monsterDef = res.monsterId ? content.monsters[res.monsterId] : undefined;
+  const isCombatResult = res.kind !== 'noncombat';
+  const stampClass =
+    res.kind === 'victory' ? 'win' : res.kind === 'defeat' ? 'loss' : res.kind === 'ran' ? 'ran' : 'nc';
+  const artHtml = monsterDef
+    ? `<div class="resolution-art ${res.kind === 'victory' ? 'knocked-out' : ''}">${renderMonsterSvg(
+        monsterDef.visualKey ?? 'pigeon',
+        monsterDef.name,
+        84,
+        false,
+      )}</div>`
+    : '';
+
   return `
     <div class="encounter-panel ${panelClass}">
       <div class="pane-heading">
-        <span>${escapeHtml(res.title)}</span>
+        <span>${isCombatResult ? escapeHtml(monsterDef?.name ?? 'Encounter') : escapeHtml(res.title)}</span>
         <span>${escapeHtml(zone?.name ?? '')}</span>
       </div>
+      ${
+        isCombatResult
+          ? `<div class="resolution-hero">
+              ${artHtml}
+              <div class="resolution-hero-text">
+                <span class="result-stamp ${stampClass}">${escapeHtml(res.title)}</span>
+                ${renderRewardChips(res.rewards, content)}
+              </div>
+            </div>`
+          : renderRewardChips(res.rewards, content)
+      }
       <div class="combat-log-box" style="max-height:240px;">
-        ${res.messages.map((m) => `<p>${escapeHtml(m)}</p>`).join('')}
+        ${res.messages.map((m) => `<p class="${isCombatResult ? classifyCombatLogLine(m) : ''}">${escapeHtml(m)}</p>`).join('')}
       </div>
       ${
         state.passedOut
@@ -759,7 +865,7 @@ function renderDirectoryTab(props: CenterViewProps): string {
         <span class="you-are-here-pin">YOU ARE HERE</span>
         <strong style="margin-left:6px;">ANCHOR STORE MALL DIRECTORY &mdash; WINGS 1&ndash;${Object.keys(content.zones).length}</strong>
       </div>
-      <small>Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
+      <small class="kbd-hint">Tip: Press <span class="kbd">Space</span> after an encounter to Adventure Again.</small>
     </div>
     ${lockedBanner}
     ${restBar}
@@ -781,12 +887,16 @@ function renderInventoryTab(props: CenterViewProps): string {
       const mods = item?.equipment
         ? formatModifiersSummary(item.equipment.modifiers).join(', ')
         : '';
+      const slotIconKind: ItemIconKind = slot.startsWith('acc') ? 'accessory' : (slot as ItemIconKind);
       return `
-        <div class="slot-card">
-          <div>
-            <small><strong>${SLOT_LABELS[slot]}</strong></small>
-            <div>${item ? escapeHtml(item.name) : '<em>Empty</em>'}</div>
-            ${mods ? `<small>${escapeHtml(mods)}</small>` : ''}
+        <div class="slot-card ${item ? 'filled' : 'empty'}">
+          <div class="slot-card-body">
+            ${renderItemIconSvg(slotIconKind, 30, item ? '' : 'slot-ghost')}
+            <div>
+              <small><strong>${SLOT_LABELS[slot]}</strong></small>
+              <div>${item ? escapeHtml(item.name) : '<em>Empty</em>'}</div>
+              ${mods ? `<small>${escapeHtml(mods)}</small>` : ''}
+            </div>
           </div>
           ${
             item
@@ -825,6 +935,7 @@ function renderInventoryTab(props: CenterViewProps): string {
             }
             return `
               <div class="item-row">
+                ${renderItemIconFor(item)}
                 <div class="item-row-info">
                   <div class="item-row-name">
                     ${escapeHtml(item.name)} <span class="tag">x${qty}</span>
@@ -882,6 +993,7 @@ function renderInventoryTab(props: CenterViewProps): string {
 
             return `
               <div class="item-row">
+                ${renderItemIconFor(item)}
                 <div class="item-row-info">
                   <div class="item-row-name">
                     ${escapeHtml(item.name)} <span class="tag">x${qty}</span>
@@ -928,6 +1040,7 @@ function renderInventoryTab(props: CenterViewProps): string {
               : '';
             return `
             <div class="item-row">
+                ${renderItemIconFor(item)}
               <div class="item-row-info">
                 <div class="item-row-name">
                   ${escapeHtml(item.name)} <span class="tag">x${qty}</span>
@@ -1083,6 +1196,7 @@ function renderCraftTab(props: CenterViewProps): string {
 
       return `
         <div class="item-row">
+          ${content.items[recipe.outputItemId] ? renderItemIconFor(content.items[recipe.outputItemId]) : renderItemIconSvg('ingredient')}
           <div class="item-row-info">
             <div class="item-row-name">
               ${escapeHtml(recipe.name)}
@@ -1355,6 +1469,7 @@ function renderInfoDeskTab(props: CenterViewProps): string {
 
       return `
         <div class="item-row">
+          ${renderItemIconSvg('quest')}
           <div class="item-row-info">
             <div class="item-row-name">
               ${escapeHtml(q.name)} <span class="tag">Lvl ${q.unlockLevel}</span> ${badge}
@@ -1446,6 +1561,7 @@ function renderShopTab(props: CenterViewProps): string {
 
           return `
             <div class="item-row">
+                ${renderItemIconFor(item)}
               <div class="item-row-info">
                 <div class="item-row-name">
                   ${escapeHtml(item.name)}

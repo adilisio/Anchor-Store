@@ -81,6 +81,14 @@ cd /c/Projects/anchor-store && timeout 50m "$LOCALAPPDATA/agy/bin/agy.exe" --mod
 - `npm test` passes (21 files, 101 tests) and `npm run build` is clean. Only `src/content/reveal.ts` contains the villain's name.
 - Nothing is uncommitted, and no Gemini run is queued.
 
+## Visual pass (2026-11-29, after M9, uncommitted at time of writing)
+- **Who built it:** the owner approved **Claude editing `src/ui` directly** for this one pass, as an exception to the Gemini-builds rule above. No engine, content or balance changes.
+- **What changed:** 10 visual fixes plus 2 found along the way. The details are in `docs/PROGRESS.md` under "Visual Pass".
+  - The sticky combat dock needed `overflow-x: clip` on html/body. That also fixed the mobile status strip, which was never actually sticky.
+  - A combat-log color helper and a new `src/ui/art/itemIcons.ts`.
+- **Tests:** the new `tests/visual_pass.test.ts` brings the suite to 22 files and 108 tests.
+- **Trade-off to revisit in playtest:** on phones the combat dock hides each skill's one-line formula (the ⓘ button still shows it) so the whole fight fits on one screen.
+
 ## Verification checklist for any milestone
 1. Run `npm test` and `npm run build`.
 2. Run `grep -rli "brad\|sterling" src`. It must return only `src/content/reveal.ts`.

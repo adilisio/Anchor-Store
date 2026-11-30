@@ -315,7 +315,7 @@ function monsterBody(visualKey: string): string {
         <ellipse cx="78" cy="160" rx="52" ry="6" fill="${PALETTE.teal}" fill-opacity="0.25" />
         <!-- Glowing Arcade Marquee Arch Behind Boss -->
         <rect x="22" y="14" width="112" height="24" rx="4" fill="${PALETTE.ink}" stroke="${PALETTE.magenta}" stroke-width="3.2" />
-        <text x="78" y="31" text-anchor="middle" fill="${PALETTE.yellow}" font-family="monospace" font-weight="900" font-size="14">1ST: A.S.S. 999K</text>
+        <text x="78" y="31" text-anchor="middle" fill="${PALETTE.yellow}" font-family="monospace" font-weight="900" font-size="11" textLength="102" lengthAdjust="spacingAndGlyphs">1ST: A.S.S. 999K</text>
         <!-- Ticket Crown & Smug Boss Head -->
         <polygon points="56,50 62,38 70,48 78,36 86,48 94,38 100,50" fill="${PALETTE.yellow}" stroke="${PALETTE.ink}" stroke-width="2.8" />
         <circle cx="78" cy="64" r="17" fill="${PALETTE.paper}" stroke="${PALETTE.ink}" stroke-width="3.4" />
@@ -699,7 +699,7 @@ function monsterBody(visualKey: string): string {
 
 const BIG_BOSS_KEYS = new Set([
   'late_fee_lich',
-  'arcade_high_score_king',
+  'high_score_king',
   'thermostat_warden',
   'lava_hierophant',
   'pallet_king',

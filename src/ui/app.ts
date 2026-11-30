@@ -14,6 +14,7 @@ import {
   createNewCharacter,
   equipItem,
   estimateLevelStartStats,
+  getLevelXpProgress,
   getMallPerksForLevelRange,
   isCriticallyLowHp,
   performCombatAction,
@@ -33,6 +34,7 @@ import {
   renderCenterViewport,
   type MainTab,
   type ResolutionBanner,
+  type ResolutionRewards,
 } from './renderCenter';
 import {
   OverlayQueue,
@@ -70,6 +72,17 @@ export class AnchorStoreApp {
   private activePopover: InfoPopover | null = null;
   private devMode = isDevUrlEnabled();
   private lastPlayedLevelUpKey: string | null = null;
+  /** UI-only baseline captured when an encounter starts, used for the result card's reward chips. */
+  private encounterBaseline: {
+    monsterId: string | null;
+    quarters: number;
+    primeSubstats: number;
+    inventory: Record<string, number>;
+  } | null = null;
+  /** Last rendered combat HP values, used to fire one-shot hit/heal feedback only when they change. */
+  private lastCombatHp: { monsterId: string; enemy: number; hero: number } | null = null;
+  /** Encounter/result shown at the previous render (for the phone-width auto-scroll). */
+  private lastEncounterKey: string | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -665,6 +678,7 @@ export class AnchorStoreApp {
       this.render();
       return;
     }
+    this.captureEncounterBaseline(null);
     const res = startAdventure(this.state, zoneId, CONTENT);
     if (!res.ok) {
       this.setToast(res.error ?? 'Cannot adventure here.', 'error');
@@ -688,12 +702,16 @@ export class AnchorStoreApp {
       });
     }
 
+    if (this.encounterBaseline && res.data?.kind === 'combat') {
+      this.encounterBaseline.monsterId = res.data.combat?.monsterId ?? null;
+    }
     if (res.data?.kind === 'combat' && res.data.combat?.outcome === 'defeat') {
       this.lastResolution = {
         kind: 'defeat',
         zoneId,
         title: 'BEATEN UP!',
         messages: res.messages,
+        monsterId: this.encounterBaseline?.monsterId ?? undefined,
       };
     } else {
       this.lastResolution = null;
@@ -849,6 +867,7 @@ export class AnchorStoreApp {
     },
   ): void {
     this.combatItemTrayOpen = false;
+    const monsterId = this.encounterBaseline?.monsterId ?? undefined;
     if (outcome === 'victory') {
       this.enqueueProgressionOverlays(snap);
       this.lastResolution = {
@@ -856,6 +875,8 @@ export class AnchorStoreApp {
         zoneId,
         title: 'VICTORY!',
         messages,
+        monsterId,
+        rewards: this.computeEncounterRewards(),
       };
     } else if (outcome === 'defeat') {
       this.lastResolution = {
@@ -863,6 +884,7 @@ export class AnchorStoreApp {
         zoneId,
         title: 'BEATEN UP!',
         messages,
+        monsterId,
       };
     } else if (outcome === 'ran') {
       this.lastResolution = {
@@ -870,6 +892,8 @@ export class AnchorStoreApp {
         zoneId,
         title: 'ESCAPED!',
         messages,
+        monsterId,
+        rewards: this.computeEncounterRewards(),
       };
     }
     this.persist();
@@ -960,9 +984,91 @@ export class AnchorStoreApp {
       zoneId,
       title: ncTitle,
       messages: res.messages,
+      rewards: this.computeEncounterRewards(),
     };
     this.persist();
     this.render();
+  }
+
+  private captureEncounterBaseline(monsterId: string | null): void {
+    if (!this.state) return;
+    this.encounterBaseline = {
+      monsterId,
+      quarters: this.state.quarters,
+      primeSubstats: getLevelXpProgress(this.state).currentSubstats,
+      inventory: { ...this.state.inventory },
+    };
+  }
+
+  private computeEncounterRewards(): ResolutionRewards | undefined {
+    const base = this.encounterBaseline;
+    if (!this.state || !base) return undefined;
+    const xpInfo = getLevelXpProgress(this.state);
+    const items = Object.entries(this.state.inventory)
+      .map(([itemId, qty]) => ({ itemId, qty: qty - (base.inventory[itemId] ?? 0) }))
+      .filter((x) => x.qty > 0);
+    return {
+      quarters: Math.max(0, this.state.quarters - base.quarters),
+      xp: Math.max(0, xpInfo.currentSubstats - base.primeSubstats),
+      xpStatLabel: xpInfo.prime.charAt(0).toUpperCase() + xpInfo.prime.slice(1),
+      items,
+    };
+  }
+
+  /** One-shot hit/heal feedback: floating numbers + shake, only on renders where HP actually changed. */
+  private applyCombatFeedback(): void {
+    const combat = this.state?.activeCombat;
+    if (!combat || !this.state) {
+      this.lastCombatHp = null;
+      return;
+    }
+    // A fight resumed after a reload has no baseline yet: start one so the result card still gets its art.
+    if (!this.encounterBaseline) this.captureEncounterBaseline(combat.enemy.monsterId);
+    else if (!this.encounterBaseline.monsterId) this.encounterBaseline.monsterId = combat.enemy.monsterId;
+    const cur = { monsterId: combat.enemy.monsterId, enemy: combat.enemy.hp, hero: this.state.hp };
+    const prev = this.lastCombatHp;
+    this.lastCombatHp = cur;
+    if (!prev || prev.monsterId !== cur.monsterId) return;
+    const pop = (who: 'hero' | 'foe', delta: number): void => {
+      if (delta === 0) return;
+      const box = this.root.querySelector<HTMLElement>(`[data-combatant="${who}"]`);
+      if (!box) return;
+      const float = document.createElement('span');
+      float.className = `dmg-float ${delta < 0 ? 'heal' : who === 'hero' ? 'hurt' : 'dealt'}`;
+      float.textContent = delta < 0 ? `+${-delta}` : `-${delta}`;
+      float.setAttribute('aria-hidden', 'true');
+      box.appendChild(float);
+      if (delta > 0) box.classList.add('is-hit');
+    };
+    pop('foe', prev.enemy - cur.enemy);
+    pop('hero', prev.hero - cur.hero);
+  }
+
+  /** On phone widths, bring a newly started encounter (or its result) into view under the sticky strip. */
+  private autoScrollEncounter(): void {
+    const s = this.state;
+    const res = this.lastResolution;
+    const key = s?.activeCombat
+      ? `c:${s.activeCombat.enemy.monsterId}`
+      : s?.activeNonCombat
+        ? `n:${s.activeNonCombat.nonCombatId}`
+        : res
+          ? `r:${res.kind}:${res.title}:${res.messages.join('|').length}`
+          : null;
+    const changed = key !== null && key !== this.lastEncounterKey;
+    this.lastEncounterKey = key;
+    // The rubber-stamp pop plays once per new result, not on every re-render.
+    if (changed) this.root.querySelector('.result-stamp')?.classList.add('stamp-anim');
+    if (!changed || typeof window === 'undefined' || !window.matchMedia?.('(max-width: 960px)').matches) return;
+    const target = this.root.querySelector<HTMLElement>('.combat-stage, .encounter-panel');
+    if (!target) return;
+    const strip = this.root.querySelector<HTMLElement>('.mobile-status-strip');
+    const stripBottom = strip ? strip.getBoundingClientRect().height + 8 : 0;
+    const top = target.getBoundingClientRect().top;
+    if (top > window.innerHeight * 0.5 || top < stripBottom) {
+      // Instant jump: a smooth scroll can be cut short by the next full re-render.
+      window.scrollTo(0, Math.max(0, window.scrollY + top - stripBottom));
+    }
   }
 
   private render(): void {
@@ -1001,8 +1107,8 @@ export class AnchorStoreApp {
             <span>Day ${this.state.day}</span>
             <span>&bull;</span>
             <span>Total Minutes Spent: ${this.state.totalMinutesSpent}</span>
-            <span>&bull;</span>
-            <span>Keys: <span class="kbd">1</span>-<span class="kbd">5</span> Combat, <span class="kbd">Space</span> Again</span>
+            <span class="kbd-hint">&bull;</span>
+            <span class="kbd-hint">Keys: <span class="kbd">1</span>-<span class="kbd">5</span> Combat, <span class="kbd">Space</span> Again</span>
           </div>
         </header>
 
@@ -1031,5 +1137,7 @@ export class AnchorStoreApp {
     if (combatLog) {
       combatLog.scrollTop = combatLog.scrollHeight;
     }
+    this.applyCombatFeedback();
+    this.autoScrollEncounter();
   }
 }

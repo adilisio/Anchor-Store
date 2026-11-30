@@ -173,6 +173,29 @@
     - **Full-Campaign Pacing (Z1–10, 5 seeds/class):** Optimal `6d` all 3 classes (Z7–9 `91%–97%`); Casual Security `9d` (`70%–83%`), Casual Goth `8d` (`79%–86%`), Casual Hustler `7d` (`86%–91%`).
     - **Verification:** `npm test` (**21 test files, 101/101 tests passing**) and `npm run build` pass cleanly.
 
+## Visual Pass (2026-11-29, Claude, src/ui only)
+
+The owner approved Claude editing `src/ui` directly for this pass. No engine, content or balance changes.
+
+1. **Sticky combat dock:** Actions and the item tray stay pinned to the bottom of the viewport. Before, they sat below the fold in boss fights at 1360x860 and about 1700px down on phones. Root cause: `overflow-x: hidden` on `html, body` made `<body>` a scroll container, which also silently broke the sticky mobile status strip. It is now `overflow-x: clip`.
+2. **Compact NEW-monster banner:** After round 1 it shrinks to a one-line tip.
+3. **Hit feedback:** Floating damage and heal numbers plus a one-shot shake. They fire only on renders where HP actually changed (`app.ts` `applyCombatFeedback`) and respect `prefers-reduced-motion`.
+4. **Player HP/MP meters in combat:** Any HP bar at or below 25% gets magenta/ink hazard stripes in the sidebar and in combat. I used stripes instead of recoloring because the GDD fixes HP as magenta everywhere. The mobile HP pill keeps its solid-magenta low-HP alarm.
+5. **Final-boss phase ticks:** Marks at 67% and 34% on the boss HP bar, mirroring the engine's phase ratios.
+6. **Arcade boss art fix:** `BIG_BOSS_KEYS` listed `arcade_high_score_king`, but the visual key is `high_score_king`, so the boss was clipped on the small canvas. The marquee text was also fitted to its sign.
+7. **Color-coded combat log:** Your actions get a teal rule, enemy hits a magenta rule, phase/element shifts a yellow band, and crits are bold (`classifyCombatLogLine`).
+8. **Result card:** A rubber-stamp VICTORY / BEATEN UP / ESCAPED, a knocked-over monster doodle, and reward chips (+XP, +Q, items with icons). The chips are computed from a UI-only baseline taken when the encounter starts. Non-combat results get reward chips too.
+9. **Mobile:**
+   - Keyboard hints are hidden at 960px and below, and key badges are hidden on touch devices.
+   - The HP/MP pills show fill meters.
+   - A new encounter or result scrolls in under the sticky strip.
+   - Hero and monster sit side by side.
+   - The dock is compact, with 2 skills per row; formulas stay behind ⓘ.
+10. **Item and slot icons:** A glyph per item type (gear slot, Food/Booze/Buzz, combat, ingredient, quest) in Inventory, Shop, Craft and Info Desk rows. Empty equipment slots show a ghosted, dashed outline.
+11. **Also fixed:** `.tag` now sets ink text explicitly. The "Grease" element tag in the dark combat header used to render yellow on yellow.
+
+Verification: `npm test` (22 files, 108 tests, including the new `tests/visual_pass.test.ts`) and `npm run build` pass. The name-leak grep returns only `reveal.ts`. Browser check at 1360x860 and 375x812: Fountain, Arcade and final-boss combat, result cards, Inventory, the mobile directory, the Shop/Craft/Info Desk rows, the item tray in the dock, and a modal over the dock.
+
 ## How to Play
 
 1. **Create a Shopper:** Pick a name and choose **Security** (Guts / Tank / Food), **Goth** (Edge / Static & Bleed spells / Buzz), or **Hustler** (Hustle / Ranged Crit, Blind & Loot / Booze). You start with a starter weapon equipped, 2 Band-Aids, a class consumable, 40 Minutes, 20 Quarters, and **Clear the Drain** already active.
